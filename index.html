@@ -2548,8 +2548,15 @@ window.addEventListener('unhandledrejection', function (e) {
       }
     }
     if (on) {
+      // 상태 알약에는 최근 말이 보이게 — 낱말 중간에서 잘리지 않도록 단어 경계로 자른다
+      var tail = live;
+      if (tail.length > 24) {
+        tail = tail.slice(-24);
+        var cut = tail.indexOf(' ');
+        if (cut >= 0) tail = tail.slice(cut + 1).replace(/^\s+/, '');
+      }
       setStatus(DICT.key === 'ko' ? 'listening_ko' : 'listening_en',
-        '듣는 중 · ' + langName(DICT.key) + (live ? ' · ' + live.slice(-24) : ' — 말씀하세요'));
+        '듣는 중 · ' + langName(DICT.key) + (live ? ' · ' + tail : ' — 말씀하세요'));
     }
     paintMic();
   }
