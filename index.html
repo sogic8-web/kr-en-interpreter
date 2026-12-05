@@ -1295,6 +1295,10 @@
           <button type="button" data-end="manual">버튼 눌러 끝내기</button>
         </div>
         <p class="hint">말이 끝났다고 판단한 뒤에만 통역합니다. 천천히 말하거나 중간에 잠깐 쉬어도 말이 끊기지 않고, 말을 멈추고 이 시간 동안 더 말이 없으면 지금까지 한 문장을 <b>한 번에</b> 통역합니다. 듣는 중에 마이크 버튼을 한 번 더 누르면 기다리지 않고 바로 통역합니다.</p>
+        <div class="switch-row" id="rowTalkWhisper" style="display:none;margin-top:10px">
+          <div class="sw-text"><b>Groq Whisper로 받아쓰기</b><span>녹음해서 받아쓰므로 시끄러운 곳·먼 거리에서 더 정확 · Groq 키 필요</span></div>
+          <div class="sw" id="swTalkWhisper" role="switch" aria-checked="false"></div>
+        </div>
       </div>
 
       <div class="sect">
@@ -1499,6 +1503,8 @@ window.addEventListener('unhandledrejection', function (e) {
     autoTurn: false,
     // 1:1 말하기 끝 판단 — fast(1.5초) | normal(2.2초, 기본) | relaxed(3.5초) | manual(버튼으로 끝내기)
     endWait: 'normal',
+    // 1:1 말하기를 Groq Whisper 녹음 받아쓰기로 (기본: 기기 음성 인식)
+    talkWhisper: false,
     quickOpen: false,
     // ── 1:1 대화 모드 ──
     partnerLang: 'en',    // 상대방 언어(en | ja | zh | es | fr | de | vi | th) — 저장·기본 영어
@@ -2262,6 +2268,8 @@ window.addEventListener('unhandledrejection', function (e) {
   function speak(text, lang) {
     return new Promise(function (resolve) {
       if (!text || !window.speechSynthesis) { resolve(false); return; }
+      // 재생을 시작하기 전에 듣고 있던 인식을 멈춘다 — 읽어 주는 소리를 마이크가 듣지 않도록
+      if (dictActive() && !DICT.done) dictPauseForTts();
       var chunks = chunkSpeech(text);
       if (!chunks.length) { resolve(false); return; }
       try { speechSynthesis.cancel(); } catch (e) { }
@@ -2294,9 +2302,18 @@ window.addEventListener('unhandledrejection', function (e) {
     });
   }
 
-  // TTS 종료 후 (연속 대화 자동 전환에 사용)
+  // TTS 종료 후 (연속 대화 자동 전환·에코 차단으로 멈춘 인식 재개에 사용)
   var pendingNextLang = null;
   function onSpeechFinished() {
+    // 앱이 읽는 소리를 피해 잠시 멈춰 둔 인식이 있으면 먼저 다시 듣는다
+    if (dictActive() && DICT.muted) {
+      DICT.muted = false;
+      setTimeout(function () {
+        if (!dictActive() || DICT.done || DICT.recog) return;
+        if (DICT.whisper) wtStart(DICT.key); else dictStartSession();
+      }, 180);
+      return;
+    }
     if (state.listening || state.busy) return;
     if (settings.autoTurn && pendingNextLang) {
       var l = pendingNextLang;
@@ -2309,14 +2326,16 @@ window.addEventListener('unhandledrejection', function (e) {
   }
 
   /* ───────── 음성 인식 (1:1 말하기 · 문장이 끝난 뒤 통역) ─────────
-     예전에는 continuous=false 라서 천천히 말하거나 중간에 잠깐 쉬면 브라우저가
-     문장을 끊어(isFinal→onend) 말이 끝나기 전에 통역이 실행됐다.
-     이제는 continuous=true 로 계속 들으며 확정된 조각을 누적해 두었다가,
-     '말이 끝났다'고 판단될 때(기본 2.2초 무음, 또는 마이크 버튼 한 번 더 누름)
-     누적한 전체 문장을 한 번만 통역한다.
-     · 안드로이드 크롬은 continuous 여도 잠깐 조용하면 스스로 onend 를 부르므로,
-       사용자가 끝내기 전이면 누적을 그대로 이어받아 자동 재시작한다.
-     · 재시작·중복 반환으로 같은 말이 다시 오면 겹치는 부분을 덜어내 중복을 막는다.
+     2026-12-06: 안드로이드(삼성 인터넷·크롬)에서 continuous=true 로 계속 들으면
+     엔진이 앞서 들은 말을 다시 보내 같은 문장이 겹겹이 쌓이고
+     ("I'm I'm thinking I'm having trouble hearing ..."), 인식 정확도도 떨어졌다.
+     그래서 '한 번에 한 토막'만 듣는 단발 인식(continuous=false)으로 바꾸고,
+     한 세션이 끝날 때 그 세션의 최종 문장 1개만 segments[] 에 넣은 뒤
+     말 끝 무음 대기(기본 2.2초)가 끝나기 전이면 다음 세션을 열어 이어 듣는다.
+     · 세션 안 — results 누적 합이 아니라 마지막 확정 1개 또는 마지막 interim 1개만
+     · 세션 사이 — 같거나 포함 관계면 버리고, 겹치는 부분은 한 번만 남긴다
+     · 한 문자열 안에서 같은 말이 반복되면(안드로이드 중복 반환) 한 번만 남긴다
+     · 앱이 읽어 주는 TTS 소리는 마이크로 다시 듣지 않는다
   ─────────────────────────────────────────────────────────────── */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   var recog = null;
@@ -2338,18 +2357,102 @@ window.addEventListener('unhandledrejection', function (e) {
   // 중국어·일본어·태국어는 띄어쓰기 없이 이어 붙인다
   function dictCjk(k) { return k === 'zh' || k === 'ja' || k === 'th'; }
 
-  // 조각 누적 — 이미 들어간 말이 다시 오면(안드로이드 중복 반환) 겹치는 부분을 덜어낸다
-  function dictMerge(base, add, key) {
-    var a = cleanOut(base), b = cleanOut(add);
+  // 비교용 정규화 — 대소문자·문장부호를 빼고 같은 말인지 본다
+  function dictNorm(w) {
+    return String(w || '').toLowerCase().replace(/[.,!?;:。？！，、"'"“”‘’()\[\]\-~…]/g, '');
+  }
+
+  /* 한 문자열 안에서 같은 구절이 연달아 반복되면 한 번만 남긴다.
+     ("I'm I'm thinking I'm having trouble hearing the pronunciation" 같은 중복 반환) */
+  function collapseRepeats(text) {
+    var s = cleanOut(text);
+    if (!s) return '';
+    if (dictCjk(DICT.key)) return collapseCjk(s);
+    var w = s.split(' ');
+    if (w.length < 2) return s;
+    var guard = 0, changed = true;
+    while (changed && guard++ < 8) {
+      changed = false;
+      for (var i = 0; i < w.length - 1; i++) {
+        var maxN = Math.min(16, Math.floor((w.length - i) / 2));
+        for (var n = maxN; n >= 1; n--) {
+          if (n === 1 && !/[A-Za-z]/.test(w[i])) continue;   // 한글 한 낱말 반복(강조)은 그대로 둔다
+          var same = true;
+          for (var k = 0; k < n; k++) {
+            if (dictNorm(w[i + k]) !== dictNorm(w[i + n + k])) { same = false; break; }
+          }
+          if (same) {
+            w.splice(i + n, n);            // 뒤에 반복된 쪽만 지운다
+            changed = true;
+            break;
+          }
+        }
+        if (changed) break;
+      }
+    }
+    return cleanOut(w.join(' '));
+  }
+
+  function collapseCjk(s) {
+    var guard = 0, changed = true;
+    while (changed && guard++ < 8) {
+      changed = false;
+      for (var i = 0; i < s.length - 1; i++) {
+        var maxN = Math.min(24, Math.floor((s.length - i) / 2));
+        for (var n = maxN; n >= 2; n--) {
+          if (s.substr(i, n) === s.substr(i + n, n)) {
+            s = s.slice(0, i + n) + s.slice(i + 2 * n);
+            changed = true;
+            break;
+          }
+        }
+        if (changed) break;
+      }
+    }
+    return s;
+  }
+
+  /* 두 토막을 이어 붙인다 — 같은 말·포함 관계·겹치는 끝/앞은 한 번만 남긴다 */
+  function dictMerge(a, b, key) {
+    a = cleanOut(a); b = cleanOut(b);
     if (!a) return b;
     if (!b) return a;
     if (a === b) return a;
-    if (b.length <= a.length && a.slice(-b.length) === b) return a;   // 끝이 똑같다
-    var max = Math.min(36, a.length, b.length);
-    for (var n = max; n >= 4; n--) {
-      if (a.slice(-n) === b.slice(0, n)) return cleanOut(a + b.slice(n));
+    if (dictCjk(key)) {
+      if (b.length <= a.length && a.slice(-b.length) === b) return a;
+      if (b.length <= a.length && a.slice(0, b.length) === b) return a;
+      if (a.length <= b.length && b.slice(0, a.length) === a) return b;
+      var maxC = Math.min(24, a.length, b.length);
+      for (var n = maxC; n >= 2; n--) {
+        if (a.slice(-n) === b.slice(0, n)) return cleanOut(a + b.slice(n));
+      }
+      return cleanOut(a + b);
     }
-    return cleanOut(a + (dictCjk(key) ? '' : ' ') + b);
+    var A = a.split(' '), B = b.split(' ');
+    var na = A.map(dictNorm), nb = B.map(dictNorm);
+    var i;
+    if (B.length <= A.length) {
+      var isHead = true, isTail = true;
+      for (i = 0; i < B.length; i++) {
+        if (nb[i] !== na[i]) isHead = false;
+        if (nb[i] !== na[A.length - B.length + i]) isTail = false;
+      }
+      if (isHead || isTail) return a;                 // 새 토막이 앞말의 앞/뒤 일부 → 버린다
+    }
+    if (A.length <= B.length) {
+      var isIn = true;
+      for (i = 0; i < A.length; i++) if (na[i] !== nb[i]) { isIn = false; break; }
+      if (isIn) return b;                             // 새 토막이 앞말을 포함한 더 긴 문장 → 새것
+    }
+    var max = Math.min(12, A.length, B.length);
+    for (var k = max; k >= 1; k--) {
+      var ok = true;
+      for (var j = 0; j < k; j++) {
+        if (na[A.length - k + j] !== nb[j]) { ok = false; break; }
+      }
+      if (ok) return cleanOut(A.concat(B.slice(k)).join(' '));   // 겹치는 부분만 겹쳐 잇기
+    }
+    return cleanOut(a + ' ' + b);
   }
 
   var DICT = {
@@ -2357,24 +2460,52 @@ window.addEventListener('unhandledrejection', function (e) {
     done: false,          // 끝내기로 결정했는가(재시작 금지)
     key: null,            // 'ko' | 상대 언어 키
     recog: null,          // 현재 인식 세션
-    base: '',             // 이전 세션까지 누적된 확정 텍스트
-    finals: [],           // 현재 세션의 resultIndex별 확정 텍스트
-    finalText: '',        // base + 현재 세션 확정 = 누적 문장
-    interim: '',          // 아직 확정되지 않은 지금 말
+    segs: [],             // 세션마다 확정된 문장 조각(중복 제거 완료)
+    sessFinal: '',        // 지금 세션의 확정 문장 1개
+    sessInterim: '',      // 지금 세션의 마지막 interim 1개
     endTimer: null,       // 말 끝 무음 대기
-    restartTimer: null,   // 자동 재시작 예약
+    restartTimer: null,   // 다음 세션 자동 시작 예약
     hardTimer: null,      // onend 가 오지 않을 때 확정 처리
     tick: null,           // 남은 시간 표시
     deadline: 0,
     restarts: 0,
+    startFails: 0,
     startedAt: 0,
+    lastResultAt: 0,
     gotAny: false,
-    reason: 'stop',       // silence | tap | switch | nospeech | stop
+    muted: false,         // TTS 재생 중 잠시 멈춤
+    whisper: false,       // 이번 듣기는 Groq Whisper 녹음 받아쓰기
+    reason: 'stop',       // silence | tap | switch | nospeech | stop | whisper
     nextStart: null       // 전환 시 이어서 들을 언어
   };
 
   function dictActive() { return !!(DICT && DICT.active); }
-  function dictLive() { return dictMerge(DICT.finalText, DICT.interim, DICT.key); }
+  function dictSegText() {
+    if (!DICT.segs.length) return '';
+    return cleanOut(DICT.segs.join(dictCjk(DICT.key) ? '' : ' '));
+  }
+  function dictSessionText() {
+    return cleanOut(dictMerge(DICT.sessFinal, DICT.sessInterim, DICT.key));
+  }
+  function dictLive() {
+    var base = dictSegText();
+    var sess = dictSessionText();
+    if (!sess) return base;
+    return cleanOut(dictMerge(base, sess, DICT.key));
+  }
+
+  /* 이번 세션에서 들은 문장 1개를 조각 목록에 넣는다(중복은 붙이지 않는다) */
+  function dictAppendSeg(raw) {
+    var t = collapseRepeats(cleanOut(raw));
+    if (!t) return false;
+    DICT.gotAny = true;
+    if (!DICT.segs.length) { DICT.segs.push(t); return true; }
+    var last = DICT.segs[DICT.segs.length - 1];
+    var merged = dictMerge(last, t, DICT.key);
+    if (merged === cleanOut(last)) return false;          // 완전히 같은 말(중복 반환) → 버린다
+    DICT.segs[DICT.segs.length - 1] = merged;             // 이어지는 말은 한 문장으로 합친다
+    return true;
+  }
 
   function dictClearTimers() {
     clearTimeout(DICT.endTimer); clearTimeout(DICT.restartTimer); clearTimeout(DICT.hardTimer);
@@ -2397,16 +2528,22 @@ window.addEventListener('unhandledrejection', function (e) {
       if (on) {
         var t = $('talkLiveText');
         if (t) {
-          t.textContent = live || '듣는 중… 말씀하세요';
+          t.textContent = DICT.whisper
+            ? (live || '녹음 중… 말씀하세요')
+            : (live || '듣는 중… 말씀하세요');
           t.classList.toggle('empty', !live);
         }
         var h = $('talkLiveHint');
         if (h) {
-          var manual = endWaitMs() === 0;
-          var btnName = DICT.key === 'ko' ? '한국어' : langName(DICT.key);
-          h.textContent = manual
-            ? '다 말했으면 ' + btnName + ' 버튼을 한 번 더 누르세요'
-            : '다 말했으면 버튼을 누르거나 ' + (endWaitMs() / 1000).toFixed(1) + '초만 기다리세요';
+          if (DICT.whisper) {
+            h.textContent = 'Whisper로 녹음 중 · 다 말했으면 버튼을 누르세요';
+          } else {
+            var manual = endWaitMs() === 0;
+            var btnName = DICT.key === 'ko' ? '한국어' : langName(DICT.key);
+            h.textContent = manual
+              ? '다 말했으면 ' + btnName + ' 버튼을 한 번 더 누르세요'
+              : '다 말했으면 버튼을 누르거나 ' + (endWaitMs() / 1000).toFixed(1) + '초만 기다리세요';
+          }
         }
       }
     }
@@ -2417,7 +2554,7 @@ window.addEventListener('unhandledrejection', function (e) {
     paintMic();
   }
 
-  /* 남은 시간(초) 표시 — 매 결과마다 리셋된다 */
+  /* 남은 시간(초) 표시 — 말이 들어올 때마다 리셋된다 */
   function dictTick() {
     var el = $('talkWait');
     clearInterval(DICT.tick);
@@ -2436,9 +2573,9 @@ window.addEventListener('unhandledrejection', function (e) {
     DICT.tick = setInterval(paint, 100);
   }
 
-  /* 말이 들어올 때마다·말이 끝날 때마다 무음 대기 시간을 새로 시작한다 */
+  /* 말이 들어올 때마다 무음 대기 시간을 새로 시작한다 */
   function dictArmEnd() {
-    if (!dictActive() || DICT.done) return;
+    if (!dictActive() || DICT.done || DICT.whisper) return;
     clearTimeout(DICT.endTimer);
     DICT.endTimer = null;
     var ms = endWaitMs();
@@ -2449,6 +2586,7 @@ window.addEventListener('unhandledrejection', function (e) {
       DICT.endTimer = null;
       if (!dictActive() || DICT.done) return;
       if (!dictLive()) return;             // 아직 아무 말도 없다 → 계속 듣는다
+      if (isSpeaking()) { dictArmEnd(); return; }   // TTS 재생 중이면 그 소리를 듣지 않도록 기다린다
       finishListening('silence');
     }, ms);
   }
@@ -2456,14 +2594,12 @@ window.addEventListener('unhandledrejection', function (e) {
   /* 듣기 종료 → 누적한 문장을 한 번에 통역 (버튼 재탭·무음 만료·전환) */
   function finishListening(reason) {
     if (!dictActive() || DICT.done) return false;
+    if (DICT.whisper) return wtFinish(reason);
     DICT.done = true;
     DICT.reason = reason || 'tap';
     clearTimeout(DICT.endTimer); DICT.endTimer = null;
     clearTimeout(DICT.restartTimer); DICT.restartTimer = null;
     clearInterval(DICT.tick); DICT.tick = null;
-    // 마지막 미확정 말도 잃지 않도록 합쳐 둔다
-    DICT.finalText = dictLive();
-    DICT.interim = '';
     dictHideTray();
     setStatus('thinking');
     var r = DICT.recog;
@@ -2477,27 +2613,34 @@ window.addEventListener('unhandledrejection', function (e) {
   function dictFinalize(reason) {
     if (!dictActive()) return;
     clearTimeout(DICT.hardTimer); DICT.hardTimer = null;
-    DICT.active = false;
+    dictComplete(cleanOut(dictLive()), reason);
+  }
+
+  /* 듣기를 닫고, 모아 둔 문장을 한 번만 통역한다 (기기 인식·Whisper 공통) */
+  function dictComplete(text, reason) {
+    if (!dictActive()) return;
     var key = DICT.key;
-    var text = cleanOut(dictLive());
-    var r = DICT.recog;
     var next = DICT.nextStart;
+    DICT.active = false;
+    DICT.done = true;
+    DICT.reason = reason || 'stop';
     dictClearTimers();
+    var r = DICT.recog;
     DICT.recog = null;
     if (recog === r) recog = null;
-    DICT.done = true;
-    DICT.key = null; DICT.base = ''; DICT.finals = []; DICT.finalText = ''; DICT.interim = '';
-    DICT.nextStart = null;
+    wtHardStop();
+    DICT.key = null; DICT.segs = []; DICT.sessFinal = ''; DICT.sessInterim = '';
+    DICT.nextStart = null; DICT.whisper = false; DICT.muted = false;
     state.listening = null;
     dictHideTray();
     setStatus('idle');
     paintMic();
     if (r) { try { r.abort(); } catch (e) { } }
 
-    var spoken = text.replace(/[\s.,!?;:。？！，、"'“”‘’()\[\]\-~…]/g, '');
+    var spoken = String(text || '').replace(/[\s.,!?;:。？！，、"'"“”‘’()\[\]\-~…]/g, '');
     if (spoken) {
       handleUtterance(text, key === 'ko' ? 'out' : 'in', 'speech', key);
-    } else if (reason === 'tap') {
+    } else if (DICT.reason === 'tap') {
       toast('말한 내용이 없습니다. 버튼을 누르고 다시 말해 주세요.', 2200);
     }
     if (next) {
@@ -2516,8 +2659,9 @@ window.addEventListener('unhandledrejection', function (e) {
     dictClearTimers();
     DICT.recog = null;
     if (recog === r) recog = null;
-    DICT.key = null; DICT.base = ''; DICT.finals = []; DICT.finalText = ''; DICT.interim = '';
-    DICT.nextStart = null;
+    wtHardStop();
+    DICT.key = null; DICT.segs = []; DICT.sessFinal = ''; DICT.sessInterim = '';
+    DICT.nextStart = null; DICT.whisper = false; DICT.muted = false;
     state.listening = null;
     dictHideTray();
     if (r) { try { r.abort(); } catch (e) { } }
@@ -2526,17 +2670,45 @@ window.addEventListener('unhandledrejection', function (e) {
     if (msg) toast(msg, ms || 4000);
   }
 
-  /* 한 번의 인식 세션 — continuous 로 계속 듣는다 */
-  function dictStartSession() {
+  /* TTS 재생이 시작되면 인식을 잠시 멈춘다 — 앱이 읽는 소리를 마이크가 듣지 않도록 */
+  function dictPauseForTts() {
     if (!dictActive() || DICT.done) return;
+    DICT.muted = true;
+    clearTimeout(DICT.restartTimer); DICT.restartTimer = null;
+    clearTimeout(DICT.endTimer); DICT.endTimer = null;
+    if (DICT.whisper) { wtAbortRecording(); return; }
+    var t = dictSessionText();
+    if (t) dictAppendSeg(t);
+    DICT.sessFinal = ''; DICT.sessInterim = '';
+    var r = DICT.recog;
+    DICT.recog = null;
+    if (recog === r) recog = null;
+    if (r) { try { r.abort(); } catch (e) { } }
+    dictPaint();
+  }
+
+  /* 한 번의 인식 세션 — 한 토막만 듣는 단발 인식(continuous = false) */
+  function dictStartSession() {
+    if (!dictActive() || DICT.done || DICT.whisper) return;
+    // TTS 재생 중에는 켜지 않는다(에코 차단)
+    if (isSpeaking()) {
+      clearTimeout(DICT.restartTimer);
+      DICT.restartTimer = setTimeout(function () {
+        DICT.restartTimer = null;
+        if (dictActive() && !DICT.done && !DICT.recog) dictStartSession();
+      }, 240);
+      return;
+    }
     var key = DICT.key;
     var r;
     try { r = new SR(); } catch (e) { dictAbort('음성 인식을 시작하지 못했습니다. 잠시 후 다시 시도하세요.', 3600); return; }
     DICT.recog = r;
     recog = r;
+    DICT.sessFinal = '';
+    DICT.sessInterim = '';
     r.lang = bcp(key);
     state.srLang = r.lang;       // 마지막으로 요청한 인식 언어(확인용)
-    r.continuous = true;
+    r.continuous = false;        // ★ 단발 인식 — 안드로이드 중복·정확도 저하의 원인 제거
     r.interimResults = true;
     r.maxAlternatives = 1;
 
@@ -2547,38 +2719,35 @@ window.addEventListener('unhandledrejection', function (e) {
     };
     r.onspeechstart = function () {
       if (DICT.recog !== r || DICT.done) return;
-      if (dictLive()) dictArmEnd();
+      DICT.lastResultAt = Date.now();
     };
-    // 말이 멈춘 시점부터 무음 대기를 새로 센다
     r.onspeechend = function () {
-      if (DICT.recog !== r || DICT.done) return;
-      if (dictLive()) dictArmEnd();
+      // 무음 대기는 마지막 결과 시각부터 센다(여기서 다시 세지 않는다)
     };
     r.onresult = function (ev) {
       if (DICT.recog !== r || DICT.done) return;
-      var interim = '';
-      var n = ev.results.length;
-      for (var i = 0; i < n; i++) {
-        var res = ev.results[i];
+      var list = ev && ev.results ? ev.results : null;
+      if (!list || !list.length) return;
+      /* 한 세션에서는 마지막 결과 하나만 본다.
+         ev.results 를 모두 더하면 안드로이드가 다시 보낸 앞부분까지 쌓여
+         "I'm I'm thinking I'm having trouble hearing ..." 처럼 중복된다. */
+      var fin = '', itr = '';
+      for (var i = 0; i < list.length; i++) {
+        var res = list[i];
         if (!res || !res[0]) continue;
-        var txt = String(res[0].transcript || '');
-        if (res.isFinal) {
-          var t = cleanOut(txt);
-          if (DICT.finals[i] !== t) DICT.finals[i] = t;
-        } else {
-          interim += txt;
-        }
+        var txt = cleanOut(String(res[0].transcript || ''));
+        if (!txt) continue;
+        if (res.isFinal) fin = dictMerge(fin, txt, key);   // 한 세션에 확정 조각이 여럿이면 겹침만 제거해 잇기
+        else itr = txt;                                    // interim 은 가장 최근 가설 1개만
       }
-      // 확정된 조각들을 순서대로 이어 붙인다(같은 자리의 interim 이 final 로 바뀌면 finals 가 대신한다)
-      var sess = '';
-      for (var j = 0; j < DICT.finals.length; j++) {
-        if (!DICT.finals[j]) continue;
-        sess = dictMerge(sess, DICT.finals[j], key);
-      }
-      DICT.finalText = dictMerge(DICT.base, sess, key);
-      DICT.interim = cleanOut(interim);
+      if (fin) DICT.sessFinal = collapseRepeats(dictMerge(DICT.sessFinal, fin, key));
+      if (itr) DICT.sessInterim = collapseRepeats(itr);
+      else if (fin) DICT.sessInterim = '';
+      if (!fin && !itr) return;
       DICT.restarts = 0;
-      if (DICT.finalText || DICT.interim) DICT.gotAny = true;
+      DICT.startFails = 0;
+      DICT.gotAny = true;
+      DICT.lastResultAt = Date.now();
       dictPaint();
       dictArmEnd();      // 말이 들어왔다 → 끝 대기 리셋
     };
@@ -2586,16 +2755,7 @@ window.addEventListener('unhandledrejection', function (e) {
       if (DICT.recog !== r) return;
       var code = ev && ev.error;
       if (code === 'aborted') return;                    // 우리가 멈춘 경우 — onend 에서 확정
-      if (code === 'no-speech') {
-        if (DICT.done) return;
-        if (!dictLive()) {                               // 아무 말도 없이 무음 타임아웃
-          DICT.done = true;
-          DICT.reason = 'nospeech';
-          try { r.abort(); } catch (e) { }
-          dictFinalize('nospeech');
-        }
-        return;                                          // 말이 있었으면 onend 에서 이어 듣기
-      }
+      if (code === 'no-speech') return;                  // onend 에서 다음 세션을 다시 연다
       if (code === 'not-allowed' || code === 'service-not-allowed') {
         dictAbort('마이크 권한이 차단되었습니다. 주소창 자물쇠 → 마이크 허용, 또는 HTTPS 주소로 여세요. (텍스트 입력은 사용 가능)', 6200);
         return;
@@ -2620,15 +2780,17 @@ window.addEventListener('unhandledrejection', function (e) {
       DICT.recog = null;
       if (recog === r) recog = null;
       if (!dictActive()) return;
+      // 이 세션에서 들은 문장 1개만 segments[] 에 넣는다(세션 내부 중복 0%)
+      var had = dictSessionText();
+      if (had) dictAppendSeg(had);
+      DICT.sessFinal = ''; DICT.sessInterim = '';
       if (DICT.done) { dictFinalize(DICT.reason); return; }
-      // 안드로이드 크롬은 잠깐 조용해도 스스로 끝낸다 → 누적 문장을 이어받아 다시 듣는다
-      DICT.base = DICT.finalText;
-      DICT.finals = [];
-      DICT.interim = '';
       dictPaint();
+      // 안드로이드 크롬은 한 토막이 끝나면 스스로 onend 를 부른다 → 다음 세션을 열어 이어 듣는다
       DICT.restarts++;
       if (DICT.startedAt && Date.now() - DICT.startedAt > 5000) DICT.restarts = 1;
-      var delay = DICT.restarts > 8 ? 1200 : (DICT.restarts > 3 ? 600 : 200);
+      var delay = had ? 60 : 240;
+      if (DICT.restarts > 12) delay = Math.max(delay, 700);
       clearTimeout(DICT.restartTimer);
       DICT.restartTimer = setTimeout(function () {
         DICT.restartTimer = null;
@@ -2645,7 +2807,7 @@ window.addEventListener('unhandledrejection', function (e) {
       DICT.recog = null;
       if (recog === r) recog = null;
       DICT.startFails = (DICT.startFails || 0) + 1;
-      if (DICT.startFails > 5) {
+      if (DICT.startFails > 6) {
         dictAbort('음성 인식을 시작하지 못했습니다. 잠시 후 다시 시도하세요.', 3600);
         return;
       }
@@ -2654,8 +2816,217 @@ window.addEventListener('unhandledrejection', function (e) {
         DICT.restartTimer = null;
         if (!dictActive() || DICT.done || DICT.recog) return;
         dictStartSession();
-      }, 700);
+      }, 500);
     }
+  }
+
+  /* ───────── (선택) Groq Whisper 녹음 받아쓰기 — 1:1 말하기 ─────────
+     설정에 Groq 키가 있고 사용자가 켠 경우에만 쓴다. 기본은 기기 음성 인식.
+     버튼을 누르면 녹음하고, 말 끝 무음 대기(또는 버튼 재탭)로 멈춰 Whisper에 보낸다.
+  ─────────────────────────────────────────────────────────────── */
+  var wt = {
+    stream: null, rec: null, chunks: [], ac: null, analyser: null, src: null, gain: null,
+    buf: null, meter: null, startedAt: 0, lastLoud: 0, peak: 0, stopping: false
+  };
+
+  function talkWhisperOn() {
+    return !!settings.talkWhisper && !!(settings.groqKey || '').trim();
+  }
+
+  function wtPickMime() {
+    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+    var cands = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    for (var i = 0; i < cands.length; i++) {
+      try { if (MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (e) { }
+    }
+    return '';
+  }
+
+  function wtRms() {
+    if (!wt.analyser || !wt.buf) return 0;
+    try { wt.analyser.getByteTimeDomainData(wt.buf); } catch (e) { return 0; }
+    var b = wt.buf, sum = 0;
+    for (var i = 0; i < b.length; i++) { var v = (b[i] - 128) / 128; sum += v * v; }
+    return Math.sqrt(sum / b.length);
+  }
+
+  function wtMeterStop() {
+    if (wt.ac) { try { if (wt.ac.state !== 'closed') wt.ac.close(); } catch (e) { } }
+    wt.ac = null; wt.analyser = null; wt.src = null; wt.gain = null; wt.buf = null;
+  }
+
+  function wtMeterStart(stream) {
+    wtMeterStop();
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || !stream) return;
+    try {
+      var ac = new AC();
+      if (ac.state === 'suspended' && ac.resume) { try { ac.resume(); } catch (e) { } }
+      var analyser = ac.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.4;
+      var src = ac.createMediaStreamSource(stream);
+      var gain = ac.createGain();
+      gain.gain.value = 0;              // 소리는 내보내지 않고 분석만
+      src.connect(analyser);
+      analyser.connect(gain);
+      gain.connect(ac.destination);
+      wt.ac = ac; wt.analyser = analyser; wt.src = src; wt.gain = gain;
+      wt.buf = new Uint8Array(analyser.fftSize);
+    } catch (e) { }
+  }
+
+  function wtStart(key) {
+    wt.stopping = false;
+    wt.chunks = [];
+    wt.peak = 0;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      toast('이 브라우저에서는 녹음 받아쓰기를 쓸 수 없어 기기 음성 인식으로 듣습니다.', 4200);
+      settings.talkWhisper = false; saveSettings(); paintToggles();
+      DICT.whisper = false;
+      dictStartSession();
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+      video: false
+    }).then(function (stream) {
+      if (!dictActive() || DICT.done || !DICT.whisper) {
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
+        return;
+      }
+      wt.stream = stream;
+      wt.startedAt = Date.now();
+      wt.lastLoud = Date.now();
+      wtMeterStart(stream);
+      var mime = wtPickMime();
+      try { wt.rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+      catch (e) {
+        try { wt.rec = new MediaRecorder(stream); }
+        catch (e2) { dictAbort('녹음을 시작하지 못했습니다. 잠시 후 다시 시도하세요.', 4200); return; }
+      }
+      wt.rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) wt.chunks.push(ev.data); };
+      wt.rec.onstop = function () { wtOnStop(); };
+      try { wt.rec.start(); }
+      catch (e) { dictAbort('녹음을 시작하지 못했습니다. 잠시 후 다시 시도하세요.', 4200); return; }
+      dictPaint();
+      clearInterval(wt.meter);
+      wt.meter = setInterval(wtWatch, 120);
+    }).catch(function () {
+      toast('마이크를 열 수 없어 기기 음성 인식으로 듣습니다. 권한을 확인해 주세요.', 4600);
+      DICT.whisper = false;
+      if (dictActive() && !DICT.done) dictStartSession();
+    });
+  }
+
+  function wtWatch() {
+    if (!dictActive() || DICT.done || !DICT.whisper) {
+      clearInterval(wt.meter); wt.meter = null;
+      return;
+    }
+    var rms = wtRms();
+    if (rms > 0.018) {
+      wt.lastLoud = Date.now();
+      if (rms > wt.peak) wt.peak = rms;
+    }
+    var elapsed = Date.now() - wt.startedAt;
+    var ms = endWaitMs();
+    var waitEl = $('talkWait');
+    if (waitEl && ms) {
+      var left = Math.max(0, ms - (Date.now() - wt.lastLoud));
+      waitEl.textContent = (left / 1000).toFixed(1) + '초';
+    } else if (waitEl) {
+      waitEl.textContent = (elapsed / 1000).toFixed(1) + 's';
+    }
+    if (ms && elapsed > 800 && wt.peak > 0.018 && Date.now() - wt.lastLoud >= ms) { wtFinish('silence'); return; }
+    if (elapsed > 7000 && wt.peak < 0.01) { wtFinish('nospeech'); return; }   // 아무 말도 없음
+    if (elapsed > 20000) wtFinish('limit');
+  }
+
+  function wtAbortRecording() {
+    clearInterval(wt.meter); wt.meter = null;
+    var r = wt.rec;
+    wt.rec = null;
+    if (r) { try { r.onstop = null; if (r.state !== 'inactive') r.stop(); } catch (e) { } }
+    if (wt.stream) {
+      try { wt.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
+      wt.stream = null;
+    }
+    wtMeterStop();
+    wt.chunks = [];
+  }
+
+  function wtHardStop() {
+    wt.stopping = false;
+    wtAbortRecording();
+  }
+
+  function wtFinish(reason) {
+    if (!dictActive() || DICT.done) return false;
+    if (wt.stopping) return true;
+    wt.stopping = true;
+    DICT.reason = reason || 'tap';
+    clearInterval(wt.meter); wt.meter = null;
+    clearTimeout(DICT.endTimer); DICT.endTimer = null;
+    clearTimeout(DICT.restartTimer); DICT.restartTimer = null;
+    setStatus('thinking');
+    var r = wt.rec;
+    if (r && r.state !== 'inactive') {
+      try { r.stop(); } catch (e) { wtOnStop(); }
+    } else {
+      wtOnStop();
+    }
+    return true;
+  }
+
+  function wtOnStop() {
+    if (!DICT.active || !DICT.whisper) return;
+    var type = (wt.rec && wt.rec.mimeType) || 'audio/webm';
+    var blob = null;
+    try { blob = new Blob(wt.chunks || [], { type: type }); } catch (e) { blob = null; }
+    var heard = wt.peak > 0.012 && blob && blob.size > 1400;
+    wt.rec = null;
+    wtMeterStop();
+    if (wt.stream) {
+      try { wt.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
+      wt.stream = null;
+    }
+    wt.chunks = [];
+    if (!heard) { dictComplete('', DICT.reason); return; }
+    wtTranscribe(blob, type);
+  }
+
+  function wtTranscribe(blob, type) {
+    var key = (settings.groqKey || '').trim();
+    var lang = DICT.key || '';
+    if (!key) { dictComplete('', 'nokey'); return; }
+    var ext = /mp4|m4a|aac/i.test(type) ? 'mp4' : (/ogg/i.test(type) ? 'ogg' : 'webm');
+    var fd = new FormData();
+    fd.append('file', blob, 'talk.' + ext);
+    fd.append('model', 'whisper-large-v3-turbo');
+    fd.append('response_format', 'json');
+    fd.append('temperature', '0');
+    if (lang) fd.append('language', lang);
+    fetchWithTimeout('https://api.groq.com/openai/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + key },
+      body: fd
+    }, 25000).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) throw apiError(res, data, 'groq');
+        return data || {};
+      });
+    }).then(function (data) {
+      var text = collapseRepeats(cleanOut(data.text || ''));
+      if (!text || !/[0-9A-Za-z\uAC00-\uD7A3\u3040-\u30FF\u4E00-\u9FFF]/.test(text)) {
+        dictComplete('', DICT.reason);
+        return;
+      }
+      dictComplete(text, 'whisper');
+    }).catch(function (e) {
+      dictComplete('', 'error');
+      toast('Whisper 받아쓰기 실패 · ' + friendlyError(e) + ' — 설정에서 끄면 기기 음성 인식으로 듣습니다.', 5200);
+    });
   }
 
   /* 하드 취소 — 누적 문장을 버리고 듣기를 멈춘다(언어 전환·화면 이동 등) */
@@ -2666,8 +3037,9 @@ window.addEventListener('unhandledrejection', function (e) {
     DICT.reason = 'abort';
     dictClearTimers();
     DICT.recog = null; recog = null;
-    DICT.key = null; DICT.base = ''; DICT.finals = []; DICT.finalText = ''; DICT.interim = '';
-    DICT.nextStart = null;
+    wtHardStop();
+    DICT.key = null; DICT.segs = []; DICT.sessFinal = ''; DICT.sessInterim = '';
+    DICT.nextStart = null; DICT.whisper = false; DICT.muted = false;
     state.listening = null;
     dictHideTray();
     paintMic();
@@ -2686,7 +3058,8 @@ window.addEventListener('unhandledrejection', function (e) {
   }
 
   function startListening(lang) {
-    if (!srSupported()) {
+    var wantWhisper = talkWhisperOn();
+    if (!wantWhisper && !srSupported()) {
       toast('이 브라우저는 음성 인식을 지원하지 않습니다. 텍스트 입력을 사용하세요.');
       return;
     }
@@ -2703,11 +3076,12 @@ window.addEventListener('unhandledrejection', function (e) {
     DICT.active = true;
     DICT.done = false;
     DICT.key = key;
-    DICT.base = ''; DICT.finals = []; DICT.finalText = ''; DICT.interim = '';
-    DICT.restarts = 0; DICT.startedAt = 0; DICT.gotAny = false; DICT.reason = 'stop';
+    DICT.segs = []; DICT.sessFinal = ''; DICT.sessInterim = '';
+    DICT.restarts = 0; DICT.startFails = 0; DICT.startedAt = 0; DICT.gotAny = false;
+    DICT.reason = 'stop'; DICT.muted = false; DICT.whisper = wantWhisper;
     DICT.nextStart = null;
     dictPaint();
-    dictStartSession();
+    if (wantWhisper) wtStart(key); else dictStartSession();
   }
 
   /* ───────── 메시지 모델 & 렌더링 ───────── */
@@ -3397,6 +3771,14 @@ window.addEventListener('unhandledrejection', function (e) {
     $('swKoTTS').setAttribute('aria-checked', settings.koTTSForIncoming ? 'true' : 'false');
     $('swWake').classList.toggle('on', !!settings.keepAwake);
     $('swWake').setAttribute('aria-checked', settings.keepAwake ? 'true' : 'false');
+    // 1:1 Whisper 받아쓰기 — Groq 키가 있을 때만 고를 수 있다
+    var hasGroq = !!(settings.groqKey || '').trim();
+    if ($('rowTalkWhisper')) $('rowTalkWhisper').style.display = hasGroq ? '' : 'none';
+    if ($('swTalkWhisper')) {
+      var wOn = !!(settings.talkWhisper && hasGroq);
+      $('swTalkWhisper').classList.toggle('on', wOn);
+      $('swTalkWhisper').setAttribute('aria-checked', wOn ? 'true' : 'false');
+    }
     var ttsBtn = $('tgTTS');
     if (ttsBtn) {
       ttsBtn.textContent = settings.ttsAuto ? '🔊' : '🔇';
@@ -3448,6 +3830,17 @@ window.addEventListener('unhandledrejection', function (e) {
   $('swWake').addEventListener('click', function () {
     settings.keepAwake = !settings.keepAwake; saveSettings(); paintToggles();
     if (settings.keepAwake) requestWakeLock(); else releaseWakeLock();
+  });
+  if ($('swTalkWhisper')) $('swTalkWhisper').addEventListener('click', function () {
+    if (!(settings.groqKey || '').trim()) {
+      toast('설정 → Groq에 gsk_ 키를 먼저 넣어 주세요.', 3600);
+      return;
+    }
+    settings.talkWhisper = !settings.talkWhisper; saveSettings(); paintToggles();
+    if (dictActive() && !DICT.done) stopListening();   // 다음 듣기부터 적용
+    toast(settings.talkWhisper
+      ? '1:1 말하기도 Groq Whisper로 녹음해 받아씁니다 — 말이 끝나면 자동으로 멈춥니다'
+      : '1:1 말하기는 기기 음성 인식으로 듣습니다', 3000);
   });
   $('rateRange').addEventListener('input', function () {
     settings.ttsRate = Number(this.value); paintToggles(); saveSettings();
@@ -4928,6 +5321,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if (gModelEl !== document.activeElement && gModelEl.value !== gModel) gModelEl.value = gModel;
     saveSettings();
     paintSubHint();
+    paintToggles();      // Groq 키를 넣으면 1:1 Whisper 받아쓰기 선택지가 나타난다
   }
   ['openaiKey', 'openaiModel', 'geminiKey', 'geminiModel', 'groqKey', 'groqModel'].forEach(function (id) {
     var el = $(id);
@@ -5011,7 +5405,7 @@ window.addEventListener('unhandledrejection', function (e) {
   if ($('quickFab')) $('quickFab').classList.remove('on');
   paintChatTools();
 
-  if (!srSupported()) {
+  if (!srSupported() && !talkWhisperOn()) {
     setTimeout(function () {
       toast('이 브라우저는 음성 인식 미지원 — 텍스트 입력과 퀵문구를 사용하세요.', 5000);
     }, 900);
