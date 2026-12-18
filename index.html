@@ -1040,28 +1040,34 @@
   .ai-prov button.on{background:#fff;color:var(--brand-d);box-shadow:0 1px 3px rgba(16,26,43,.14);}
   .ai-prov button:disabled{opacity:.55;}
 
-  /* 출력 모드 선택 — 양쪽 출력 | 한쪽 출력 | 🎧 이어폰 좌우 | 🎧 이어폰 나만듣기 (2×2 세그먼트) */
+  /* 출력 모드 선택 — 양쪽 출력 | 한쪽 출력 | 🎧 이어폰 좌우 | 🎧 나만듣기 (1행 4칸 · 컬러 세그먼트)
+     · 위 엔진 선택(.ai-prov): 회색 트랙(#edf1f7) + 흰색 선택 알약 → '엔진 설정' 느낌
+     · 아래 출력 모드(.ai-ear-seg): 모드별 컬러 트랙(틴트 배경+컬러 테두리) + 진한 컬러 솔리드 알약(흰 글씨)
+       off=인디고 / oneway=보라 / split=청록 / private=초록 */
   .ai-ear{
     flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;
     padding:6px 12px 0;min-width:0;
+    --ear-bg:#e0e7ff;--ear-bd:#a5b4fc;--ear-fg:#3730a3;--ear-on:#3730a3;--ear-on-sh:rgba(55,48,163,.30);
   }
+  .ai-ear[data-mode="oneway"]{--ear-bg:#ede9fe;--ear-bd:#c4b5fd;--ear-fg:#5b21b6;--ear-on:#6d28d9;--ear-on-sh:rgba(109,40,217,.30);}
+  .ai-ear[data-mode="split"]{--ear-bg:#d9f4fb;--ear-bd:#7dd3fc;--ear-fg:#155e75;--ear-on:#0e7490;--ear-on-sh:rgba(14,116,144,.30);}
+  .ai-ear[data-mode="private"]{--ear-bg:#dcfce7;--ear-bd:#86efac;--ear-fg:#166534;--ear-on:#15803d;--ear-on-sh:rgba(21,128,61,.30);}
   .ai-ear-seg{
-    flex:1 1 100%;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
-    padding:3px;background:#edf1f7;border:1px solid #e3e9f2;border-radius:10px;
+    flex:1 1 100%;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;
+    padding:3px;background:var(--ear-bg);border:1px solid var(--ear-bd);border-radius:10px;
+    transition:background .15s,border-color .15s;
   }
   .ai-ear-seg button{
-    height:29px;padding:0 6px;border-radius:7px;min-width:0;
-    font-size:11px;font-weight:800;letter-spacing:-.3px;color:var(--ink-2);
+    height:29px;padding:0 3px;border-radius:7px;min-width:0;
+    font-size:11.5px;font-weight:800;letter-spacing:-.35px;color:var(--ear-fg);
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     transition:background .15s,color .15s,box-shadow .15s;
   }
-  .ai-ear-seg button.on{background:#fff;color:var(--brand-d);box-shadow:0 1px 3px rgba(16,26,43,.14);}
-  .ai-ear[data-mode="oneway"] .ai-ear-seg button.on{color:#6d28d9;}
-  .ai-ear[data-mode="private"] .ai-ear-seg button.on{color:#166534;}
+  .ai-ear-seg button.on{background:var(--ear-on);color:#fff;box-shadow:0 2px 6px var(--ear-on-sh);}
   .ai-ear-guide{
     display:none;flex:1 1 100%;min-width:0;
-    font-size:10.5px;line-height:1.5;font-weight:700;letter-spacing:-.2px;color:#1d4ed8;
-    background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:6px 9px;
+    font-size:10.5px;line-height:1.5;font-weight:700;letter-spacing:-.2px;color:#155e75;
+    background:#ecfeff;border:1px solid #a5f3fc;border-radius:9px;padding:6px 9px;
     word-break:keep-all;overflow-wrap:anywhere;
   }
   .ai-ear[data-mode="oneway"] .ai-ear-guide,
@@ -1452,13 +1458,13 @@
       <button type="button" data-prov="gemini" role="tab" aria-selected="false">Gemini Live</button>
     </div>
 
-    <!-- 출력 모드: 양쪽 출력 | 한쪽 출력(한국어 통역 = 무음 + 큰 한글 자막) | 🎧 이어폰 좌우 | 🎧 이어폰 나만듣기 -->
+    <!-- 출력 모드(1행 4칸 · 컬러 세그먼트): 양쪽 출력 | 한쪽 출력(한국어 통역 = 무음 + 큰 한글 자막) | 🎧 이어폰 좌우 | 🎧 나만듣기 -->
     <div class="ai-ear" id="aiEar" data-mode="off">
       <div class="ai-ear-seg" id="aiEarSeg" role="radiogroup" aria-label="출력 모드">
-        <button type="button" data-ear="off" role="radio" aria-checked="true" aria-pressed="false" title="양쪽에서 함께 재생">양쪽 출력</button>
+        <button type="button" data-ear="off" role="radio" aria-checked="true" aria-pressed="false" title="양쪽 출력 — 양쪽에서 함께 재생">양쪽 출력</button>
         <button type="button" data-ear="oneway" role="radio" aria-checked="false" aria-pressed="false" title="한쪽 출력 — 한국어 통역은 소리 없이 큰 한글 자막, 외국어 통역은 스피커 소리로">한쪽 출력</button>
         <button type="button" data-ear="split" role="radio" aria-checked="false" aria-pressed="false" title="이어폰 좌우 — 왼쪽(L): 한국어 통역 · 오른쪽(R): 외국어 통역">🎧 이어폰 좌우</button>
-        <button type="button" data-ear="private" role="radio" aria-checked="false" aria-pressed="false" title="이어폰 나만듣기 — 한국어 통역은 소리로 듣고, 외국어 통역은 무음 + 화면의 큰 자막으로 보여 줍니다">🎧 이어폰 나만듣기</button>
+        <button type="button" data-ear="private" role="radio" aria-checked="false" aria-pressed="false" title="🎧 나만듣기 — 한국어 통역은 소리로 듣고, 외국어 통역은 무음 + 화면의 큰 자막으로 보여 줍니다">🎧 나만듣기</button>
       </div>
       <div class="ai-ear-guide" id="aiEarGuide"></div>
     </div>
@@ -7399,7 +7405,7 @@ window.addEventListener('unhandledrejection', function (e) {
     }, 200);
   });
 
-  /* 출력 모드 선택 — 양쪽 출력 | 한쪽 출력 | 🎧 이어폰 좌우 | 🎧 이어폰 나만듣기 (연결 중에도 실시간 전환) */
+  /* 출력 모드 선택 — 양쪽 출력 | 한쪽 출력 | 🎧 이어폰 좌우 | 🎧 나만듣기 (연결 중에도 실시간 전환) */
   Array.prototype.forEach.call(document.querySelectorAll('#aiEarSeg button'), function (b) {
     b.addEventListener('click', function () { setAiEarphoneMode(b.getAttribute('data-ear')); });
   });
