@@ -1076,6 +1076,41 @@
   .ai-ear[data-mode="oneway"] .ai-ear-guide{color:#5b21b6;background:#f5f3ff;border-color:#ddd6fe;}
   .ai-ear[data-mode="private"] .ai-ear-guide{color:#15803d;background:#f0fdf4;border-color:#bbf7d0;}
 
+  /* 🔊 AI 직통 출력 음량(0~100%) — 안드로이드 '통화 볼륨'이 최소여도 클 때 앱에서 게인을 더 줄인다 */
+  .ai-vol{
+    flex:1 1 100%;min-width:0;display:flex;align-items:center;gap:4px;box-sizing:border-box;
+    padding:3px 5px 3px 4px;background:#f8fafc;border:1px solid #dbe3ee;border-radius:10px;
+  }
+  .ai-vol-ico,.ai-vol-step{
+    flex:0 0 auto;width:28px;height:28px;border-radius:8px;
+    display:flex;align-items:center;justify-content:center;
+    background:#fff;border:1px solid #dde5f0;color:#27436e;
+    font-size:14px;font-weight:800;line-height:1;padding:0;
+  }
+  .ai-vol-step{font-size:16px;color:#27436e;}
+  .ai-vol-ico{font-family:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji","Android Emoji",sans-serif;}
+  .ai-vol-ico:active,.ai-vol-step:active{transform:scale(.94);background:#eaf1fb;}
+  .ai-vol[data-muted="true"] .ai-vol-ico{background:#fee2e2;border-color:#fca5a5;}
+  .ai-vol[data-muted="true"] .ai-vol-range::-webkit-slider-runnable-track{background:#f0c9c9;}
+  .ai-vol-range{
+    flex:1 1 auto;min-width:0;width:100%;height:26px;margin:0;background:transparent;--volp:65%;
+    -webkit-appearance:none;appearance:none;cursor:pointer;
+  }
+  .ai-vol-range:focus-visible{outline:2px solid #2a70e8;outline-offset:1px;border-radius:6px;}
+  .ai-vol-range::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#2a70e8 0%,#2a70e8 var(--volp),#d7e0ec var(--volp),#d7e0ec 100%);}
+  .ai-vol-range::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;
+    background:#fff;border:2px solid #2a70e8;box-shadow:0 1px 4px rgba(20,71,156,.3);
+  }
+  .ai-vol-range::-moz-range-track{height:6px;border-radius:3px;background:#d7e0ec;}
+  .ai-vol-range::-moz-range-progress{height:6px;border-radius:3px;background:#2a70e8;}
+  .ai-vol-range::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #2a70e8;box-shadow:0 2px 4px rgba(20,71,156,.3);}
+  .ai-vol-val{
+    flex:0 0 auto;min-width:33px;text-align:right;font-variant-numeric:tabular-nums;
+    font-size:10.5px;font-weight:800;letter-spacing:-.2px;color:#1d4ed8;white-space:nowrap;
+  }
+  .ai-vol[data-level="zero"] .ai-vol-val{color:#b42318;}
+
   /* 🎧 이어폰2 — 외국어 통역을 무음으로 막고 화면에 크게 보여 주는 자막 카드 */
   .ai-big{
     display:none;flex:0 0 auto;margin:8px 12px 0;padding:10px 12px 11px;
@@ -1465,6 +1500,14 @@
         <button type="button" data-ear="oneway" role="radio" aria-checked="false" aria-pressed="false" title="한쪽 출력 — 한국어 통역은 소리 없이 큰 한글 자막, 외국어 통역은 스피커 소리로">한쪽 출력</button>
         <button type="button" data-ear="split" role="radio" aria-checked="false" aria-pressed="false" title="이어폰 좌우 — 왼쪽(L): 한국어 통역 · 오른쪽(R): 외국어 통역">🎧 이어폰 좌우</button>
         <button type="button" data-ear="private" role="radio" aria-checked="false" aria-pressed="false" title="🎧 나만듣기 — 한국어 통역은 소리로 듣고, 외국어 통역은 무음 + 화면의 큰 자막으로 보여 줍니다">🎧 나만듣기</button>
+      </div>
+      <!-- 🔊 출력 음량(0~100%) — 기기 통화 볼륨이 최소여도 클 때 앱에서 더 줄인다 -->
+      <div class="ai-vol" id="aiVol" data-level="mid" data-muted="false" role="group" aria-label="AI 직통 출력 음량">
+        <button type="button" class="ai-vol-ico" id="aiVolMute" aria-label="음소거" aria-pressed="false" title="탭하면 음소거">🔊</button>
+        <button type="button" class="ai-vol-step" id="aiVolMinus" aria-label="음량 5% 낮추기" title="음량 5% 낮추기">−</button>
+        <input type="range" class="ai-vol-range" id="aiVolRange" min="0" max="100" step="5" value="65" aria-label="AI 통역 출력 음량">
+        <button type="button" class="ai-vol-step" id="aiVolPlus" aria-label="음량 5% 높이기" title="음량 5% 높이기">+</button>
+        <span class="ai-vol-val" id="aiVolVal">65%</span>
       </div>
       <div class="ai-ear-guide" id="aiEarGuide"></div>
     </div>
@@ -1939,6 +1982,9 @@ window.addEventListener('unhandledrejection', function (e) {
   function bcp(k) { return langOf(k).code; }
   function mmCode(k) { return langOf(k).mm; }
 
+  // 🎙️ AI 직통 출력 음량 기본값(%) — 기기 통화 볼륨 최소에서도 부담 없는 수준
+  var AI_VOLUME_DEFAULT = 65;
+
   var DEFAULTS = {
     engine: 'basic',
     openaiKey: '', openaiModel: 'gpt-4o-mini',
@@ -1961,6 +2007,8 @@ window.addEventListener('unhandledrejection', function (e) {
     geminiLiveVoice: 'Kore',
     // 출력 모드 — 'off'(양쪽 출력) | 'oneway'(한쪽 출력: 한국어 통역 = 무음 + 큰 한글 자막) | 'split'(이어폰 좌우 분리) | 'private'(이어폰 나만 듣기: 외국어 통역 = 무음 + 큰 자막)
     aiEarphoneMode: 'off',
+    // AI 직통 출력 음량(0~100 정수) — 0이면 완전 무음, 100이면 기존 최대(1.0). 기본 65(제곱 커브 0.4225 ≈ -7.5dB)
+    aiVolume: AI_VOLUME_DEFAULT,
     quickOpen: false,
     // ── 1:1 대화 모드 ──
     partnerLang: 'en',    // 상대방 언어(en | ja | zh | es | fr | de | vi | th) — 저장·기본 영어
@@ -2049,6 +2097,15 @@ window.addEventListener('unhandledrejection', function (e) {
     // 출력 모드: 알 수 없는 값이면 양쪽 출력('off')
     if (['off', 'oneway', 'split', 'private'].indexOf(String(settings.aiEarphoneMode || '')) < 0) {
       settings.aiEarphoneMode = 'off';
+      saveSettings();
+    }
+    // AI 직통 출력 음량: 비정상 값(빈 값·문자·범위 밖)은 0~100 정수로 클램프한다
+    var avRaw = settings.aiVolume;
+    var av = (avRaw === '' || avRaw === null || typeof avRaw === 'undefined') ? AI_VOLUME_DEFAULT : Math.round(Number(avRaw));
+    if (!isFinite(av)) av = AI_VOLUME_DEFAULT;
+    av = Math.max(0, Math.min(100, av));
+    if (av !== settings.aiVolume) {
+      settings.aiVolume = av;
       saveSettings();
     }
   }
@@ -5892,6 +5949,67 @@ window.addEventListener('unhandledrejection', function (e) {
     if (mode === 'oneway') return RT.panDir === -1;  // 한쪽 출력 — 한국어 통역 무음(큰 한글 자막)
     return false;
   }
+  /* ── 🔊 AI 직통 출력 음량(0~100) ─────────────────────────────────────
+     · 안드로이드 크롬은 마이크+실시간 음성 출력을 '통화(In-Communication)' 볼륨으로 보내
+       기기 볼륨을 최소로 내려도 소리가 크다 → 앱 자체 게인으로 더 낮출 수 있게 한다.
+     · 0 = 완전 무음 · 100 = 기존 최대(1.0). 청감(데시벨)에 맞게 제곱 커브(r × r):
+       50% → 0.25, 20% → 0.04 로 작은 구간(10~40%)을 아주 부드럽게 줄일 수 있다.
+     · rtOutputMuted()(한쪽 출력·나만듣기의 무음 구간)가 true면 음량과 관계없이 항상 0. */
+  var aiVolLast = AI_VOLUME_DEFAULT;   // 음소거 전 마지막 음량(복원용)
+  function aiVolumeClamp(v) {
+    var n = Math.round(Number(v));
+    if (!isFinite(n)) n = AI_VOLUME_DEFAULT;
+    return Math.max(0, Math.min(100, n));
+  }
+  function aiVolumeRatio() {
+    return Math.max(0, Math.min(1, Number(settings.aiVolume) / 100)) || 0;
+  }
+  function aiVolumeGain() {
+    if (rtOutputMuted()) return 0;
+    var r = aiVolumeRatio();
+    return r * r;
+  }
+  function paintAiVolume() {
+    var n = aiVolumeClamp(settings.aiVolume);
+    if (n > 0) aiVolLast = n;
+    var box = $('aiVol'), rng = $('aiVolRange'), val = $('aiVolVal'), ico = $('aiVolMute');
+    if (box) {
+      box.setAttribute('data-level', n === 0 ? 'zero' : (n <= 30 ? 'low' : (n <= 70 ? 'mid' : 'high')));
+      box.setAttribute('data-muted', n === 0 ? 'true' : 'false');
+    }
+    if (rng) {
+      if (String(rng.value) !== String(n)) rng.value = String(n);
+      try { rng.style.setProperty('--volp', n + '%'); } catch (e) { }
+      rng.setAttribute('aria-valuetext', n === 0 ? '음소거' : n + '%');
+    }
+    if (val) val.textContent = n + '%';
+    if (ico) {
+      ico.textContent = n === 0 ? '🔇' : (n <= 30 ? '🔉' : '🔊');
+      ico.setAttribute('aria-pressed', n === 0 ? 'true' : 'false');
+      ico.setAttribute('aria-label', n === 0 ? '음소거 해제' : '음소거');
+      ico.title = n === 0 ? ('탭하면 이전 음량 ' + (aiVolLast > 0 ? aiVolLast : AI_VOLUME_DEFAULT) + '%로 복원') : '탭하면 음소거';
+    }
+  }
+  function setAiVolume(v) {
+    var n = aiVolumeClamp(v);
+    if (n > 0) aiVolLast = n;
+    settings.aiVolume = n;
+    saveSettings();
+    paintAiVolume();
+    rtApplyPan();       // 통역 중에도 즉시 게인 반영
+    return n;
+  }
+  function toggleAiVolumeMute() {
+    var cur = aiVolumeClamp(settings.aiVolume);
+    if (cur > 0) {
+      setAiVolume(0);
+      toast('🔇 AI 직통 출력 음소거', 1500);
+    } else {
+      var back = aiVolLast > 0 ? aiVolLast : AI_VOLUME_DEFAULT;
+      setAiVolume(back);
+      toast('🔊 AI 직통 출력 음량 ' + back + '%', 1500);
+    }
+  }
   function rtPanEffective() {
     return aiEarphoneMode() === 'split' ? (RT.panDir || 0) : 0;
   }
@@ -5906,13 +6024,14 @@ window.addEventListener('unhandledrejection', function (e) {
   function rtApplyPan() {
     var v = rtPanEffective();
     var muted = rtOutputMuted();
+    var gain = muted ? 0 : aiVolumeGain();   // 🔊 앱 출력 음량(0~1) — 무음 구간이면 항상 0
     RT.pan = v; RT.muted = muted;
     try { if (RT.gPanner && RT.gPanner.pan) RT.gPanner.pan.value = v; } catch (e) { }
     try { if (RT.oaiPanner && RT.oaiPanner.pan) RT.oaiPanner.pan.value = v; } catch (e) { }
-    try { if (RT.gGain && RT.gGain.gain) RT.gGain.gain.value = muted ? 0 : 1; } catch (e) { }
-    try { if (RT.oaiGain && RT.oaiGain.gain) RT.oaiGain.gain.value = muted ? 0 : 1; } catch (e) { }
-    // OpenAI 폴백(<audio> 직접 재생)에서도 무음 규칙을 그대로 맞춘다
-    if (RT.oaiFallback && RT.audioEl) { try { RT.audioEl.muted = !!muted; } catch (e) { } }
+    try { if (RT.gGain && RT.gGain.gain) RT.gGain.gain.value = gain; } catch (e) { }
+    try { if (RT.oaiGain && RT.oaiGain.gain) RT.oaiGain.gain.value = gain; } catch (e) { }
+    // OpenAI 폴백(<audio> 직접 재생)에서도 무음 규칙과 앱 음량을 그대로 맞춘다
+    if (RT.oaiFallback && RT.audioEl) { try { RT.audioEl.muted = !!muted; RT.audioEl.volume = gain; } catch (e) { } }
     glApplyMergePan(v);
     rtPaintBig();
     return v;
@@ -6731,12 +6850,12 @@ window.addEventListener('unhandledrejection', function (e) {
     }
     RT.gOutCtx = ac; RT.gOutNext = 0; RT.gOutSrcs = [];
     RT.gPanner = null; RT.gMerge = null; RT.gPanL = null; RT.gPanR = null; RT.gGain = null;
-    // 마스터 게인 — 이어폰2(나만 듣기)에서 외국어 통역 음성을 무음(gain 0)으로 막는다
+    // 마스터 게인 — 🔊 앱 출력 음량(제곱 커브)을 적용하고, 이어폰2(나만 듣기)·한쪽 출력의 무음 구간에서는 0으로 막는다
     var out = ac.destination;
     try {
       if (typeof ac.createGain === 'function') {
         var master = ac.createGain();
-        master.gain.value = rtOutputMuted() ? 0 : 1;
+        master.gain.value = rtOutputMuted() ? 0 : aiVolumeGain();
         master.connect(ac.destination);
         RT.gGain = master; out = master;
       }
@@ -6854,11 +6973,11 @@ window.addEventListener('unhandledrejection', function (e) {
         var src = ac.createMediaStreamSource(stream);
         var pan = ac.createStereoPanner();
         pan.pan.value = rtPanEffective();
-        // 이어폰2(나만 듣기) — 외국어 통역일 때 GainNode gain=0 으로 소리를 막는다
+        // 🔊 앱 출력 음량(제곱 커브) · 이어폰2(나만 듣기)에서 외국어 통역일 때는 GainNode gain=0 으로 소리를 막는다
         var gn = null;
         if (typeof ac.createGain === 'function') {
           gn = ac.createGain();
-          gn.gain.value = rtOutputMuted() ? 0 : 1;
+          gn.gain.value = rtOutputMuted() ? 0 : aiVolumeGain();
           pan.connect(gn); gn.connect(ac.destination);
         } else {
           pan.connect(ac.destination);
@@ -6875,6 +6994,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if (!ok && audioEl) {
       try {
         audioEl.muted = false;   // 폴백: 패닝 없이 <audio>로 직접 재생
+        audioEl.volume = aiVolumeGain();   // 🔊 앱 출력 음량(0~1)
         var p1 = audioEl.play();
         if (p1 && p1.catch) p1.catch(function () { });
       } catch (e) { }
@@ -7374,6 +7494,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if ($('aiTimer')) $('aiTimer').textContent = st === 'connecting' ? '연결 중…' : rtFmtClock(st === 'live' ? Date.now() - RT.startedAt : 0);
     if (st !== 'live' && $('aiIdle')) $('aiIdle').textContent = '';
     paintAiEarphone();
+    paintAiVolume();
     rtPaintBig();
     var errEl = $('aiErr');
     if (errEl) {
@@ -7410,6 +7531,14 @@ window.addEventListener('unhandledrejection', function (e) {
     b.addEventListener('click', function () { setAiEarphoneMode(b.getAttribute('data-ear')); });
   });
   if ($('aiBigListen')) $('aiBigListen').addEventListener('click', rtBigListen);
+  /* 🔊 AI 직통 출력 음량 슬라이더 · −/+ · 음소거/복원 토글 (통역 중에도 즉시 반영) */
+  if ($('aiVolRange')) {
+    $('aiVolRange').addEventListener('input', function () { setAiVolume(this.value); });
+    $('aiVolRange').addEventListener('change', function () { setAiVolume(this.value); });
+  }
+  if ($('aiVolMinus')) $('aiVolMinus').addEventListener('click', function () { setAiVolume(aiVolumeClamp(settings.aiVolume) - 5); });
+  if ($('aiVolPlus')) $('aiVolPlus').addEventListener('click', function () { setAiVolume(aiVolumeClamp(settings.aiVolume) + 5); });
+  if ($('aiVolMute')) $('aiVolMute').addEventListener('click', toggleAiVolumeMute);
 
   /* 직통 엔진 선택 (탭 화면 · 설정 양쪽 같은 settings.realtimeProvider) */
   function setRealtimeProvider(p) {
@@ -8028,6 +8157,7 @@ window.addEventListener('unhandledrejection', function (e) {
             oaiGain: RT.oaiGain ? Number(RT.oaiGain.gain.value) : null,
             oaiAudio: !!RT.oaiAc, oaiFallback: !!RT.oaiFallback,
             audioMuted: RT.audioEl ? !!RT.audioEl.muted : null, audioHasStream: !!(RT.audioEl && RT.audioEl.srcObject),
+            audioVolume: RT.audioEl ? Number(RT.audioEl.volume) : null,
             big: {
               show: $('aiBig') ? $('aiBig').classList.contains('show') : false,
               text: $('aiBigText') ? $('aiBigText').textContent : '',
@@ -8037,10 +8167,19 @@ window.addEventListener('unhandledrejection', function (e) {
               listenText: $('aiBigListen') ? $('aiBigListen').textContent.trim() : '',
               hasListen: !!$('aiBigListen')
             }
+          },
+          volume: {
+            value: aiVolumeClamp(settings.aiVolume), ratio: aiVolumeRatio(), gain: aiVolumeGain(),
+            slider: $('aiVolRange') ? $('aiVolRange').value : '', label: $('aiVolVal') ? $('aiVolVal').textContent : '',
+            icon: $('aiVolMute') ? $('aiVolMute').textContent : '', pressed: $('aiVolMute') ? $('aiVolMute').getAttribute('aria-pressed') : '',
+            level: $('aiVol') ? $('aiVol').getAttribute('data-level') : '',
+            isMuted: $('aiVol') ? $('aiVol').getAttribute('data-muted') : ''
           }
         };
       },
       open: function () { setView('ai'); },
+      setVolume: function (v) { return setAiVolume(v); },
+      toggleMute: function () { toggleAiVolumeMute(); },
       start: rtConnect,
       stop: function () { rtEnd('', false); },
       event: function (ev) { rtOnEvent(ev); },
