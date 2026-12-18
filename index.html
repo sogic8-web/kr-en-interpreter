@@ -1026,6 +1026,20 @@
     padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
 
+  /* 직통 엔진 선택 (OpenAI Realtime / Gemini Live) */
+  .ai-prov{
+    flex:0 0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
+    margin:6px 12px 0;padding:3px;background:#edf1f7;border:1px solid #e3e9f2;border-radius:10px;
+  }
+  .ai-prov button{
+    height:28px;padding:0 6px;border-radius:7px;
+    font-size:10.5px;font-weight:800;letter-spacing:-.2px;color:var(--ink-2);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    transition:background .15s,color .15s,box-shadow .15s;
+  }
+  .ai-prov button.on{background:#fff;color:var(--brand-d);box-shadow:0 1px 3px rgba(16,26,43,.14);}
+  .ai-prov button:disabled{opacity:.55;}
+
   /* 키 없음 */
   .ai-gate{display:none;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px;}
   .view-ai.no-key .ai-gate{display:flex;}
@@ -1349,10 +1363,10 @@
     </div>
   </div>
 
-  <!-- ── 🎙️ AI 직통 (유료 · OpenAI Realtime API) ─────────────── -->
+  <!-- ── 🎙️ AI 직통 (유료 · OpenAI Realtime / Google Gemini Live) ─────────────── -->
   <div class="view view-ai" id="viewAI">
     <div class="ai-top">
-      <div class="ai-paid" id="aiPaidBadge"><span class="ai-paid-dot"></span>유료 실시간 API 사용 · 크레딧 소모</div>
+      <div class="ai-paid" id="aiPaidBadge" title=""><span class="ai-paid-dot"></span><span id="aiPaidText">유료 실시간 API 사용 · 크레딧 소모</span></div>
       <div class="ai-session" id="aiSession">
         <span class="ai-idle" id="aiIdle"></span>
         <span class="ai-timer" id="aiTimer">00:00</span>
@@ -1367,11 +1381,17 @@
       <span class="ai-model-chip" id="aiModelChip">gpt-realtime-2.1</span>
     </div>
 
-    <!-- OpenAI 키 없음 -->
+    <!-- 직통 엔진 선택: OpenAI Realtime / Google Gemini Live -->
+    <div class="ai-prov" id="aiProvSeg" role="tablist" aria-label="AI 직통 엔진">
+      <button type="button" data-prov="openai" role="tab" aria-selected="true">OpenAI Realtime</button>
+      <button type="button" data-prov="gemini" role="tab" aria-selected="false">Gemini Live</button>
+    </div>
+
+    <!-- API 키 없음 -->
     <div class="ai-gate" id="aiNoKey">
-      <div class="ai-gate-ico">🔑</div>
-      <h3>OpenAI API 키가 필요합니다</h3>
-      <p>설정에서 OpenAI API 키를 넣으면 사용할 수 있어요.<br>AI가 음성을 직접 듣고 상대 언어로 바로 통역합니다.</p>
+      <div class="ai-gate-ico" id="aiGateIco">🔑</div>
+      <h3 id="aiGateTitle">OpenAI API 키가 필요합니다</h3>
+      <p id="aiGateText">설정에서 OpenAI API 키를 넣으면 사용할 수 있어요.<br>AI가 음성을 직접 듣고 상대 언어로 바로 통역합니다.</p>
       <button class="btn-line primary ai-gate-btn" id="aiOpenSettings" type="button">⚙️ 설정 열기</button>
     </div>
 
@@ -1387,7 +1407,7 @@
         <li><span class="ap-i">🗣️</span><span><b>자연스러운 구어체 음성</b>번역·TTS를 거치지 않고 AI가 음성을 곧바로 해석해 말합니다</span></li>
         <li><span class="ap-i">🛑</span><span><b>3분 무음이면 자동 종료</b>말이 없으면 유료 연결을 자동으로 끊어 크레딧 누수를 막습니다</span></li>
       </ul>
-      <div class="ai-warn">⚠️ <b>유료 기능</b> — OpenAI API 사용료가 계정 크레딧에서 차감됩니다. ChatGPT 구독과는 별도입니다.</div>
+      <div class="ai-warn" id="aiWarn">⚠️ <b>유료 기능</b> — OpenAI API 사용료가 계정 크레딧에서 차감됩니다. ChatGPT 구독과는 별도입니다.</div>
     </div>
 
     <!-- AI 직통 대화 -->
@@ -1505,36 +1525,83 @@
       </div>
 
       <div class="sect" id="sectAI">
-        <h3>🎙️ AI 직통 (유료 · OpenAI Realtime)</h3>
+        <h3>🎙️ AI 직통 (유료 · OpenAI Realtime / Gemini Live)</h3>
         <div class="field">
-          <label for="aiOpenaiKey">OpenAI API 키 <span class="lab-opt">(번역 엔진 OpenAI 키와 공용)</span></label>
-          <input type="password" id="aiOpenaiKey" placeholder="sk-..." autocomplete="off" spellcheck="false">
-          <p class="hint" style="margin-top:6px"><code>platform.openai.com/api-keys</code>에서 발급합니다. ChatGPT 구독과 API 요금은 별도이며 AI 직통은 사용한 만큼 API 크레딧이 차감됩니다.</p>
+          <label>직통 엔진</label>
+          <div class="seg" id="aiProvSeg2">
+            <button type="button" data-prov="openai">OpenAI (Realtime)</button>
+            <button type="button" data-prov="gemini">Google Gemini (Live)</button>
+          </div>
+          <p class="hint" id="aiProvHint">OpenAI Realtime — WebRTC로 연결해 AI가 음성을 직접 듣고 바로 통역합니다. API 크레딧을 사용합니다.</p>
         </div>
-        <div class="field">
-          <label for="realtimeModel">실시간 모델</label>
-          <select id="realtimeModel">
-            <option value="gpt-realtime-2.1">gpt-realtime-2.1 · 고품질 (권장)</option>
-            <option value="gpt-realtime-2.1-mini">gpt-realtime-2.1-mini · 저렴·빠름</option>
-            <option value="gpt-realtime-2">gpt-realtime-2</option>
-            <option value="gpt-realtime-1.5">gpt-realtime-1.5</option>
-            <option value="gpt-realtime">gpt-realtime</option>
-          </select>
-          <p class="hint" style="margin-top:6px">오디오 토큰 기준 요금(100만 토큰당, 2026-09 공개 기준) — 2.1: 입력 $32·출력 $64 / 2.1-mini: 입력 $10·출력 $20. 품질이 중요하면 2.1, 비용을 아끼려면 mini를 고르세요.</p>
+
+        <div id="rtOpenaiBox">
+          <div class="field">
+            <label for="aiOpenaiKey">OpenAI API 키 <span class="lab-opt">(번역 엔진 OpenAI 키와 공용)</span></label>
+            <input type="password" id="aiOpenaiKey" placeholder="sk-..." autocomplete="off" spellcheck="false">
+            <p class="hint" style="margin-top:6px"><code>platform.openai.com/api-keys</code>에서 발급합니다. ChatGPT 구독과 API 요금은 별도이며 AI 직통은 사용한 만큼 API 크레딧이 차감됩니다.</p>
+          </div>
+          <div class="field">
+            <label for="realtimeModel">실시간 모델</label>
+            <select id="realtimeModel">
+              <option value="gpt-realtime-2.1">gpt-realtime-2.1 · 고품질 (권장)</option>
+              <option value="gpt-realtime-2.1-mini">gpt-realtime-2.1-mini · 저렴·빠름</option>
+              <option value="gpt-realtime-2">gpt-realtime-2</option>
+              <option value="gpt-realtime-1.5">gpt-realtime-1.5</option>
+              <option value="gpt-realtime">gpt-realtime</option>
+            </select>
+            <p class="hint" style="margin-top:6px">오디오 토큰 기준 요금(100만 토큰당, 2026-09 공개 기준) — 2.1: 입력 $32·출력 $64 / 2.1-mini: 입력 $10·출력 $20. 품질이 중요하면 2.1, 비용을 아끼려면 mini를 고르세요.</p>
+          </div>
+          <div class="field">
+            <label for="realtimeVoice">AI 목소리</label>
+            <select id="realtimeVoice">
+              <option value="marin">marin (권장 · 자연스러움)</option>
+              <option value="cedar">cedar</option>
+              <option value="coral">coral</option>
+              <option value="alloy">alloy</option>
+              <option value="shimmer">shimmer</option>
+              <option value="sage">sage</option>
+              <option value="verse">verse</option>
+            </select>
+          </div>
         </div>
-        <div class="field">
-          <label for="realtimeVoice">AI 목소리</label>
-          <select id="realtimeVoice">
-            <option value="marin">marin (권장 · 자연스러움)</option>
-            <option value="cedar">cedar</option>
-            <option value="coral">coral</option>
-            <option value="alloy">alloy</option>
-            <option value="shimmer">shimmer</option>
-            <option value="sage">sage</option>
-            <option value="verse">verse</option>
-          </select>
+
+        <div id="rtGeminiBox" style="display:none">
+          <div class="field">
+            <label for="aiGeminiKey">Gemini API 키 <span class="lab-opt">(번역 엔진 Gemini 키와 공용)</span></label>
+            <input type="password" id="aiGeminiKey" placeholder="AIza..." autocomplete="off" spellcheck="false">
+            <p class="hint" style="margin-top:6px">Google AI Studio에서 무료 등급 키(AIza…)를 발급합니다. 무료 티어는 분당·일일 호출 한도와 동시 세션 제한이 있고, 한도를 넘거나 더 안정적으로 쓰려면 Google AI Studio에서 유료 결제를 연결하세요.</p>
+          </div>
+          <div class="field">
+            <label for="geminiLiveModel">Gemini Live 모델</label>
+            <select id="geminiLiveModel">
+              <option value="gemini-live-1">gemini-live-1 · Gemini Live 1 (권장)</option>
+              <option value="gemini-4-live">gemini-4-live · Gemini 4 Live</option>
+              <option value="gemini-3.8-live">gemini-3.8-live · Gemini 3.8 Live (이전 세대)</option>
+            </select>
+            <p class="hint" style="margin-top:6px">연결할 때 이 키로 쓸 수 있는 <code>bidiGenerateContent</code> 지원 모델을 자동으로 확인합니다. 고른 모델이 없으면 쓸 수 있는 모델로 자동으로 바꿔 연결합니다.</p>
+          </div>
+          <div class="field">
+            <label for="geminiLiveVoice">AI 목소리</label>
+            <select id="geminiLiveVoice">
+              <option value="Kore">Kore · 또렷하고 단단한 여성 (권장)</option>
+              <option value="Puck">Puck · 쾌활한 남성</option>
+              <option value="Charon">Charon · 정보 전달에 좋은 남성</option>
+              <option value="Fenrir">Fenrir · 친근한 남성</option>
+              <option value="Aoede">Aoede · 부드러운 여성</option>
+              <option value="Zephyr">Zephyr · 밝은 여성</option>
+              <option value="Leda">Leda · 젊은 여성</option>
+              <option value="Orus">Orus · 단호한 남성</option>
+              <option value="Schedar">Schedar · 차분한 남성</option>
+              <option value="Algieba">Algieba · 매끄러운 남성</option>
+              <option value="Achernar">Achernar · 부드러운 여성</option>
+              <option value="Sulafat">Sulafat · 따뜻한 남성</option>
+            </select>
+            <p class="hint" style="margin-top:6px">Gemini Live는 16kHz 마이크 PCM을 보내고 24kHz PCM 오디오를 받아 재생합니다. 상대가 말을 이어가면 AI가 말을 멈추고(인터럽트) 새 발화를 바로 받아 통역합니다.</p>
+          </div>
         </div>
-        <p class="hint">상단 <b>🎙️ AI 직통</b> 탭에서 <b>통역 시작</b>을 누르면 WebRTC로 연결됩니다. 연결 중에는 경과 시간이 보이고, 말이 없으면 3분 뒤 자동으로 종료됩니다. 탭을 옮기거나 앱을 벗어나도 자동 종료됩니다.</p>
+
+        <p class="hint">상단 <b>🎙️ AI 직통</b> 탭에서 엔진을 고르고 <b>통역 시작</b>을 누르면 연결됩니다. 연결 중에는 경과 시간이 보이고, 말이 없으면 3분 뒤 자동으로 종료됩니다. 탭을 옮기거나 앱을 벗어나도 자동 종료됩니다.</p>
       </div>
 
       <div class="sect">
@@ -1631,12 +1698,13 @@
         </div>
       </div>
       <div class="sect">
-        <h3>🎙️ AI 직통 (유료 · OpenAI Realtime)</h3>
+        <h3>🎙️ AI 직통 (유료 · OpenAI Realtime / Gemini Live)</h3>
         <div class="note">
           <ol>
-            <li>상단 <b>🎙️ AI 직통</b> 탭을 누르고, 설정에 <b>OpenAI API 키</b>를 넣은 뒤 <b>통역 시작</b>을 누릅니다.</li>
+            <li>상단 <b>🎙️ AI 직통</b> 탭에서 엔진을 <b>OpenAI Realtime</b> 또는 <b>Gemini Live</b> 중에 고르고, 설정에 그 엔진의 API 키를 넣은 뒤 <b>통역 시작</b>을 누릅니다. 탭 화면의 엔진 선택 줄에서도 바꿀 수 있습니다.</li>
             <li>AI가 음성을 직접 듣고 <b>한국어 ↔ 상대 언어</b>로 잡담 없이 통역만 말합니다. 말했던 언어를 알아서 구분하므로 버튼을 누를 필요가 없습니다.</li>
-            <li><b>유료 실시간 API</b>입니다 — OpenAI 계정의 API 크레딧에서 사용한 만큼 차감되며 ChatGPT 구독과는 별도입니다. 화면 위 배지와 경과 타이머를 보면서 쓰세요.</li>
+            <li><b>OpenAI Realtime</b>은 유료 실시간 API입니다 — OpenAI 계정의 API 크레딧에서 사용한 만큼 차감되며 ChatGPT 구독과는 별도입니다.</li>
+            <li><b>Gemini Live</b>는 번역 엔진의 Gemini API 키를 그대로 씁니다. 무료 티어는 분당·일일 호출 한도와 동시 세션 제한이 있으니, 한도를 넘으면 유료 결제를 연결하거나 OpenAI로 바꾸세요.</li>
             <li><b>통역 종료</b> 버튼을 누르거나, <b>3분 동안 말이 없으면 자동 종료</b>됩니다. 다른 탭으로 이동하거나 앱을 벗어나도 바로 종료됩니다.</li>
             <li>듣는 말과 통역문은 대화창 말풍선으로 실시간 표시됩니다. 상대 언어는 상단 <b>상대</b> 드롭다운, 모델·목소리는 설정의 AI 직통에서 바꿉니다.</li>
           </ol>
@@ -1793,9 +1861,12 @@ window.addEventListener('unhandledrejection', function (e) {
     endWait: 'normal',
     // 1:1 음성인식 방식 — auto(자동: Groq 키가 있으면 Whisper 우선, 없으면 브라우저 기본) | browser(브라우저 기본)
     talkAsr: 'auto',
-    // 🎙️ AI 직통 (유료 · OpenAI Realtime) — 모델·목소리
+    // 🎙️ AI 직통 (유료 실시간 API) — 엔진 선택 · 모델·목소리
+    realtimeProvider: 'openai',             // openai(Realtime WebRTC) | gemini(Gemini Live WebSocket)
     realtimeModel: 'gpt-realtime-2.1',
     realtimeVoice: 'marin',
+    geminiLiveModel: 'gemini-live-1',
+    geminiLiveVoice: 'Kore',
     quickOpen: false,
     // ── 1:1 대화 모드 ──
     partnerLang: 'en',    // 상대방 언어(en | ja | zh | es | fr | de | vi | th) — 저장·기본 영어
@@ -1854,12 +1925,29 @@ window.addEventListener('unhandledrejection', function (e) {
       saveSettings();
     }
     // AI 직통 모델·목소리: 알 수 없는 값이면 기본값으로
+    if (AI_RT_PROVIDERS.indexOf(String(settings.realtimeProvider || '')) < 0) {
+      settings.realtimeProvider = 'openai';
+      saveSettings();
+    }
     if (AI_RT_MODELS.indexOf(String(settings.realtimeModel || '')) < 0) {
       settings.realtimeModel = AI_RT_MODEL_DEFAULT;
       saveSettings();
     }
     if (AI_RT_VOICES.indexOf(String(settings.realtimeVoice || '')) < 0) {
       settings.realtimeVoice = AI_RT_VOICE_DEFAULT;
+      saveSettings();
+    }
+    // Gemini Live 모델·목소리
+    var glmSaved = String(settings.geminiLiveModel || '').trim().replace(/^models\//, '');
+    if (!/^[a-z0-9][a-z0-9.\-]*$/i.test(glmSaved)) {
+      settings.geminiLiveModel = GL_MODEL_DEFAULT;
+      saveSettings();
+    } else if (glmSaved !== settings.geminiLiveModel) {
+      settings.geminiLiveModel = glmSaved;
+      saveSettings();
+    }
+    if (GL_LIVE_VOICES.indexOf(String(settings.geminiLiveVoice || '')) < 0) {
+      settings.geminiLiveVoice = GL_VOICE_DEFAULT;
       saveSettings();
     }
   }
@@ -1932,10 +2020,12 @@ window.addEventListener('unhandledrejection', function (e) {
 
   /* ───────── 토스트 / 상태 표시 ───────── */
   var toastTimer = null;
+  var TOAST_LOG = [];
   function toast(msg, ms) {
     var t = $('toast');
     t.textContent = msg;
     t.classList.add('show');
+    try { TOAST_LOG.push(String(msg)); if (TOAST_LOG.length > 20) TOAST_LOG.shift(); } catch (e) { }
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 3400);
   }
@@ -5563,23 +5653,27 @@ window.addEventListener('unhandledrejection', function (e) {
   });
 
   /* ═════════════════════════════════════════════════════
-     🎙️ AI 직통 — OpenAI Realtime API (WebRTC · 유료 선택 기능)
-       공식 흐름(2026-12 GA Realtime 스펙, developers.openai.com):
+     🎙️ AI 직통 — 공급자 선택: OpenAI Realtime(WebRTC) · Google Gemini Live(WebSocket)
+       · OpenAI Realtime (유료 · 크레딧):
          1) POST https://api.openai.com/v1/realtime/client_secrets
-              Authorization: Bearer <OPENAI_API_KEY>
               body: { expires_after, session: { type:'realtime', model, instructions, audio:{ input, output } } }
-              → { value: 'ek_…', expires_at, session }
          2) RTCPeerConnection + 마이크 트랙 + 데이터 채널 'oai-events'
-         3) POST https://api.openai.com/v1/realtime/calls
-              Authorization: Bearer ek_… / Content-Type: application/sdp / body: SDP offer
-              → SDP answer (201)
-         4) setRemoteDescription(answer) → 데이터 채널로 서버 이벤트 수신
-              session.created · input_audio_buffer.speech_started/stopped
-              conversation.item.input_audio_transcription.delta/completed
-              response.created · response.output_audio_transcript.delta/done · response.done
-       과금 안전장치: 유료 배지 · 경과 타이머 · 뚜렷한 통역 종료 · 3분 무음 자동 종료 ·
-                     탭 이탈/앱 숨김 시 즉시 종료 · 401/429 원인별 한국어 안내
+         3) POST https://api.openai.com/v1/realtime/calls  (SDP offer → answer)
+         4) 데이터 채널 세션 이벤트로 자막·말풍선 스트리밍
+       · Google Gemini Live (BidiGenerateContent WebSocket · v1beta · 2026-12 공식 문서):
+         wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=…
+         1) GET /v1beta/models 로 이 키가 지원하는 bidiGenerateContent 모델 자동 탐색·폴백
+         2) 연결 첫 메시지 { setup: { model:'models/…', generationConfig:{ responseModalities:['AUDIO'], speechConfig.voiceConfig… },
+              systemInstruction, realtimeInputConfig(자동 VAD · START_OF_ACTIVITY_INTERRUPTS),
+              inputAudioTranscription:{}, outputAudioTranscription:{}, contextWindowCompression, sessionResumption } }
+         3) setupComplete 를 받은 뒤에만 realtimeInput.audio { data: base64 PCM16 16kHz, mimeType:'audio/pcm;rate=16000' } 전송
+         4) serverContent.modelTurn.parts[].inlineData (24kHz PCM16) → 재생 큐, interrupted 면 즉시 재생 큐 비움
+            inputTranscription · interimInputTranscription · outputTranscription · turnComplete → 말풍선
+         5) goAway/세션 만료 시 SessionResumption 핸들로 자동 재연결 (connection ~60분 · 세션 15분 한도 대응)
+       공통 과금 안전장치: 배지 · 경과 타이머 · 뚜렷한 통역 종료 · 3분 무음 자동 종료 ·
+                            탭 이탈/앱 숨김 즉시 종료 · 400/401/403/404/429 원인별 한국어 안내
      ═════════════════════════════════════════════════════ */
+  var AI_RT_PROVIDERS = ['openai', 'gemini'];
   var AI_RT_MODELS = ['gpt-realtime-2.1', 'gpt-realtime-2.1-mini', 'gpt-realtime-2', 'gpt-realtime-1.5', 'gpt-realtime'];
   var AI_RT_MODEL_DEFAULT = 'gpt-realtime-2.1';
   var AI_RT_VOICES = ['marin', 'cedar', 'coral', 'alloy', 'shimmer', 'sage', 'verse'];
@@ -5588,8 +5682,21 @@ window.addEventListener('unhandledrejection', function (e) {
   // 입력 전사 모델 후보 — 세션 설정이 거부(400)되면 다음 후보로 자동 재시도(마지막은 전사 없이 음성 통역만)
   var AI_RT_TRANSCRIBE = ['gpt-realtime-whisper', 'gpt-4o-mini-transcribe', null];
 
+  // ── Gemini Live 상수 ──
+  var GL_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+  var GL_WS_BASE = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
+  var GL_LIVE_MODELS = ['gemini-live-1', 'gemini-4-live', 'gemini-3.8-live'];
+  var GL_MODEL_DEFAULT = 'gemini-live-1';
+  var GL_LIVE_VOICES = ['Kore', 'Puck', 'Charon', 'Fenrir', 'Aoede', 'Zephyr', 'Leda', 'Orus', 'Schedar', 'Algieba', 'Achernar', 'Sulafat'];
+  var GL_VOICE_DEFAULT = 'Kore';
+  var GL_IN_RATE = 16000;              // 입력: PCM16 little-endian 16kHz
+  var GL_OUT_RATE = 24000;             // 출력: PCM16 little-endian 24kHz (고정)
+  var GL_DISCOVERED = [];              // 이 키에서 자동 발견된 bidiGenerateContent 모델
+  var GL_DISC = { key: '', at: 0, models: [] };
+
   var RT = {
     state: 'idle',          // idle | connecting | live
+    provider: 'openai',     // 이번 연결이 쓰는 공급자
     error: '',
     pc: null, dc: null, mic: null, audioEl: null,
     secret: '', sessionId: '', model: '', transcribe: '',
@@ -5602,9 +5709,20 @@ window.addEventListener('unhandledrejection', function (e) {
     curResp: null,          // { id, msgId, text } — 지금 흐르는 AI 응답
     live: '',               // 듣는 중 미리보기 텍스트
     liveKind: '',           // '' | 'speech' | 'transcribe' | 'ai'
-    partial: {}             // item_id → 입력 전사 delta 누적
+    partial: {},            // item_id → 입력 전사 delta 누적
+    // ── Gemini Live 전용 ──
+    ws: null, gModel: '', gSetupDone: false, gConnTimer: null,
+    gHandle: '', gGoAway: false, gResuming: false, gResumes: 0,
+    gIn: '',                // 이번 턴 입력 전사 누적 (inputTranscription 조각)
+    gUserMsgId: 0,          // 이번 턴 사용자 말풍선 id (늦게 온 조각은 여기에 붙인다)
+    gInTimer: null, gInIdle: 0,
+    gMic: null,             // 마이크 PCM 캡처 { ac, node, src, gain }
+    gOutCtx: null, gOutNext: 0, gOutSrcs: []   // 24kHz 재생 큐
   };
 
+  function rtProvider() {
+    return settings.realtimeProvider === 'gemini' ? 'gemini' : 'openai';
+  }
   function rtModel() {
     var m = String(settings.realtimeModel || '').trim();
     return AI_RT_MODELS.indexOf(m) >= 0 ? m : AI_RT_MODEL_DEFAULT;
@@ -5613,6 +5731,18 @@ window.addEventListener('unhandledrejection', function (e) {
     var v = String(settings.realtimeVoice || '').trim();
     return AI_RT_VOICES.indexOf(v) >= 0 ? v : AI_RT_VOICE_DEFAULT;
   }
+  function glModel() {
+    var m = String(settings.geminiLiveModel || '').trim().replace(/^models\//, '');
+    return /^[a-z0-9][a-z0-9.\-]*$/i.test(m) ? m : GL_MODEL_DEFAULT;
+  }
+  function glVoice() {
+    var v = String(settings.geminiLiveVoice || '').trim();
+    return GL_LIVE_VOICES.indexOf(v) >= 0 ? v : GL_VOICE_DEFAULT;
+  }
+  function rtKeyFor(prov) {
+    return prov === 'gemini' ? String(settings.geminiKey || '').trim() : String(settings.openaiKey || '').trim();
+  }
+  function rtHasKey(prov) { return !!rtKeyFor(prov || rtProvider()); }
 
   /* 통역 전용 지시문 — 잡담·설명 없이 '통역문만' 말하게 한다 (한국어 ↔ 상대 언어 자동 왕복) */
   function rtInstructions(pk) {
@@ -5760,27 +5890,187 @@ window.addEventListener('unhandledrejection', function (e) {
     return (sp >= 0 && sp < cut.length - 1) ? cut.slice(sp + 1) : cut;
   }
 
-  /* ── 연결 ─────────────────────────────────────────────── */
+  /* ═══ Google Gemini Live — 모델 탐색 · 오류 안내 · 오디오 유틸 ═══ */
+
+  /* BidiGenerateContent 를 지원(supportedGenerationMethods)하는 대화형 Live 모델만 골라 선호 순으로 */
+  function glLiveModelsFrom(models) {
+    var out = [];
+    (models || []).forEach(function (m) {
+      var methods = (m && m.supportedGenerationMethods) || [];
+      if (methods.indexOf('bidiGenerateContent') < 0) return;
+      var id = String((m && m.name) || '').replace(/^models\//, '').trim();
+      if (!id) return;
+      // 전용 전사·번역·양방향 영상 모델은 대화형 통역용이 아니므로 제외
+      if (/transcribe|translate|duplex|embedding|tts/i.test(id)) return;
+      if (out.indexOf(id) < 0) out.push(id);
+    });
+    var pref = GL_LIVE_MODELS.filter(function (id) { return out.indexOf(id) >= 0; });
+    var rest = out.filter(function (id) { return pref.indexOf(id) < 0; });
+    rest.sort(function (a, b) {
+      var pa = /preview|exp/i.test(a) ? 1 : 0, pb = /preview|exp/i.test(b) ? 1 : 0;
+      if (pa !== pb) return pa - pb;
+      var va = parseFloat((a.match(/(\d+(?:\.\d+)?)/) || [0, 0])[1]) || 0;
+      var vb = parseFloat((b.match(/(\d+(?:\.\d+)?)/) || [0, 0])[1]) || 0;
+      if (vb !== va) return vb - va;
+      return a < b ? -1 : a > b ? 1 : 0;
+    });
+    return pref.concat(rest);
+  }
+
+  function glModelLabel(id) {
+    if (id === 'gemini-live-1') return id + ' · Gemini Live 1 (권장)';
+    if (id === 'gemini-4-live') return id + ' · Gemini 4 Live';
+    if (id === 'gemini-3.8-live') return id + ' · Gemini 3.8 Live (이전 세대)';
+    if (GL_LIVE_MODELS.indexOf(id) < 0) return id + ' · 자동 발견';
+    return id;
+  }
+
+  function glPaintModels(live) {
+    var sel = $('geminiLiveModel');
+    if (!sel) return;
+    var ids = GL_LIVE_MODELS.slice();
+    (live || GL_DISCOVERED || []).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); });
+    var cur = glModel();
+    if (ids.indexOf(cur) < 0) ids.push(cur);
+    sel.innerHTML = ids.map(function (id) {
+      return '<option value="' + esc(id) + '">' + esc(glModelLabel(id)) + '</option>';
+    }).join('');
+    sel.value = cur;
+  }
+
+  function glListModels(key) {
+    var url = GL_API_BASE + '?pageSize=200&key=' + encodeURIComponent(key);
+    return fetchWithTimeout(url, { method: 'GET' }, 12000).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = null;
+        try { data = JSON.parse(txt); } catch (e) { data = null; }
+        if (!res.ok) {
+          var er = (data && data.error) || {};
+          var err = new Error(er.message || ('HTTP ' + res.status));
+          err.provider = 'gemini';
+          err.status = res.status;
+          err.code = String(er.status || er.code || '');
+          err.raw = String(er.message || txt || '').slice(0, 300);
+          throw err;
+        }
+        return (data && data.models) || [];
+      });
+    });
+  }
+
+  /* 이 키가 지원하는 Live 모델 목록을 10분 캐시로 가져와 설정의 모델 드롭다운을 갱신 */
+  function glDiscover(key, force) {
+    key = String(key || '').trim();
+    if (!key) return Promise.resolve([]);
+    if (!force && GL_DISC.key === key && Date.now() - GL_DISC.at < 600000) return Promise.resolve(GL_DISC.models);
+    return glListModels(key).then(function (list) {
+      var live = glLiveModelsFrom(list);
+      GL_DISC = { key: key, at: Date.now(), models: live };
+      GL_DISCOVERED = live;
+      glPaintModels(live);
+      return live;
+    });
+  }
+
+  /* Gemini 관련 오류(HTTP 오류 · WebSocket close · 핸드셰이크 실패)를 원인별 한국어 안내로 */
+  function glFriendlyError(e) {
+    var nm = e && e.name;
+    if (nm === 'NotAllowedError' || nm === 'SecurityError' || nm === 'NotFoundError' || nm === 'NotReadableError') return rtFriendlyError(e);
+    var st = Number(e && e.status) || 0;
+    var code = String((e && e.code) || '');
+    var raw = String((e && (e.raw || e.message)) || '');
+    var low = (code + ' ' + raw + ' ' + ((e && e.message) || '')).toLowerCase();
+    if (e && e.glNoLive) {
+      return '이 Gemini API 키로는 Live 대화 모델을 쓸 수 없습니다(bidiGenerateContent 지원 모델 없음). Google AI Studio에서 발급한 Gemini API 키인지 확인해 주세요.';
+    }
+    if (e && e.handshake) {
+      return 'Gemini Live 연결을 맺지 못했습니다. 인터넷 연결과 이 키의 Gemini Live 사용 한도(무료 티어 429·동시 세션 제한)를 확인하고 잠시 후 다시 시도해 주세요.';
+    }
+    if (/api_key_invalid|api key not valid|api key expired|invalid api key|invalid_argument/.test(low) || st === 400) {
+      return 'Gemini API 키가 올바르지 않거나 만료되었습니다(400). 설정 → AI 직통의 Gemini API 키를 다시 확인해 주세요.' + (raw ? ' [' + raw.slice(0, 80) + ']' : '');
+    }
+    if (st === 401 || /unauthenticated|unauthorized/.test(low)) {
+      return 'Gemini API 키 인증에 실패했습니다(401). 설정 → AI 직통의 Gemini API 키를 다시 확인해 주세요.';
+    }
+    if (st === 403 || /permission_denied|forbidden|not have access|service_disabled|not enabled/.test(low)) {
+      return '이 Gemini API 키로는 Live API를 사용할 수 없습니다(403). 이 키의 프로젝트에서 Generative Language API가 사용 설정돼 있는지 확인해 주세요.';
+    }
+    if (st === 404 || /not_found|is not found|not supported for api version/.test(low)) {
+      return 'Gemini Live 모델을 사용할 수 없습니다(404). 설정 → AI 직통의 Gemini Live 모델을 "' + GL_MODEL_DEFAULT + '"로 바꿔 다시 시도해 주세요.';
+    }
+    if (st === 429 || /resource_exhausted|quota|rate.?limit|too many requests/.test(low)) {
+      return 'Gemini Live 호출 한도에 걸렸습니다(429 RESOURCE_EXHAUSTED). 무료 티어는 분당·일일 호출 한도와 동시 세션 제한이 낮습니다 — 잠시 후 다시 시도하시거나 Google AI Studio에서 유료 결제를 활성화해 주세요.';
+    }
+    if (st === 409 || /aborted|inactivity/.test(low)) {
+      return 'Gemini Live 세션이 비활성으로 종료되었습니다. 다시 통역 시작을 눌러 주세요.';
+    }
+    if (/failed to fetch|networkerror|load failed|network request failed|err_internet/.test(low)) {
+      return '네트워크 연결에 실패했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+    }
+    if (/abort|timeout|timed out/.test(low)) return 'Gemini 응답이 없어 연결을 취소했습니다. 다시 시도해 주세요.';
+    return 'Gemini Live 연결 중 문제가 생겼습니다. ' + (raw ? '(' + raw.slice(0, 160) + ') ' : '') + '다시 시도해 주세요.';
+  }
+
+  /* BidiGenerateContentSetup 첫 메시지 (2026-12 공식 WebSocket 스펙) */
+  function glSetupCfg(model, voice, pk, handle) {
+    return {
+      setup: {
+        model: 'models/' + model,
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
+        },
+        systemInstruction: { parts: [{ text: rtInstructions(pk) }] },
+        realtimeInputConfig: {
+          automaticActivityDetection: {
+            disabled: false,
+            startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH',
+            endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH',
+            prefixPaddingMs: 300,
+            silenceDurationMs: 800
+          },
+          activityHandling: 'START_OF_ACTIVITY_INTERRUPTS'
+        },
+        inputAudioTranscription: {},
+        outputAudioTranscription: {},
+        contextWindowCompression: { slidingWindow: {} },
+        sessionResumption: handle ? { handle: handle } : {}
+      }
+    };
+  }
+
+  /* ── 연결 (공급자 선택 → OpenAI Realtime WebRTC / Gemini Live WebSocket) ── */
   function rtConnect() {
     if (RT.state !== 'idle') return;
-    var key = (settings.openaiKey || '').trim();
-    if (!key) { rtPaint(); toast('설정에서 OpenAI API 키를 넣으면 사용할 수 있어요.', 3600); return; }
-    if (!window.RTCPeerConnection || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      RT.error = '이 브라우저는 실시간 음성 연결(WebRTC)을 지원하지 않습니다. 크롬 최신 버전에서 HTTPS 주소로 열어 주세요.';
+    var prov = rtProvider();
+    var key = rtKeyFor(prov);
+    if (!key) {
       rtPaint();
+      toast(prov === 'gemini' ? '설정에서 Gemini API 키를 넣으면 사용할 수 있어요.' : '설정에서 OpenAI API 키를 넣으면 사용할 수 있어요.', 3600);
       return;
     }
     stopListening(); stopSpeaking();
     if (SUB.active) subStop(true);
     subTtsStop();
     rtResetSession();
+    RT.provider = prov;
     RT.state = 'connecting';
     RT.error = '';
     rtPaint();
+    if (prov === 'gemini') glConnect(key);
+    else rtConnectOpenAI(key);
+  }
+
+  function rtConnectOpenAI(key) {
+    if (!window.RTCPeerConnection || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      RT.error = '이 브라우저는 실시간 음성 연결(WebRTC)을 지원하지 않습니다. 크롬 최신 버전에서 HTTPS 주소로 열어 주세요.';
+      rtPaint();
+      return;
+    }
     var model = rtModel(), voice = rtVoice(), pk = partnerKey();
     RT.model = model;
     rtMintSecret(key, model, voice, pk).then(function (data) {
-      if (RT.state !== 'connecting') return null;
+      if (RT.state !== 'connecting' || RT.provider !== 'openai') return null;
       RT.secret = data.value;
       RT.sessionId = (data.session && data.session.id) || '';
       RT.transcribe = data.__tr || '';
@@ -5790,15 +6080,426 @@ window.addEventListener('unhandledrejection', function (e) {
       });
     }).then(function (stream) {
       if (!stream) return null;
-      if (RT.state !== 'connecting') {
+      if (RT.state !== 'connecting' || RT.provider !== 'openai') {
         try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
         return null;
       }
       RT.mic = stream;
       return rtPeer(stream, RT.secret);
     }).catch(function (e) {
-      if (RT.state === 'connecting' || RT.state === 'live') rtFail(e);
+      if ((RT.state === 'connecting' || RT.state === 'live') && RT.provider === 'openai') rtFail(e);
     });
+  }
+
+  /* ═══ Gemini Live 연결: 모델 확인 → 마이크 → WebSocket → 오디오 송수신 ═══ */
+  function glConnect(key) {
+    if (!window.WebSocket || !(window.AudioContext || window.webkitAudioContext) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      RT.error = '이 브라우저는 Gemini Live 연결에 필요한 기능(WebSocket·Web Audio)을 지원하지 않습니다. 크롬 최신 버전에서 HTTPS 주소로 열어 주세요.';
+      rtPaint();
+      return;
+    }
+    var alive = function () { return RT.state === 'connecting' && RT.provider === 'gemini'; };
+    var model = glModel();
+    // 1) 이 키로 쓸 수 있는 bidiGenerateContent 모델을 확인하고, 없으면 자동 폴백
+    glDiscover(key, true).then(function (live) {
+      if (!alive()) return null;
+      if (!live || !live.length) {
+        var ne = new Error('no live model'); ne.provider = 'gemini'; ne.glNoLive = true; throw ne;
+      }
+      if (live.indexOf(model) < 0) {
+        var alt = live[0];
+        settings.geminiLiveModel = alt; saveSettings();
+        glPaintModels(live);
+        RT.gModel = alt;
+        toast('이 키에서 쓸 수 있는 Gemini Live 모델로 자동 변경했습니다 · ' + alt, 3800);
+      } else {
+        RT.gModel = model;
+      }
+      return navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+        video: false
+      });
+    }).then(function (stream) {
+      if (!stream) return;
+      if (!alive()) {
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
+        return;
+      }
+      RT.mic = stream;
+      rtMeterStart(stream);        // 음량 미터(공용)
+      glMicStart(stream);          // 16kHz PCM16 캡처 → WS
+      glOpenSocket(key, RT.gModel || glModel(), glVoice(), partnerKey(), '');
+    }).catch(function (e) {
+      if (alive()) rtFail(e);
+    });
+  }
+
+  function glOpenSocket(key, model, voice, pk, handle) {
+    var url = GL_WS_BASE + '?key=' + encodeURIComponent(key);
+    var ws;
+    try { ws = new WebSocket(url); } catch (e) {
+      e = e || {}; e.provider = 'gemini';
+      rtFail(e); return;
+    }
+    RT.ws = ws;
+    RT.gSetupDone = false;
+    RT.gGoAway = false;
+    ws.onopen = function () {
+      if (RT.ws !== ws) return;
+      try { ws.send(JSON.stringify(glSetupCfg(model, voice, pk, handle))); } catch (e) { }
+      clearTimeout(RT.gConnTimer);
+      RT.gConnTimer = setTimeout(function () {
+        RT.gConnTimer = null;
+        if (RT.ws === ws && !RT.gSetupDone && RT.state === 'connecting') {
+          rtFail({ provider: 'gemini', handshake: true, raw: 'setupComplete timeout' });
+        }
+      }, 12000);
+    };
+    ws.onmessage = function (ev) {
+      if (RT.ws !== ws) return;
+      glHandleWsData(ws, ev && ev.data);
+    };
+    ws.onerror = function () { /* 원인은 뒤따르는 onclose 에서 처리 */ };
+    ws.onclose = function (ev) { if (RT.ws === ws) glOnClose(ws, ev || {}); };
+  }
+
+  function glHandleWsData(ws, d) {
+    if (typeof d === 'string') { glOnMessage(d); return; }
+    if (d && typeof d.text === 'function') {
+      d.text().then(function (t) { if (RT.ws === ws) glOnMessage(t); }, function () { });
+      return;
+    }
+    if (d && d.arrayBuffer && window.TextDecoder) {
+      d.arrayBuffer().then(function (ab) { if (RT.ws === ws) glOnMessage(new TextDecoder().decode(ab)); }, function () { });
+    }
+  }
+
+  function glOnClose(ws, ev) {
+    if (RT.ws !== ws) return;
+    RT.ws = null;
+    RT.gSetupDone = false;
+    clearTimeout(RT.gConnTimer); RT.gConnTimer = null;
+    var code = Number(ev.code) || 0;
+    var reason = String(ev.reason || '');
+    if (RT.state === 'connecting') { rtFail(glErrFromClose(code, reason)); return; }
+    if (RT.state !== 'live') return;
+    // goAway 예고를 받은 세션(또는 재연결 중 끊김)은 SessionResumption 핸들로 자동 재연결
+    if (RT.gHandle && RT.gResumes < 2 && (RT.gGoAway || RT.gResuming) && code !== 1008) { glResume(); return; }
+    if (code === 1008 && /inactivity/i.test(reason)) {
+      rtEnd('Gemini Live가 비활성으로 연결을 닫았습니다. 다시 통역 시작을 눌러 주세요.', true); return;
+    }
+    var e = glErrFromClose(code, reason);
+    rtEnd(glFriendlyError(e) + ' (연결 종료 ' + (code || '?') + ')', true);
+  }
+
+  function glErrFromClose(code, reason) {
+    var e = { provider: 'gemini', status: 0, code: '', raw: reason || '' };
+    var parsed = null;
+    try { parsed = JSON.parse(reason); } catch (x) { parsed = null; }
+    var er = parsed && (parsed.error || parsed);
+    if (er && (er.message || er.status || er.code)) {
+      e.status = Number(er.code) || 0;
+      e.code = String(er.status || '');
+      e.raw = String(er.message || reason || '');
+      if (/resource_exhausted/i.test(e.code)) e.status = 429;
+      else if (/unauthenticated/i.test(e.code)) e.status = 401;
+      else if (/permission_denied/i.test(e.code)) e.status = 403;
+      else if (/not_found/i.test(e.code)) e.status = 404;
+      else if (/invalid_argument/i.test(e.code)) e.status = 400;
+      return e;
+    }
+    if (/resource_exhausted|quota|429/i.test(reason)) { e.status = 429; e.code = 'RESOURCE_EXHAUSTED'; }
+    else if (/api[_ ]?key|unauthenticated|401/i.test(reason)) { e.status = 400; e.code = 'API_KEY_INVALID'; }
+    else if (/permission|403|forbidden/i.test(reason)) { e.status = 403; e.code = 'PERMISSION_DENIED'; }
+    else if (/not[_ ]?found|model/i.test(reason)) { e.status = 404; e.code = 'NOT_FOUND'; }
+    else if (/invalid|bad request/i.test(reason)) { e.status = 400; e.code = 'INVALID_ARGUMENT'; }
+    else if (code === 1006 || code === 1011 || code === 1007 || code === 1012 || code === 1013) {
+      // 브라우저 WebSocket 은 핸드셰이크 HTTP 상태를 노출하지 않는다 → 흔한 원인 안내
+      e.handshake = true;
+    }
+    return e;
+  }
+
+  function glResume() {
+    if (!RT.gHandle) return;
+    RT.gResuming = true;
+    RT.gResumes++;
+    glOpenSocket(rtKeyFor('gemini'), RT.gModel || glModel(), glVoice(), partnerKey(), RT.gHandle);
+    toast('Gemini Live 세션 연결이 곧 끝나 자동으로 다시 연결합니다…', 2600);
+  }
+
+  /* ── Gemini Live 서버 메시지 ── */
+  function glOnMessage(raw) {
+    if (!raw) return;
+    var msg = null;
+    try { msg = JSON.parse(raw); } catch (e) { return; }
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.goAway) {
+      // 서버가 곧 연결을 닫는다고 예고 — 연결이 닫히면 세션을 이어서 자동 재연결
+      RT.gGoAway = true;
+      return;
+    }
+    if (msg.sessionResumptionUpdate) {
+      var u = msg.sessionResumptionUpdate;
+      if (u.resumable && u.newHandle) RT.gHandle = String(u.newHandle);
+      return;
+    }
+    if (msg.setupComplete) {
+      RT.gSetupDone = true;
+      clearTimeout(RT.gConnTimer); RT.gConnTimer = null;
+      if (RT.state === 'connecting') { rtMarkLive(); }
+      else if (RT.state === 'live' && RT.gResuming) {
+        RT.gResuming = false; RT.gGoAway = false;
+        rtTouch(); rtPaint();
+        toast('Gemini Live 세션을 자동으로 다시 연결했습니다.', 2400);
+      }
+      return;
+    }
+    if (msg.error) {
+      var er = msg.error || {};
+      var e = { provider: 'gemini', status: 0, code: String(er.status || er.code || ''), raw: String(er.message || '') };
+      if (/resource_exhausted/i.test(e.code)) e.status = 429;
+      else if (/unauthenticated/i.test(e.code)) e.status = 401;
+      else if (/permission_denied/i.test(e.code)) e.status = 403;
+      else if (/not_found/i.test(e.code)) e.status = 404;
+      else if (/invalid_argument/i.test(e.code)) e.status = 400;
+      var em = glFriendlyError(e);
+      var fatal = /resource_exhausted|permission_denied|unauthenticated|api_key_invalid|not_found|invalid_argument/i.test(e.code + ' ' + e.raw);
+      if (fatal) { rtEnd(em, true); return; }
+      RT.error = em; rtPaint(); toast(em, 4200);
+      return;
+    }
+    if (msg.serverContent) glOnServerContent(msg.serverContent);
+  }
+
+  /* 이번 턴에 쌓인 사용자 입력 전사를 말풍선으로 확정 */
+  function glFlushUser() {
+    clearTimeout(RT.gInTimer); RT.gInTimer = null;
+    var txt = cleanOut(RT.gIn || '');
+    RT.gIn = '';
+    if (!txt) return;
+    rtOnUserText('', txt);
+    // 방금 만들어진(또는 채워진) 사용자 말풍선을 기억 — 같은 턴의 늦은 조각은 여기에 이어 붙인다
+    if (RT.msgs.length) RT.gUserMsgId = RT.msgs[RT.msgs.length - 1].id;
+  }
+
+  /* Gemini 전사 조각("안녕하세요, " + "만나서…" 또는 "Hello" + "world")을 자연스럽게 이어 붙인다 */
+  function glJoinText(a, b) {
+    a = String(a || ''); b = String(b || '');
+    if (!a) return cleanOut(b);
+    if (!b) return cleanOut(a);
+    if (/^[.,!?;:)\]}]/.test(b) || /[(\[{]$/.test(a)) return cleanOut(a + b);
+    return cleanOut(a + ' ' + b);
+  }
+
+  function glOnServerContent(sc) {
+    rtTouch();
+    // 1) 마이크 입력 전사 (조각 누적)
+    if (sc.interimInputTranscription && sc.interimInputTranscription.text) {
+      RT.liveKind = 'transcribe'; RT.live = String(sc.interimInputTranscription.text);
+      rtPaintLive();
+    }
+    if (sc.inputTranscription && sc.inputTranscription.text) {
+      var frag = String(sc.inputTranscription.text);
+      RT.gIn = glJoinText(RT.gIn, frag);
+      // 이번 턴 사용자 말풍선이 이미 있으면 늦게 온 조각을 그 말풍선 원문에 이어 붙인다
+      if (RT.gUserMsgId) {
+        var um = rtMsg(RT.gUserMsgId);
+        if (um) { um.src = glJoinText(um.src, frag); rtRenderSoon(); RT.live = um.src; }
+      } else if (RT.needUser.length && RT.curResp && RT.curResp.msgId) {
+        // 응답이 먼저 와 만든 자리표시자 — 원문이 도착했으면 지금 채운다
+        glFlushUser();
+      }
+      RT.liveKind = 'transcribe'; RT.live = RT.gIn;
+      rtPaintLive();
+      if (!RT.curResp && !RT.gUserMsgId) {
+        // 응답이 끝난 뒤 늦게 도착한 전사 — 잠시 기다렸다가 단독 말풍선으로 확정
+        clearTimeout(RT.gInTimer);
+        var idleSeq = ++RT.gInIdle;
+        RT.gInTimer = setTimeout(function () {
+          if (RT.state !== 'live' || RT.gInIdle !== idleSeq) return;
+          if (!RT.curResp && (RT.gIn || '').trim()) { glFlushUser(); RT.liveKind = ''; RT.live = ''; rtPaintLive(); }
+        }, 650);
+      }
+    }
+    // 2) AI 통역문 전사 (조각 누적) — 첫 조각이 오면 사용자 말풍선부터 확정
+    if (sc.outputTranscription && sc.outputTranscription.text) {
+      glFlushUser();
+      rtOnReplyDelta(String(sc.outputTranscription.text));
+    }
+    // 3) AI 음성 오디오 24kHz PCM16 → 재생 큐
+    if (sc.modelTurn && sc.modelTurn.parts) {
+      for (var i = 0; i < sc.modelTurn.parts.length; i++) {
+        var p = sc.modelTurn.parts[i];
+        if (!p || p.thought) continue;
+        var inl = p.inlineData || p.inline_data;
+        if (inl && inl.data) {
+          glPlayChunk(String(inl.data));
+          if (!RT.curResp) RT.curResp = { id: '', msgId: 0, text: '' };
+          if (RT.liveKind !== 'ai') { RT.liveKind = 'ai'; rtPaintLive(); }
+        }
+      }
+    }
+    // 4) 인터럽트 — 사용자가 말을 시작해 AI 응답이 끊김 → 재생 큐 즉시 비우기
+    if (sc.interrupted) {
+      glPlayStop();
+      var cr = RT.curResp;
+      if (cr) {
+        var cut = cleanOut(cr.text || '');
+        if (cr.msgId) {
+          var cm = rtMsg(cr.msgId);
+          if (cm) { if (cut) cm.dst = cut; cm.pending = false; }
+        } else if (cut) {
+          rtOnReplyDone(cut);
+        }
+      }
+      RT.curResp = null;
+      RT.liveKind = ''; RT.live = '';
+      rtPaintLive(); rtRenderSoon();
+    }
+    // 5) 턴 종료 — 남은 말풍선 확정
+    if (sc.turnComplete) {
+      if ((RT.gIn || '').trim() && !RT.gUserMsgId) glFlushUser();
+      if (RT.curResp) {
+        rtOnReplyDone(cleanOut(RT.curResp.text || ''));
+        RT.curResp = null;
+      }
+      RT.waiting = RT.waiting.filter(function (id) {
+        var wm = rtMsg(id); if (wm) wm.pending = false; return false;
+      });
+      RT.gUserMsgId = 0; RT.gIn = '';
+      RT.liveKind = ''; RT.live = '';
+      rtPaintLive(); rtRenderSoon();
+    }
+  }
+
+  /* ── Gemini 오디오: 마이크 16kHz PCM16 캡처 → base64 → realtimeInput.audio ── */
+  function glBytesToB64(u8) {
+    var s = '', CH = 0x8000;
+    for (var i = 0; i < u8.length; i += CH) {
+      s += String.fromCharCode.apply(null, u8.subarray(i, Math.min(u8.length, i + CH)));
+    }
+    return btoa(s);
+  }
+
+  function glPcm16(f32, inRate) {
+    if (!f32 || !f32.length) return null;
+    var ratio = inRate / GL_IN_RATE;
+    var n = Math.floor(f32.length / ratio);
+    if (n <= 0) return null;
+    var out = new Int16Array(n);
+    if (Math.abs(ratio - 1) < 0.001) {
+      for (var i = 0; i < n; i++) {
+        var s = f32[i]; s = s < -1 ? -1 : s > 1 ? 1 : s;
+        out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+      return out;
+    }
+    for (var j = 0; j < n; j++) {
+      var a = Math.floor(j * ratio), b = Math.min(f32.length, Math.floor((j + 1) * ratio));
+      if (b <= a) b = Math.min(f32.length, a + 1);
+      var sum = 0;
+      for (var k = a; k < b; k++) sum += f32[k];
+      var v = sum / (b - a); v = v < -1 ? -1 : v > 1 ? 1 : v;
+      out[j] = v < 0 ? v * 0x8000 : v * 0x7fff;
+    }
+    return out;
+  }
+
+  function glMicStart(stream) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || !stream) return;
+    glMicStop();
+    try {
+      var ac;
+      try { ac = new AC({ sampleRate: GL_IN_RATE }); } catch (e) { ac = new AC(); }
+      if (ac.state === 'suspended' && ac.resume) {
+        try { var pr = ac.resume(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { }
+      }
+      var src = ac.createMediaStreamSource(stream);
+      var node = ac.createScriptProcessor(2048, 1, 1);
+      var gain = ac.createGain(); gain.gain.value = 0;   // 스피커로 되돌리는 소리 없음(무음)
+      var inRate = ac.sampleRate || 48000;
+      node.onaudioprocess = function (ev) {
+        if (RT.provider !== 'gemini' || !RT.gSetupDone || !RT.ws || RT.ws.readyState !== 1) return;
+        var f = ev.inputBuffer.getChannelData(0);
+        var pcm = glPcm16(f, inRate);
+        if (!pcm || !pcm.length) return;
+        var b64 = glBytesToB64(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength));
+        try {
+          RT.ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64, mimeType: 'audio/pcm;rate=16000' } } }));
+        } catch (e) { }
+      };
+      src.connect(node); node.connect(gain); gain.connect(ac.destination);
+      RT.gMic = { ac: ac, node: node, src: src, gain: gain, rate: inRate };
+    } catch (e) { RT.gMic = null; }
+  }
+
+  function glMicStop() {
+    var m = RT.gMic; RT.gMic = null;
+    if (!m) return;
+    if (m.node) { try { m.node.onaudioprocess = null; m.node.disconnect(); } catch (e) { } }
+    if (m.src) { try { m.src.disconnect(); } catch (e) { } }
+    if (m.gain) { try { m.gain.disconnect(); } catch (e) { } }
+    if (m.ac) { try { if (m.ac.state !== 'closed') m.ac.close(); } catch (e) { } }
+  }
+
+  /* ── Gemini 오디오 재생: 24kHz PCM16 base64 → AudioBuffer 큐(끊김 없이 이어 재생) ── */
+  function glOutCtx() {
+    if (RT.gOutCtx && RT.gOutCtx.state !== 'closed') return RT.gOutCtx;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    var ac;
+    try { ac = new AC({ sampleRate: GL_OUT_RATE }); } catch (e) {
+      try { ac = new AC(); } catch (e2) { return null; }
+    }
+    if (ac.state === 'suspended' && ac.resume) {
+      try { var p = ac.resume(); if (p && p.catch) p.catch(function () { }); } catch (e) { }
+    }
+    RT.gOutCtx = ac; RT.gOutNext = 0; RT.gOutSrcs = [];
+    return ac;
+  }
+
+  function glPlayChunk(b64) {
+    var ac = glOutCtx();
+    if (!ac) return;
+    var u8;
+    try {
+      var bin = atob(b64);
+      u8 = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    } catch (e) { return; }
+    var n = Math.floor(u8.length / 2);
+    if (n <= 0) return;
+    try {
+      var buf = ac.createBuffer(1, n, GL_OUT_RATE);
+      var ch = buf.getChannelData(0);
+      var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      for (var j = 0; j < n; j++) {
+        var s = dv.getInt16(j * 2, true);   // PCM16 little-endian
+        ch[j] = s < 0 ? s / 32768 : s / 32767;
+      }
+      var src = ac.createBufferSource();
+      src.buffer = buf;
+      src.connect(ac.destination);
+      var now = ac.currentTime;
+      if (!RT.gOutNext || RT.gOutNext < now + 0.04) RT.gOutNext = now + 0.04;
+      src.start(RT.gOutNext);
+      RT.gOutNext += buf.duration;
+      RT.gOutSrcs.push(src);
+      src.onended = function () {
+        var idx = RT.gOutSrcs.indexOf(src);
+        if (idx >= 0) RT.gOutSrcs.splice(idx, 1);
+      };
+    } catch (e) { }
+  }
+
+  function glPlayStop() {
+    var arr = RT.gOutSrcs || [];
+    for (var i = 0; i < arr.length; i++) {
+      try { arr[i].onended = null; arr[i].stop(); } catch (e) { }
+    }
+    RT.gOutSrcs = []; RT.gOutNext = 0;
   }
 
   function rtWaitIce(pc) {
@@ -5890,7 +6591,8 @@ window.addEventListener('unhandledrejection', function (e) {
     clearInterval(RT.timer);
     RT.timer = setInterval(rtTick, 500);
     rtPaint();
-    toast('AI 직통 통역을 시작했습니다 — 유료 실시간 API가 연결되어 있습니다.', 2800);
+    if (RT.provider === 'gemini') toast('Gemini Live 통역을 시작했습니다 — 무료 티어 한도가 있으니 필요할 때만 쓰세요.', 3000);
+    else toast('AI 직통 통역을 시작했습니다 — 유료 실시간 API가 연결되어 있습니다.', 2800);
   }
 
   function rtTouch() { RT.lastActivity = Date.now(); }
@@ -5907,7 +6609,7 @@ window.addEventListener('unhandledrejection', function (e) {
       if (idle >= 15000 && left > 0) idleEl.textContent = '무음 자동 종료 ' + rtFmtClock(left);
       else idleEl.textContent = '';
     }
-    if (left <= 0) rtEnd('3분 동안 말이 없어 유료 연결을 자동으로 종료했습니다.', true);
+    if (left <= 0) rtEnd(RT.provider === 'gemini' ? '3분 동안 말이 없어 Gemini Live 연결을 자동으로 종료했습니다.' : '3분 동안 말이 없어 유료 연결을 자동으로 종료했습니다.', true);
   }
 
   /* 마이크 음량 미터 (AI 직통) */
@@ -5951,11 +6653,22 @@ window.addEventListener('unhandledrejection', function (e) {
   function rtTeardown() {
     clearInterval(RT.timer); RT.timer = null;
     clearTimeout(RT.connectTimer); RT.connectTimer = null;
+    clearTimeout(RT.gConnTimer); RT.gConnTimer = null;
+    clearTimeout(RT.gInTimer); RT.gInTimer = null;
     rtMeterStop();
     var dc = RT.dc; RT.dc = null;
     if (dc) { try { dc.onmessage = null; dc.onclose = null; dc.close(); } catch (e) { } }
     var pc = RT.pc; RT.pc = null;
     if (pc) { try { pc.ontrack = null; pc.onconnectionstatechange = null; pc.close(); } catch (e) { } }
+    // Gemini Live WebSocket — 예고 없이 즉시 종료 (유료·한도 누수 방지)
+    var ws = RT.ws; RT.ws = null;
+    if (ws) {
+      try { ws.onopen = null; ws.onmessage = null; ws.onerror = null; ws.onclose = null; } catch (e) { }
+      try { if (ws.readyState === 0 || ws.readyState === 1) ws.close(1000, 'client end'); } catch (e) { }
+    }
+    glMicStop();
+    glPlayStop();
+    if (RT.gOutCtx) { try { if (RT.gOutCtx.state !== 'closed') RT.gOutCtx.close(); } catch (e) { } RT.gOutCtx = null; }
     if (RT.mic) { try { RT.mic.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { } RT.mic = null; }
     if (RT.audioEl) {
       try { RT.audioEl.pause(); RT.audioEl.srcObject = null; if (RT.audioEl.parentNode) RT.audioEl.parentNode.removeChild(RT.audioEl); } catch (e) { }
@@ -5964,6 +6677,7 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.secret = '';
     RT.curResp = null; RT.partial = {}; RT.live = ''; RT.liveKind = '';
     RT.waiting = []; RT.needUser = [];
+    RT.gSetupDone = false; RT.gResuming = false; RT.gIn = ''; RT.gUserMsgId = 0;
   }
 
   /* 연결 종료 — 수동 / 3분 무음 자동 / 탭 이탈 / 오류 모두 여기로 */
@@ -5978,7 +6692,7 @@ window.addEventListener('unhandledrejection', function (e) {
   }
 
   function rtFail(e) {
-    var msg = rtFriendlyError(e);
+    var msg = (RT.provider === 'gemini') ? glFriendlyError(e) : rtFriendlyError(e);
     rtTeardown();
     RT.state = 'idle';
     RT.error = msg;
@@ -5992,6 +6706,9 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.curResp = null; RT.live = ''; RT.liveKind = ''; RT.error = '';
     RT.startedAt = 0; RT.lastActivity = Date.now();
     RT.sessionId = ''; RT.transcribe = ''; RT.secret = '';
+    RT.gHandle = ''; RT.gGoAway = false; RT.gResumes = 0; RT.gResuming = false;
+    RT.gIn = ''; RT.gUserMsgId = 0; RT.gSetupDone = false; RT.gModel = '';
+    clearTimeout(RT.gInTimer); RT.gInTimer = null;
     rtRender();
   }
 
@@ -6218,17 +6935,46 @@ window.addEventListener('unhandledrejection', function (e) {
   function rtPaint() {
     var v = $('viewAI');
     if (!v) return;
-    var hasKey = !!(settings.openaiKey || '').trim();
+    var prov = rtProvider();
+    var isG = prov === 'gemini';
+    var hasKey = rtHasKey(prov);
     var st = RT.state;
     v.classList.toggle('no-key', !hasKey && st === 'idle');
     v.classList.toggle('connecting', st === 'connecting');
     v.classList.toggle('live', st === 'live');
     v.classList.toggle('has-msgs', RT.msgs.length > 0 && st !== 'connecting');
+    // 탭 화면의 엔진 선택 (연결 중에는 변경 불가)
+    Array.prototype.forEach.call(document.querySelectorAll('#aiProvSeg button'), function (b) {
+      var on = b.getAttribute('data-prov') === prov;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.disabled = st !== 'idle';
+    });
     var pk = partnerKey(), P = LANGS[pk] || LANGS.en;
     if ($('aiPartnerFlag')) $('aiPartnerFlag').textContent = P.flag;
     if ($('aiPartnerName')) $('aiPartnerName').textContent = P.name;
     if ($('aiIntroPartner')) $('aiIntroPartner').textContent = P.name;
-    if ($('aiModelChip')) $('aiModelChip').textContent = rtModel();
+    if ($('aiModelChip')) {
+      $('aiModelChip').textContent = isG ? glModel() : rtModel();
+      $('aiModelChip').title = isG ? 'Gemini Live 모델' : 'OpenAI Realtime 모델';
+    }
+    if ($('aiPaidText')) {
+      $('aiPaidText').textContent = isG
+        ? 'Gemini Live · 무료 티어 한도 있음 · 초과 시 유료'
+        : '유료 실시간 API 사용 · 크레딧 소모';
+    }
+    if ($('aiPaidBadge')) {
+      $('aiPaidBadge').title = isG
+        ? 'Gemini Live — 무료 티어는 호출 한도가 있고, 한도를 넘거나 유료로 쓰려면 Google AI Studio에서 결제를 연결하세요.'
+        : 'OpenAI Realtime — 유료 실시간 API로 API 크레딧이 사용한 만큼 차감됩니다.';
+    }
+    if ($('aiGateTitle')) $('aiGateTitle').textContent = isG ? 'Gemini API 키가 필요합니다' : 'OpenAI API 키가 필요합니다';
+    if ($('aiGateText')) $('aiGateText').innerHTML = isG
+      ? '설정에서 Gemini API 키를 넣으면 사용할 수 있어요.<br>Gemini Live가 음성을 직접 듣고 상대 언어로 바로 통역합니다.'
+      : '설정에서 OpenAI API 키를 넣으면 사용할 수 있어요.<br>AI가 음성을 직접 듣고 상대 언어로 바로 통역합니다.';
+    if ($('aiWarn')) $('aiWarn').innerHTML = isG
+      ? '⚠️ <b>무료 티어 한도</b> — 무료 키는 분당·일일 호출 한도와 동시 세션 제한이 있습니다. 한도를 넘거나 더 안정적으로 쓰려면 Google AI Studio에서 유료 결제를 연결하세요.'
+      : '⚠️ <b>유료 기능</b> — OpenAI API 사용료가 계정 크레딧에서 차감됩니다. ChatGPT 구독과는 별도입니다.';
     var btn = $('aiToggle');
     if (btn) {
       btn.disabled = false;
@@ -6261,8 +7007,33 @@ window.addEventListener('unhandledrejection', function (e) {
     setTimeout(function () {
       var sec = $('sectAI');
       if (sec && sec.scrollIntoView) { try { sec.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { sec.scrollIntoView(); } }
-      if ($('aiOpenaiKey')) { try { $('aiOpenaiKey').focus(); } catch (e) { } }
+      var kw = rtProvider() === 'gemini' ? $('aiGeminiKey') : $('aiOpenaiKey');
+      if (kw) { try { kw.focus(); } catch (e) { } }
     }, 200);
+  });
+
+  /* 직통 엔진 선택 (탭 화면 · 설정 양쪽 같은 settings.realtimeProvider) */
+  function setRealtimeProvider(p) {
+    p = p === 'gemini' ? 'gemini' : 'openai';
+    var wasLive = RT.state !== 'idle';
+    if (wasLive) rtEnd('', false);   // 안내는 아래 한 번만
+    var label = p === 'gemini' ? 'Gemini Live' : 'OpenAI Realtime';
+    if (settings.realtimeProvider !== p) {
+      settings.realtimeProvider = p;
+      saveSettings();
+      toast((wasLive ? '공급자를 바꿔 AI 직통 연결을 종료하고 ' : 'AI 직통 엔진 · ') + label + (wasLive ? '로 바꿨습니다.' : '로 바꿨습니다.'), 2800);
+    } else if (wasLive) {
+      toast('공급자를 바꿔 AI 직통 연결을 종료했습니다.', 2400);
+    }
+    syncSettingsUI();
+    rtPaint();
+    if (p === 'gemini') {
+      var key = rtKeyFor('gemini');
+      if (key) glDiscover(key).catch(function () { });   // 모델 드롭다운을 이 키의 지원 모델로 갱신
+    }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#aiProvSeg button, #aiProvSeg2 button'), function (b) {
+    b.addEventListener('click', function () { setRealtimeProvider(b.getAttribute('data-prov')); });
   });
   if ($('aiTimeline')) $('aiTimeline').addEventListener('click', function (ev) {
     var b = ev.target.closest ? ev.target.closest('button[data-ai-copy]') : null;
@@ -6273,7 +7044,7 @@ window.addEventListener('unhandledrejection', function (e) {
 
   // 앱을 벗어나거나 화면이 숨겨지면 유료 세션을 즉시 끊는다 (모바일 백그라운드 과금 누수 방지)
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden && RT.state === 'live') rtEnd('앱을 벗어나 유료 AI 직통 연결을 종료했습니다.', true);
+    if (document.hidden && RT.state === 'live') rtEnd(RT.provider === 'gemini' ? '앱을 벗어나 Gemini Live 연결을 종료했습니다.' : '앱을 벗어나 유료 AI 직통 연결을 종료했습니다.', true);
   });
   window.addEventListener('pagehide', function () {
     if (RT.state === 'live' || RT.state === 'connecting') { rtTeardown(); RT.state = 'idle'; }
@@ -6301,7 +7072,7 @@ window.addEventListener('unhandledrejection', function (e) {
       if (state.listening) stopListening();
       stopSpeaking();
       setStatus('idle');
-      if (RT.state !== 'idle') rtEnd('다른 모드로 이동해 유료 AI 직통 연결을 종료했습니다.', true);
+      if (RT.state !== 'idle') rtEnd(RT.provider === 'gemini' ? '다른 모드로 이동해 Gemini Live 연결을 종료했습니다.' : '다른 모드로 이동해 유료 AI 직통 연결을 종료했습니다.', true);
       paintSubHint();
       setTimeout(function () { subPaintJump(); subScrollToEnd(true); }, 60);
     } else if (v === 'ai') {
@@ -6314,7 +7085,7 @@ window.addEventListener('unhandledrejection', function (e) {
     } else {
       subTtsStop();        // 💬 1:1 대화로 전환 — 자막 음성과 대기열 즉시 중단
       if (SUB.active) subStop(true);
-      if (RT.state !== 'idle') rtEnd('다른 모드로 이동해 유료 AI 직통 연결을 종료했습니다.', true);
+      if (RT.state !== 'idle') rtEnd(RT.provider === 'gemini' ? '다른 모드로 이동해 Gemini Live 연결을 종료했습니다.' : '다른 모드로 이동해 유료 AI 직통 연결을 종료했습니다.', true);
     }
   }
 
@@ -6433,6 +7204,25 @@ window.addEventListener('unhandledrejection', function (e) {
     if ($('aiOpenaiKey')) $('aiOpenaiKey').value = settings.openaiKey || '';
     if ($('realtimeModel')) $('realtimeModel').value = settings.realtimeModel || AI_RT_MODEL_DEFAULT;
     if ($('realtimeVoice')) $('realtimeVoice').value = settings.realtimeVoice || AI_RT_VOICE_DEFAULT;
+    // 🎙️ AI 직통 — 공급자 선택 · Gemini Live 설정
+    var rp = rtProvider();
+    Array.prototype.forEach.call(document.querySelectorAll('#aiProvSeg2 button'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-prov') === rp);
+    });
+    if ($('rtOpenaiBox')) $('rtOpenaiBox').style.display = rp === 'openai' ? 'block' : 'none';
+    if ($('rtGeminiBox')) $('rtGeminiBox').style.display = rp === 'gemini' ? 'block' : 'none';
+    if ($('aiProvHint')) {
+      $('aiProvHint').textContent = rp === 'gemini'
+        ? 'Google Gemini Live — WebSocket(BidiGenerateContent)로 연결합니다. 번역 엔진의 Gemini API 키를 그대로 쓰고, 무료 티어는 호출 한도가 있습니다.'
+        : 'OpenAI Realtime — WebRTC로 연결해 AI가 음성을 직접 듣고 바로 통역합니다. API 크레딧을 사용합니다.';
+    }
+    if ($('aiGeminiKey')) $('aiGeminiKey').value = settings.geminiKey || '';
+    if ($('geminiLiveModel')) glPaintModels(GL_DISCOVERED);
+    if ($('geminiLiveVoice')) $('geminiLiveVoice').value = glVoice();
+    if (rp === 'gemini') {
+      var gk = rtKeyFor('gemini');
+      if (gk) glDiscover(gk).catch(function () { });   // 이 키가 지원하는 Live 모델 목록으로 드롭다운 갱신(10분 캐시)
+    }
     $('geminiKey').value = settings.geminiKey || '';
     $('geminiModel').value = settings.geminiModel || GEMINI_MODEL_DEFAULT;
     $('groqKey').value = settings.groqKey || '';
@@ -6467,7 +7257,13 @@ window.addEventListener('unhandledrejection', function (e) {
     if (oKeyEl && oKeyEl !== document.activeElement && oKeyEl.value !== settings.openaiKey) oKeyEl.value = settings.openaiKey;
     if (aiKeyEl && aiKeyEl !== document.activeElement && aiKeyEl.value !== settings.openaiKey) aiKeyEl.value = settings.openaiKey;
     settings.openaiModel = ($('openaiModel').value || '').trim() || 'gpt-4o-mini';
-    settings.geminiKey = ($('geminiKey').value || '').trim();
+    // Gemini 키는 두 곳(번역 엔진 Gemini 박스 · AI 직통 Gemini 박스)에서 같은 settings.geminiKey 를 쓴다
+    var gKeyEl = $('geminiKey'), aiGKeyEl = $('aiGeminiKey');
+    var fromAIGem = srcId === 'aiGeminiKey';
+    var gSrc = (fromAIGem && aiGKeyEl) ? aiGKeyEl : gKeyEl;
+    settings.geminiKey = ((gSrc && gSrc.value) || '').trim();
+    if (gKeyEl && gKeyEl !== document.activeElement && gKeyEl.value !== settings.geminiKey) gKeyEl.value = settings.geminiKey;
+    if (aiGKeyEl && aiGKeyEl !== document.activeElement && aiGKeyEl.value !== settings.geminiKey) aiGKeyEl.value = settings.geminiKey;
     var modelEl = $('geminiModel');
     var model = (modelEl.value || '').trim();
     // 비었거나 지원 종료된 gemini-2.5-*면 Gemini 4.0 기본값으로. 그 밖에 직접 입력한 값은 유지
@@ -6481,17 +7277,25 @@ window.addEventListener('unhandledrejection', function (e) {
     var gModel = (gModelEl.value || '').trim() || GROQ_MODEL_DEFAULT;
     settings.groqModel = gModel;
     if (gModelEl !== document.activeElement && gModelEl.value !== gModel) gModelEl.value = gModel;
-    // 🎙️ AI 직통 (유료 · OpenAI Realtime) 모델·목소리
+    // 🎙️ AI 직통 — OpenAI Realtime 모델·목소리
     var rmEl = $('realtimeModel');
     if (rmEl) settings.realtimeModel = AI_RT_MODELS.indexOf(rmEl.value) >= 0 ? rmEl.value : AI_RT_MODEL_DEFAULT;
     var rvEl = $('realtimeVoice');
     if (rvEl) settings.realtimeVoice = AI_RT_VOICES.indexOf(rvEl.value) >= 0 ? rvEl.value : AI_RT_VOICE_DEFAULT;
+    // 🎙️ AI 직통 — Gemini Live 모델·목소리
+    var glmEl = $('geminiLiveModel');
+    if (glmEl) {
+      var gmv = String(glmEl.value || '').trim().replace(/^models\//, '');
+      settings.geminiLiveModel = /^[a-z0-9][a-z0-9.\-]*$/i.test(gmv) ? gmv : GL_MODEL_DEFAULT;
+    }
+    var glvEl = $('geminiLiveVoice');
+    if (glvEl) settings.geminiLiveVoice = GL_LIVE_VOICES.indexOf(glvEl.value) >= 0 ? glvEl.value : GL_VOICE_DEFAULT;
     saveSettings();
     paintSubHint();
     paintToggles();      // Groq 키를 넣으면 1:1 자동 모드가 Whisper로 바뀌고 안내가 갱신된다
-    if (typeof rtPaint === 'function' && $('viewAI')) rtPaint();   // OpenAI 키 유무에 따른 AI 직통 화면 갱신
+    if (typeof rtPaint === 'function' && $('viewAI')) rtPaint();   // 키 유무에 따른 AI 직통 화면 갱신
   }
-  ['openaiKey', 'openaiModel', 'geminiKey', 'geminiModel', 'groqKey', 'groqModel', 'aiOpenaiKey'].forEach(function (id) {
+  ['openaiKey', 'openaiModel', 'geminiKey', 'geminiModel', 'groqKey', 'groqModel', 'aiOpenaiKey', 'aiGeminiKey'].forEach(function (id) {
     var el = $(id);
     if (!el) return;
     // 붙여넣기 즉시 settings에 반영 — 모바일에서 키를 붙여넣고 blur 없이 테스트를 눌러도 키를 놓치지 않게
@@ -6499,7 +7303,7 @@ window.addEventListener('unhandledrejection', function (e) {
     el.addEventListener('change', readKeyInputs);
     el.addEventListener('blur', readKeyInputs);
   });
-  ['realtimeModel', 'realtimeVoice'].forEach(function (id) {
+  ['realtimeModel', 'realtimeVoice', 'geminiLiveModel', 'geminiLiveVoice'].forEach(function (id) {
     var el = $(id);
     if (el) el.addEventListener('change', readKeyInputs);
   });
@@ -6791,17 +7595,24 @@ window.addEventListener('unhandledrejection', function (e) {
       silenceMs: wtSilenceMs,
       prompt: wtPrompt
     },
-    // 🎙️ AI 직통 (OpenAI Realtime) 확인용
+    // 🎙️ AI 직통 (OpenAI Realtime · Gemini Live) 확인용
     ai: {
       state: function () {
         return {
-          state: RT.state, error: RT.error, live: RT.live, liveKind: RT.liveKind, model: RT.model, transcribe: RT.transcribe,
+          provider: RT.provider, configuredProvider: rtProvider(),
+          state: RT.state, error: RT.error, live: RT.live, liveKind: RT.liveKind, model: RT.model || RT.gModel, transcribe: RT.transcribe,
           sessionId: RT.sessionId, hasSecret: !!RT.secret, startedAt: RT.startedAt, lastActivity: RT.lastActivity,
           timer: $('aiTimer') ? $('aiTimer').textContent : '', idle: $('aiIdle') ? $('aiIdle').textContent : '',
           btn: $('aiToggle') ? $('aiToggle').textContent : '', viewClass: $('viewAI') ? $('viewAI').className : '',
           err: $('aiErr') ? $('aiErr').textContent : '', liveLbl: $('aiLiveLbl') ? $('aiLiveLbl').textContent : '',
           liveText: $('aiLiveText') ? $('aiLiveText').textContent : '',
-          msgs: RT.msgs.map(function (m) { return { id: m.id, dir: m.dir, from: m.from, to: m.to, src: m.src, dst: m.dst, pending: m.pending }; })
+          msgs: RT.msgs.map(function (m) { return { id: m.id, dir: m.dir, from: m.from, to: m.to, src: m.src, dst: m.dst, pending: m.pending }; }),
+          gemini: {
+            wsState: RT.ws ? RT.ws.readyState : -1, setupDone: RT.gSetupDone, gModel: RT.gModel,
+            hasHandle: !!RT.gHandle, goAway: RT.gGoAway, resuming: RT.gResuming, resumes: RT.gResumes,
+            hasMic: !!RT.gMic, hasOut: !!RT.gOutCtx, outSrcs: (RT.gOutSrcs || []).length,
+            inBuf: RT.gIn || '', userMsgId: RT.gUserMsgId || 0
+          }
         };
       },
       open: function () { setView('ai'); },
@@ -6811,7 +7622,14 @@ window.addEventListener('unhandledrejection', function (e) {
       config: function () { return rtSessionCfg(rtModel(), rtVoice(), partnerKey(), AI_RT_TRANSCRIBE[0]); },
       instructions: function (k) { return rtInstructions(k || partnerKey()); },
       tick: rtTick,
-      setIdle: function (ms) { RT.lastActivity = Date.now() - (Number(ms) || 0); rtTick(); }
+      setIdle: function (ms) { RT.lastActivity = Date.now() - (Number(ms) || 0); rtTick(); },
+      toastLog: function () { return TOAST_LOG.slice(); },
+      // Gemini Live
+      geminiConfig: function (handle) { return glSetupCfg(glModel(), glVoice(), partnerKey(), handle || ''); },
+      geminiMessage: function (obj) { glOnMessage(typeof obj === 'string' ? obj : JSON.stringify(obj)); },
+      setProvider: setRealtimeProvider,
+      pcm16: function (arr, rate) { var o = glPcm16(Float32Array.from(arr || []), rate || 48000); return o ? Array.prototype.slice.call(o) : null; },
+      discovered: function () { return GL_DISCOVERED.slice(); }
     }
   };
 })();

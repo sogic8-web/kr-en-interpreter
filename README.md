@@ -94,7 +94,7 @@ SAS Innovate 2027 현장용 **다국어** 동시통역 모바일 웹앱입니다
 - **무음·초단기 녹음은 API 호출 없음** — 0.35초 미만이거나 음량이 말소리 문턱(RMS 0.018)에 못 미치면 Groq API를 부르지 않고 `말소리가 감지되지 않았습니다` 안내.
 - **저장값 호환** — 새 설정 `talkAsr`(auto/browser)가 추가되고 예전 `talkWhisper` 값은 마이그레이션됩니다. 기존 키(`kim_sdc_interpreter_v1`)·퀵문구·9개 언어·자막 모드는 그대로입니다.
 
-## 🎙️ AI 직통 — 유료 실시간 음성 통역 (A · OpenAI Realtime API WebRTC · 2026-12-18)
+## 🎙️ AI 직통 — 유료 실시간 음성 통역 (A · OpenAI Realtime API WebRTC / Gemini Live WebSocket · 2026-12-18)
 
 - **새 모드 탭 `🎙️ AI 직통`** — 상단 탭이 `1:1 대화 | 🎬 자막 | 🎙️ AI 직통` 3개가 됐습니다(390px 한 줄).
 - **무엇인가** — OpenAI Realtime API와 브라우저 WebRTC로 직접 연결해, AI가 음성을 **직접 듣고 한국어 ↔ 상대 언어로 곧바로 통역해 말합니다**. Whisper·번역엔진·TTS를 거치지 않는 유료 선택 기능이며, **유료 실시간 API 사용 · 크레딧 소모** 배지가 화면 상단에 항상 표시됩니다.
@@ -116,9 +116,25 @@ SAS Innovate 2027 현장용 **다국어** 동시통역 모바일 웹앱입니다
 - **요금 참고(2026-09 공개 단가, 100만 토큰당)** — `gpt-realtime-2.1` 오디오 입력 $32·출력 $64, `gpt-realtime-2.1-mini` $10·$20. ChatGPT 구독과 API 요금은 별도입니다.
 - **검증 범위** — 실제 OpenAI 키가 없는 환경이라 실연결은 테스트하지 못했고, `client_secrets`/`calls`/이벤트 흐름은 Playwright 모의(route + mock RTCPeerConnection + `__interpreter.ai.event` 주입)로, 1:1 Whisper 흐름은 모의 Whisper·번역 응답과 가짜 오디오 레벨로 검증했습니다.
 
+## 🎙️ AI 직통 — Gemini Live 선택 (공급자 선택 · 2026-12-18 추가)
+
+- **OpenAI와 Gemini 중 선택** — `🎙️ AI 직통` 탭의 `.ai-prov` 선택 줄(`OpenAI Realtime | Gemini Live`)과 `설정 → 🎙️ AI 직통 → 직통 엔진`(`OpenAI (Realtime) / Google Gemini (Live)`)에서 직통 엔진을 고릅니다(`settings.realtimeProvider`: `openai` 기본 / `gemini`). 연결 중에는 변경이 잠깁니다.
+- **Gemini API 키는 공용** — AI 직통의 Gemini 키 칸(`aiGeminiKey`)은 번역 엔진의 Gemini API 키(`geminiKey`·`settings.geminiKey`)와 같은 값입니다. 키가 없으면 "설정에서 Gemini API 키를 넣으면 사용할 수 있어요"와 `⚙️ 설정 열기`(Gemini 키 칸으로 포커스).
+- **Gemini Live 모델·목소리** — 모델 기본 `gemini-live-1`(권장) · `gemini-4-live` · `gemini-3.8-live`. 연결할 때 `GET /v1beta/models?pageSize=200`의 `supportedGenerationMethods`로 이 키가 실제 지원하는 `bidiGenerateContent` 모델만 추려 드롭다운을 갱신하고(전사·번역·duplex 모델 제외, 10분 캐시), 고른 모델이 목록에 없으면 쓸 수 있는 모델로 자동 변경해 연결합니다. 목소리 12종(`Kore` 기본 · `Puck` · `Charon` · `Fenrir` · `Aoede` · `Zephyr` · `Leda` · `Orus` · `Schedar` · `Algieba` · `Achernar` · `Sulafat`).
+- **공식 연결 흐름 (BidiGenerateContent WebSocket · v1beta, 2026-12 문서 기준)**
+  1. `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=…`
+  2. 연결 첫 메시지 `{ setup: { model:'models/gemini-live-1', generationConfig:{ responseModalities:['AUDIO'], speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName }, systemInstruction:{parts:[{text}]}, realtimeInputConfig:{ automaticActivityDetection:{ disabled:false, startOfSpeechSensitivity:'START_SENSITIVITY_HIGH', endOfSpeechSensitivity:'END_SENSITIVITY_HIGH', prefixPaddingMs:300, silenceDurationMs:800 }, activityHandling:'START_OF_ACTIVITY_INTERRUPTS' }, inputAudioTranscription:{}, outputAudioTranscription:{}, contextWindowCompression:{ slidingWindow:{} }, sessionResumption:{} } }`
+  3. `setupComplete` 뒤에만 마이크 PCM16 16kHz(`ScriptProcessor`→48k/16k 평균 다운샘플→base64)을 `{ realtimeInput: { audio: { data, mimeType:'audio/pcm;rate=16000' } } }`로 연속 전송
+  4. 응답: `serverContent.outputTranscription`(조각 누적) → 말풍선 스트리밍, `serverContent.modelTurn.parts[].inlineData` 24kHz PCM16(base64) → `AudioBuffer(24kHz)` 재생 큐(끊김 없이 이어 재생)
+  5. `serverContent.interrupted` → 재생 큐(`stop`) 즉시 비움 + 진행 중 말풍선을 지금까지 문장으로 확정. `turnComplete` → 말풍선 확정·대기 정리. `inputTranscription`(조각)/`interimInputTranscription`(미리보기)은 순서가 보장되지 않아도 말풍선 1개로 합침(늦게 온 조각은 같은 말풍선에 이어 붙임)
+  6. `sessionResumptionUpdate.newHandle` 보관, `goAway` 뒤 연결이 닫히면 SessionResumption 핸들로 자동 재연결(상태·타이머·말풍선 유지, 최대 2회). `contextWindowCompression`으로 15분 세션 한도 대응
+- **지침·안전장치 공통** — 통역 지침(`rtInstructions`)·3분 무음 자동 종료·경과 타이머·`통역 종료`·탭 이동/백그라운드 즉시 종료·마이크 권한 안내를 OpenAI와 공유. Gemini 배지는 `Gemini Live · 무료 티어 한도 있음 · 초과 시 유료`.
+- **오류 안내(한국어)** — 400 키 오류, 401 인증, 403 Live API 권한, 404 모델, 429 `RESOURCE_EXHAUSTED`(무료 티어 한도·유료 결제 안내), `bidiGenerateContent` 모델 없음, WebSocket 핸드셰이크 실패(1006), 서버 429/1008 종료.
+- **검증 범위** — Gemini 키가 없는 환경이라 실연결은 모의 WebSocket(mock `WebSocket` + `GET /v1beta/models` route)으로 핸드셰이크·setup·16kHz 업링크·24kHz 재생 큐·전사/인터럽트/재개·오류를 검증했습니다.
+
 ## 호환성
 
-- 저장 키(`kim_sdc_interpreter_v1`)와 퀵문구 키(`kim_sdc_quick_phrases_v1`)는 그대로라, 예전에 저장한 설정·퀵문구가 그대로 이어집니다. 새 항목은 `partnerLang`(상대 언어, 기본 `en`), `talkAsr`(1:1 음성인식 방식, 기본 `auto`), `realtimeModel`(`gpt-realtime-2.1`), `realtimeVoice`(`marin`)입니다.
+- 저장 키(`kim_sdc_interpreter_v1`)와 퀵문구 키(`kim_sdc_quick_phrases_v1`)는 그대로라, 예전에 저장한 설정·퀵문구가 그대로 이어집니다. 새 항목은 `partnerLang`(상대 언어, 기본 `en`), `talkAsr`(1:1 음성인식 방식, 기본 `auto`), `realtimeProvider`(`openai` 기본 / `gemini`), `realtimeModel`(`gpt-realtime-2.1`), `realtimeVoice`(`marin`), `geminiLiveModel`(`gemini-live-1`), `geminiLiveVoice`(`Kore`)입니다.
 - 예전 자막 언어 값(`en`/`ja`/`zh`/`ko`/`auto`)도 그대로 유효합니다.
 
 ## 사용
