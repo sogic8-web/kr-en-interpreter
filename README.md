@@ -132,9 +132,22 @@ SAS Innovate 2027 현장용 **다국어** 동시통역 모바일 웹앱입니다
 - **오류 안내(한국어)** — 400 키 오류, 401 인증, 403 Live API 권한, 404 모델, 429 `RESOURCE_EXHAUSTED`(무료 티어 한도·유료 결제 안내), `bidiGenerateContent` 모델 없음, WebSocket 핸드셰이크 실패(1006), 서버 429/1008 종료.
 - **검증 범위** — Gemini 키가 없는 환경이라 실연결은 모의 WebSocket(mock `WebSocket` + `GET /v1beta/models` route)으로 핸드셰이크·setup·16kHz 업링크·24kHz 재생 큐·전사/인터럽트/재개·오류를 검증했습니다.
 
+## 🎧 AI 직통 이어폰 모드 — 양쪽 | 이어폰1(좌우 분리) | 이어폰2(나만 듣기 · 큰 자막) (2026-12-18)
+
+- **3가지 모드 선택** — `🎙️ AI 직통` 화면의 이어폰 선택 줄(`양쪽 출력 | 🎧 이어폰1 좌우 | 🎧 이어폰2 나만듣기`)에서 고르고, 값은 `settings.aiEarphoneMode`(`'off'` 기본 · `'split'` · `'private'`)로 `localStorage`(`kim_sdc_interpreter_v1`)에 저장·유지됩니다. **통역 연결 중에도 실시간 전환**됩니다(OpenAI Realtime · Gemini Live 공통).
+- **양쪽 출력 (`off`)** — 한국어·외국어 통역을 모두 `pan = 0`(양쪽)으로 재생합니다.
+- **이어폰1 좌우 (`split`)** — 이어폰 한쪽씩 나눠 끼는 용도. **한국어 통역**(상대 외국어 → 한국어)은 왼쪽 `L`(`pan = -1`), **외국어 통역**(내 한국어 → 상대 언어)은 오른쪽 `R`(`pan = +1`). 선택하면 `🎧 이어폰1 좌/우 분리 ON — 왼쪽(L): 한국어 통역 · 오른쪽(R): 외국어 통역 (이어폰 한쪽씩 나눠 끼세요)` 안내가 표시됩니다.
+- **이어폰2 나만 듣기 (`private`)** — **한국어 통역은 정상 소리**(`pan = 0`)로 듣고, **외국어 통역은 AI 음성을 무음**(master `GainNode gain = 0`)으로 막은 대신 화면 아래 **큰 자막 카드**(`#aiBig` · 23px 강조 · `🎧 이어폰2 · 상대에게 보여주세요`)로 외국어 통역문을 실시간 표시해 상대방이 바로 읽을 수 있게 합니다. 카드의 **`🔊 크게 듣기`** 버튼은 무음으로 막은 문장을 상대 언어 음성(TTS, 예: `en-US`)으로 읽어 줍니다. 한국어 통역으로 바뀌면 자막 카드는 자동으로 숨고 소리가 돌아옵니다.
+- **언어 방향 판별(패닝/무음 시점)** — 직전 사용자 발화 전사(`inputTranscription` / `input_audio_transcription`)에 한글이 있으면 이번 AI 응답은 **외국어 통역**(`+1`, 이어폰2에서는 무음+자막)으로 즉시 설정하고, 한글 없는 외국어면 **한국어 통역**(`-1`)으로 설정합니다. 이어서 AI 응답 자막(`outputTranscription` / `response.output_audio_transcript.*`)이 들어오면 한글이면 `-1`, 알파벳·가나·한자 등 다른 언어 글자면 `+1`로 한 번 더 보정합니다.
+- **출력 파이프라인**
+  - **Gemini Live**: 24kHz 출력 `AudioContext`에 master `GainNode` + `StereoPannerNode`(기본) → `destination`. `StereoPannerNode`가 없는 브라우저는 2채널 `ChannelMergerNode`(좌/우 게인)로 좌우를 분리합니다.
+  - **OpenAI Realtime**: `<audio>`는 `srcObject = remoteStream`, `muted = true`, `play()`로 스트림을 활성 유지(이중 출력 방지)하고 `AudioContext.createMediaStreamSource(remoteStream) → StereoPannerNode → GainNode → destination`으로 재생합니다. `AudioContext` 연결이 안 되는 브라우저는 `<audio muted = false>`로 안전 폴백(가운데 출력)합니다.
+- **검증** — Playwright 모의(가짜 마이크·모의 WebRTC/Gemini WS·모의 오디오)로 390×844에서 3모드 버튼 한 줄 배치·가로 넘침 0, 저장 유지(새로고침), OpenAI·Gemini 양쪽에서 한국어 통역 `pan -1` / 외국어 통역 `pan +1` / off `pan 0`, 이어폰2의 무음 `GainNode 0` · 큰 자막 · `🔊 크게 듣기` · 한국어 통역 시 소리 복귀, ChannelMerger 폴백과 OpenAI `<audio>` 폴백까지 확인했습니다(실기기 실연결은 미검증).
+- **예전 저장값** — 이전 불리언 `aiEarphoneSplit: true`가 저장돼 있으면 `aiEarphoneMode: 'split'`으로 자동 이전합니다.
+
 ## 호환성
 
-- 저장 키(`kim_sdc_interpreter_v1`)와 퀵문구 키(`kim_sdc_quick_phrases_v1`)는 그대로라, 예전에 저장한 설정·퀵문구가 그대로 이어집니다. 새 항목은 `partnerLang`(상대 언어, 기본 `en`), `talkAsr`(1:1 음성인식 방식, 기본 `auto`), `realtimeProvider`(`openai` 기본 / `gemini`), `realtimeModel`(`gpt-realtime-2.1`), `realtimeVoice`(`marin`), `geminiLiveModel`(`gemini-live-1`), `geminiLiveVoice`(`Kore`)입니다.
+- 저장 키(`kim_sdc_interpreter_v1`)와 퀵문구 키(`kim_sdc_quick_phrases_v1`)는 그대로라, 예전에 저장한 설정·퀵문구가 그대로 이어집니다. 새 항목은 `partnerLang`(상대 언어, 기본 `en`), `talkAsr`(1:1 음성인식 방식, 기본 `auto`), `realtimeProvider`(`openai` 기본 / `gemini`), `realtimeModel`(`gpt-realtime-2.1`), `realtimeVoice`(`marin`), `geminiLiveModel`(`gemini-live-1`), `geminiLiveVoice`(`Kore`), `aiEarphoneMode`(`off` 기본 / `split` / `private`)입니다.
 - 예전 자막 언어 값(`en`/`ja`/`zh`/`ko`/`auto`)도 그대로 유효합니다.
 
 ## 사용
