@@ -80,12 +80,45 @@ SAS Innovate 2027 현장용 **다국어** 동시통역 모바일 웹앱입니다
 - **이어 듣기** — 세션이 끝나도 말 끝 무음 대기(기본 2.2초, 설정에서 1.5/3.5초·수동)가 끝나기 전이면 다음 세션을 60ms 뒤 자동으로 열어 이어 듣습니다. 말이 끊긴 채로는 통역하지 않습니다.
 - **세션 사이 중복 제거** — 새 토막이 직전 문장과 같거나 앞/뒤 일부(`prev.endsWith(new)`·`new.startsWith(prev)`)면 버리고, 겹치는 끝/앞은 한 번만 남겨 잇습니다. 한 문자열 안에서 같은 구절이 반복되면 한 번만 남깁니다(한글 낱말 강조 반복은 유지).
 - **TTS 에코 차단** — `speechSynthesis.speaking` 중에는 인식을 시작하지 않고, 앱이 읽기 시작하면 듣던 세션을 멈췄다가 재생이 끝나면 다시 듣습니다.
-- **Groq Whisper 받아쓰기(선택)** — 설정 → Groq에 키가 있으면 `🎙 1:1 말하기 끝 판단` 아래에 `Groq Whisper로 받아쓰기` 스위치가 나타납니다(기본 꺼짐). 켜면 마이크 버튼이 녹음 → 무음 대기 또는 버튼 재탭으로 멈춤 → `whisper-large-v3-turbo`에 언어를 지정해 받아쓰고 통역합니다. 시끄러운 곳·먼 거리에서 유용합니다.
+- **Groq Whisper 받아쓰기(선택)** — 설정 → Groq에 키가 있으면 `🎙 1:1 말하기 끝 판단` 아래에 `Groq Whisper로 받아쓰기` 스위치가 나타납니다(기본 꺼짐). 켜면 마이크 버튼이 녹음 → 무음 대기 또는 버튼 재탭으로 멈춤 → `whisper-large-v3-turbo`에 언어를 지정해 받아쓰고 통역합니다. 시끄러운 곳·먼 거리에서 유용합니다. (→ 2026-12-18 업그레이드에서 `1:1 음성인식 방식` 설정으로 대체 — 아래 절 참고)
 - **회귀 확인** — 텍스트 번역, 자막 모드, 언어 전환, 수동 끝내기, 재탭 즉시 통역, 390px 레이아웃 모두 콘솔 오류 0건으로 확인했습니다.
+
+## 🎙 1:1 대화 Whisper 업그레이드 (B · 2026-12-18)
+
+- **1:1 음성인식 방식 선택** — 설정에 `1:1 음성인식 방식`이 생겼습니다: `자동 (Groq Whisper 우선)`(기본) / `브라우저 기본`.
+  - **자동**: Groq API 키(`gsk_…`)가 있고 녹음(MediaRecorder·Web Audio)이 가능한 브라우저이면 `한국어로 말하기`/`상대 언어로 말하기` 버튼이 기존 `SpeechRecognition` 대신 마이크를 녹음해 **Groq Whisper**(`whisper-large-v3-turbo`)로 전사합니다. 키가 없거나 녹음이 안 되는 환경이면 자동으로 기존 기기 음성 인식으로 폴백합니다.
+  - **브라우저 기본**: Groq 키가 있어도 기기 음성 인식(SpeechRecognition)만 씁니다.
+- **전사 요청** — `POST https://api.groq.com/openai/v1/audio/transcriptions` (FormData): `model=whisper-large-v3-turbo`, `language=ko|en|ja|zh|es|fr|de|vi|th`, `prompt`=직전 대화 문맥(같은 언어 최근 발화 끝 180자). 받아쓴 문장은 기존 번역 파이프라인(기본/OpenAI/Gemini/Groq)으로 넘어가 말풍선 + TTS로 재생됩니다.
+- **녹음 종료 UX** — ① 버튼 재탭 → 즉시 종료·전사·번역, ② 말을 시작한 뒤 **무음 1.8~2.2초**(설정의 '말하기 끝 판단'과 연동: 빠르게 1.8초 · 보통 2.2초 · 여유 3.5초 · 수동=버튼으로만)가 이어지면 자동 종료. 말을 시작하기 전에는 무음으로 끊지 않고(보호), 8초 동안 말이 없을 때만 '말소리 없음'으로 끝냅니다. 최대 녹음 30초.
+- **녹음 중 표시** — 실시간 음량 게이지(AnalyserNode RMS) + 상태 알약 `듣는 중… 다 말하면 탭하거나 잠시 멈추세요` → `Whisper 인식 중…` → `번역 중…`. 트레이에는 남은 무음 시간(`2.2초`)이 카운트다운됩니다.
+- **무음·초단기 녹음은 API 호출 없음** — 0.35초 미만이거나 음량이 말소리 문턱(RMS 0.018)에 못 미치면 Groq API를 부르지 않고 `말소리가 감지되지 않았습니다` 안내.
+- **저장값 호환** — 새 설정 `talkAsr`(auto/browser)가 추가되고 예전 `talkWhisper` 값은 마이그레이션됩니다. 기존 키(`kim_sdc_interpreter_v1`)·퀵문구·9개 언어·자막 모드는 그대로입니다.
+
+## 🎙️ AI 직통 — 유료 실시간 음성 통역 (A · OpenAI Realtime API WebRTC · 2026-12-18)
+
+- **새 모드 탭 `🎙️ AI 직통`** — 상단 탭이 `1:1 대화 | 🎬 자막 | 🎙️ AI 직통` 3개가 됐습니다(390px 한 줄).
+- **무엇인가** — OpenAI Realtime API와 브라우저 WebRTC로 직접 연결해, AI가 음성을 **직접 듣고 한국어 ↔ 상대 언어로 곧바로 통역해 말합니다**. Whisper·번역엔진·TTS를 거치지 않는 유료 선택 기능이며, **유료 실시간 API 사용 · 크레딧 소모** 배지가 화면 상단에 항상 표시됩니다.
+- **설정 (설정 → 🎙️ AI 직통)** — OpenAI API 키(번역 엔진의 OpenAI 키와 공용), 실시간 모델(`gpt-realtime-2.1` 기본 · `gpt-realtime-2.1-mini` · `gpt-realtime-2` · `gpt-realtime-1.5` · `gpt-realtime`), AI 목소리(`marin` 기본 등 7종). OpenAI 키가 없으면 AI 직통 탭은 "설정에서 OpenAI API 키를 넣으면 사용할 수 있어요" 안내와 `⚙️ 설정 열기` 버튼만 보여 줍니다.
+- **공식 연결 흐름 (GA Realtime, 2026-12 문서 기준)**
+  1. `POST https://api.openai.com/v1/realtime/client_secrets` (Bearer: 사용자의 OpenAI 키) — body `{ expires_after: { anchor:'created_at', seconds:120 }, session: { type:'realtime', model, instructions, output_modalities:['audio'], audio: { input: { noise_reduction:{type:'near_field'}, transcription:{model:'gpt-realtime-whisper'}, turn_detection:{type:'server_vad', threshold:0.5, prefix_padding_ms:300, silence_duration_ms:800, create_response:true, interrupt_response:true} }, output:{ voice } } } }` → `{ value:'ek_…', session }`
+  2. `RTCPeerConnection`(+STUN) + 마이크 트랙 + 데이터 채널 `oai-events` → SDP offer
+  3. `POST https://api.openai.com/v1/realtime/calls` (`Authorization: Bearer ek_…`, `Content-Type: application/sdp`, body=SDP offer) → SDP answer → `setRemoteDescription`
+  4. 데이터 채널 이벤트: `session.created`, `input_audio_buffer.speech_started/stopped`, `conversation.item.input_audio_transcription.delta/completed`, `response.created`, `response.output_audio_transcript.delta/done`(preview 이름 `response.audio_transcript.*` 도 수용), `response.done`, `error`
+  - 입력 전사 모델이 세션 설정에서 400으로 거부되면 `gpt-4o-mini-transcribe` → 전사 없이 순서로 자동 재시도합니다. WebRTC는 SDP가 오디오 포맷을 협상하므로 `audio.format`은 보내지 않습니다.
+- **통역 전용 instructions** — 전문 동시통역사. 한국어면 자연스러운 상대 언어 구어체로, 상대 언어면 자연스러운 한국어(해요체)로. **통역문만** 말하고 잡담·인사·설명·되묻기 금지, 원문 반복 금지, 질문은 답하지 말고 통역만, 1인칭·어조 유지, 숫자·고유명사·SDC 용어 글로서리 유지.
+- **대화 말풍선** — 데이터 채널로 오는 사용자 발화 원문(입력 전사)과 AI 통역문을 기존 대화창 스타일 말풍선(`.msg/.bubble`)으로 실시간 스트리밍 표시(한글이면 한국어→상대 언어 `out`, 아니면 상대 언어→한국어 `in`; `AI` 태그·복사 버튼). 입력 전사가 응답보다 늦게 와도 말풍선 1개로 합칩니다.
+- **과금 안전장치**
+  - 상단 배지 `유료 실시간 API 사용 · 크레딧 소모`(연결 중에는 빨간 점 펄스)
+  - 경과 시간 `00:00`(mm:ss) 타이머 + 상단·하단 `통역 종료` 버튼
+  - **무음/비활성 3분** 경과 시 자동 연결 해제(2분 30초부터 `무음 자동 종료 mm:ss` 표시)
+  - 다른 모드 탭 이동 · 상대 언어 변경 · 앱이 백그라운드로 숨겨질 때(`visibilitychange`) 즉시 종료
+  - 오류 안내: 401 키 오류, 403 권한, 404 모델, 429 `insufficient_quota`(크레딧·Billing), 일반 429(한도), 400 세션 설정, 네트워크/WebRTC 실패를 원인별 한국어로
+- **요금 참고(2026-09 공개 단가, 100만 토큰당)** — `gpt-realtime-2.1` 오디오 입력 $32·출력 $64, `gpt-realtime-2.1-mini` $10·$20. ChatGPT 구독과 API 요금은 별도입니다.
+- **검증 범위** — 실제 OpenAI 키가 없는 환경이라 실연결은 테스트하지 못했고, `client_secrets`/`calls`/이벤트 흐름은 Playwright 모의(route + mock RTCPeerConnection + `__interpreter.ai.event` 주입)로, 1:1 Whisper 흐름은 모의 Whisper·번역 응답과 가짜 오디오 레벨로 검증했습니다.
 
 ## 호환성
 
-- 저장 키(`kim_sdc_interpreter_v1`)와 퀵문구 키(`kim_sdc_quick_phrases_v1`)는 그대로라, 예전에 저장한 설정·퀵문구가 그대로 이어집니다. 새 항목은 `partnerLang`(상대 언어, 기본 `en`) 하나입니다.
+- 저장 키(`kim_sdc_interpreter_v1`)와 퀵문구 키(`kim_sdc_quick_phrases_v1`)는 그대로라, 예전에 저장한 설정·퀵문구가 그대로 이어집니다. 새 항목은 `partnerLang`(상대 언어, 기본 `en`), `talkAsr`(1:1 음성인식 방식, 기본 `auto`), `realtimeModel`(`gpt-realtime-2.1`), `realtimeVoice`(`marin`)입니다.
 - 예전 자막 언어 값(`en`/`ja`/`zh`/`ko`/`auto`)도 그대로 유효합니다.
 
 ## 사용

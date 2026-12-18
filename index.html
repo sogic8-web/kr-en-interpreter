@@ -132,15 +132,16 @@
     border:1px solid #e8edf5;
   }
   .mode-tab{
-    height:26px;padding:0 9px;border-radius:8px;
-    display:flex;align-items:center;justify-content:center;gap:4px;
-    font-size:11.5px;font-weight:800;letter-spacing:-.25px;
+    height:26px;padding:0 8px;border-radius:8px;
+    display:flex;align-items:center;justify-content:center;gap:3px;
+    font-size:11px;font-weight:800;letter-spacing:-.3px;
     color:var(--ink-3);white-space:nowrap;
     transition:background .15s,color .15s,box-shadow .15s;
   }
   .mode-tab .mt-ico{font-size:11px;}
   .mode-tab.on{background:#fff;color:var(--brand-d);box-shadow:0 1px 3px rgba(16,26,43,.14);}
   .mode-tab.on.sub{color:#111a29;}
+  .mode-tab.ai.on{color:#b45309;}
   .mode-tab:active{transform:scale(.97);}
   .partner-wrap{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;justify-content:flex-end;}
   .pb-lab{
@@ -510,6 +511,18 @@
     margin-top:2px;font-size:9.5px;font-weight:600;color:#5b7295;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
+  .talk-live.whisper{border-color:#b9d1f6;background:#e9f1ff;}
+  .talk-live .tl-meter{
+    display:none;height:4px;margin-top:5px;border-radius:3px;
+    background:#d3e2fa;overflow:hidden;
+  }
+  .talk-live.whisper .tl-meter{display:block;}
+  .talk-live .tl-meter i{
+    display:block;width:0%;height:100%;border-radius:3px;
+    background:linear-gradient(90deg,#22c55e,#2a70e8);
+    transition:width .09s linear;
+  }
+  .talk-live .tl-meter i.hot{background:linear-gradient(90deg,#f59e0b,#ef4444);}
   .talk-live .tl-side{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;}
   .talk-live .tl-wait{
     font-size:10px;font-weight:800;color:#2a70e8;
@@ -964,6 +977,158 @@
   .sub-btn.go.stop{background:linear-gradient(150deg,#dc2626,#991b1b);border-color:#b91c1c;box-shadow:0 6px 16px rgba(120,20,20,.38);}
   .sub-btn:disabled{opacity:.45;}
 
+  /* ═══ 🎙️ AI 직통 (유료 · OpenAI Realtime) ════════════ */
+  .view-ai{background:#fbfcfe;}
+  .ai-top{
+    flex:0 0 auto;display:flex;align-items:center;gap:8px;
+    padding:8px 12px;background:#fff7ed;border-bottom:1px solid #fde3c2;
+  }
+  .ai-paid{
+    display:flex;align-items:center;gap:6px;min-width:0;
+    font-size:10.5px;font-weight:800;letter-spacing:-.2px;color:#9a4a05;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .ai-paid-dot{width:6px;height:6px;border-radius:50%;flex:0 0 6px;background:#e8820c;}
+  .view-ai.live .ai-paid{color:#b42318;}
+  .view-ai.live .ai-paid-dot{background:#dc2626;animation:pulse 1.2s infinite;}
+  .ai-session{flex:0 0 auto;display:none;align-items:center;gap:6px;margin-left:auto;}
+  .view-ai.live .ai-session,.view-ai.connecting .ai-session{display:flex;}
+  .ai-idle{
+    font-size:9.5px;font-weight:800;color:#b45309;white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  .ai-idle:empty{display:none;}
+  .ai-timer{
+    font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:800;color:#0f2a55;
+    background:#fff;border:1px solid #f0d4b0;border-radius:7px;
+    padding:2px 7px;letter-spacing:.2px;line-height:1.2;
+  }
+  .ai-end-btn{
+    height:28px;padding:0 10px;border-radius:8px;
+    background:#dc2626;color:#fff;font-size:10.5px;font-weight:800;white-space:nowrap;
+    box-shadow:0 2px 8px rgba(180,30,30,.25);
+  }
+  .ai-end-btn:active{transform:scale(.96);filter:brightness(.95);}
+  .view-ai.connecting .ai-end-btn{display:none;}
+
+  .ai-pair{
+    flex:0 0 auto;display:flex;align-items:center;gap:7px;
+    padding:7px 12px;background:#fff;border-bottom:1px solid var(--line);
+    font-size:12px;font-weight:800;color:var(--ink);letter-spacing:-.25px;
+  }
+  .ai-lang{display:flex;align-items:center;gap:4px;white-space:nowrap;}
+  .ai-lang .ai-flag{font-family:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji","Android Emoji",sans-serif;font-size:13px;line-height:1;}
+  .ai-swap{color:var(--brand);font-size:12px;font-weight:800;}
+  .ai-model-chip{
+    margin-left:auto;min-width:0;max-width:52%;
+    font-size:9.5px;font-weight:700;color:var(--ink-3);letter-spacing:-.1px;
+    background:#f3f6fb;border:1px solid var(--line);border-radius:6px;
+    padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+
+  /* 키 없음 */
+  .ai-gate{display:none;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px;}
+  .view-ai.no-key .ai-gate{display:flex;}
+  .view-ai.no-key .ai-intro,.view-ai.no-key .ai-timeline,.view-ai.no-key .ai-live,.view-ai.no-key .ai-ctrl{display:none;}
+  .ai-gate-ico{
+    width:56px;height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;
+    font-size:26px;background:#fff;border:1px solid var(--line);box-shadow:var(--sh-1);margin-bottom:12px;
+  }
+  .ai-gate h3{font-size:15px;font-weight:800;color:var(--ink);letter-spacing:-.35px;margin-bottom:7px;}
+  .ai-gate p{font-size:12px;line-height:1.65;color:var(--ink-3);max-width:290px;}
+  .ai-gate-btn{width:220px;margin-top:16px;height:44px;font-size:13px;border-radius:12px;}
+
+  /* 시작 전 안내 */
+  .ai-intro{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding:14px 12px 10px;}
+  .view-ai.live .ai-intro,.view-ai.connecting .ai-intro{display:none;}
+  .ai-hero{
+    background:#fff;border:1px solid var(--line);border-radius:16px;
+    padding:16px 14px 14px;text-align:center;box-shadow:var(--sh-1);
+  }
+  .ai-hero-ico{
+    width:50px;height:50px;margin:0 auto 10px;border-radius:16px;
+    display:flex;align-items:center;justify-content:center;font-size:24px;
+    background:linear-gradient(150deg,#eaf2ff,#dbe8ff);border:1px solid #c9dcfb;
+  }
+  .ai-hero h3{font-size:14px;font-weight:800;color:var(--ink);letter-spacing:-.35px;margin-bottom:6px;}
+  .ai-hero p{font-size:11.5px;line-height:1.65;color:var(--ink-2);}
+  .ai-hero b{color:var(--brand-d);font-weight:800;}
+  .ai-points{list-style:none;display:flex;flex-direction:column;gap:6px;}
+  .ai-points li{
+    display:flex;align-items:flex-start;gap:8px;
+    background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 11px;
+    font-size:11px;line-height:1.5;color:var(--ink-2);
+  }
+  .ai-points li b{display:block;font-size:11.5px;font-weight:800;color:var(--ink);letter-spacing:-.2px;}
+  .ai-points .ap-i{flex:0 0 auto;font-size:13px;line-height:1.3;}
+  .ai-warn{
+    background:#fff7ed;border:1px solid #fcd9b0;border-radius:11px;padding:9px 11px;
+    font-size:10.5px;line-height:1.55;color:#8a4b08;
+  }
+  .ai-warn b{font-weight:800;color:#7a3f05;}
+
+  /* AI 대화 말풍선 — 기존 1:1 대화(.timeline/.msg/.bubble) 스타일 재사용 */
+  .view-ai .ai-timeline{display:none;}
+  .view-ai.live .ai-timeline{display:flex;}
+  .view-ai.connecting .ai-timeline{display:flex;}
+  .view-ai.has-msgs .ai-timeline{display:flex;}
+  .view-ai.connecting .ai-timeline:empty::before{content:"연결 중… AI 통역 세션을 준비하고 있습니다";}
+  .view-ai.live.has-msgs .ai-intro,.view-ai.has-msgs .ai-intro{display:none;}
+  .ai-timeline:empty::before{
+    content:"말씀하세요 — AI가 상대 언어로 바로 통역합니다";
+    margin:auto;padding:20px 12px;text-align:center;
+    font-size:12px;font-weight:700;color:var(--ink-3);
+  }
+  .ai-tag{
+    display:inline-block;margin-left:5px;font-size:8.5px;font-weight:800;
+    letter-spacing:.2px;color:#9a4a05;background:#fff1df;border:1px solid #f7d5aa;
+    border-radius:5px;padding:0 4px;vertical-align:1px;
+  }
+  .b-streaming{color:var(--ink-2);}
+
+  /* 듣는 중 / 음량 미터 */
+  .ai-live{
+    flex:0 0 auto;display:none;align-items:center;gap:7px;
+    padding:7px 12px;background:#f3f7fd;border-top:1px solid var(--line);
+    font-size:10.5px;font-weight:700;color:var(--ink-2);
+  }
+  .view-ai.live .ai-live{display:flex;}
+  .ai-live-dot{width:7px;height:7px;border-radius:50%;flex:0 0 7px;background:#ef6c00;animation:pulse 1.25s infinite;}
+  .ai-live.busy .ai-live-dot{background:var(--brand);animation:pulse 1s infinite;}
+  .ai-live-lbl{flex:0 0 auto;font-weight:800;color:var(--brand-d);white-space:nowrap;}
+  .ai-live-text{
+    flex:1 1 auto;min-width:0;font-weight:700;color:var(--ink-2);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .ai-meter{flex:0 0 40px;width:40px;height:5px;border-radius:3px;background:#d7e2f1;overflow:hidden;}
+  .ai-meter i{display:block;width:0%;height:100%;border-radius:3px;background:linear-gradient(90deg,#22c55e,#2a70e8);transition:width .09s linear;}
+  .ai-meter i.hot{background:linear-gradient(90deg,#f59e0b,#ef4444);}
+
+  .ai-err{
+    display:none;margin:8px 12px 0;padding:8px 10px;border-radius:10px;
+    background:#fdf3f3;border:1px solid #f3d2d2;color:var(--danger);
+    font-size:11px;line-height:1.55;font-weight:600;word-break:break-word;
+  }
+  .ai-err.show{display:block;}
+  .ai-err.ok{background:#effaf4;border-color:#c6ead8;color:#0a7a52;}
+
+  .ai-ctrl{
+    flex:0 0 auto;padding:8px 12px calc(10px + env(safe-area-inset-bottom));
+    background:#fff;border-top:1px solid var(--line);
+  }
+  .ai-go{
+    width:100%;height:50px;border-radius:14px;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    font-size:14px;font-weight:800;letter-spacing:-.3px;color:#fff;
+    background:linear-gradient(150deg,#2a70e8 0%,#14479c 100%);
+    box-shadow:0 5px 16px rgba(20,71,156,.28);
+    transition:transform .1s,filter .15s;
+  }
+  .ai-go:active{transform:scale(.98);filter:brightness(1.05);}
+  .ai-go:disabled{opacity:.65;}
+  .view-ai.connecting .ai-go{background:#8fb0e6;box-shadow:none;}
+  .view-ai.live .ai-go{background:linear-gradient(150deg,#dc2626 0%,#991b1b 100%);box-shadow:0 5px 16px rgba(120,20,20,.3);}
+
   /* ═══ 데스크톱 ════════════════════════════════════ */
   @media (min-width:900px){
     body{
@@ -987,9 +1152,21 @@
     .dock{padding:10px 18px 12px;border-radius:0 0 22px 22px;}
     .composer{margin-bottom:8px;}
     .mic{height:58px;}
+    .ai-top{padding:10px 18px;}
+    .ai-pair{padding:8px 18px;}
+    .ai-intro{padding:16px 18px 12px;}
+    .ai-ctrl{padding:10px 18px 12px;}
+    .ai-live{padding:8px 18px;}
+    .ai-err{margin:10px 18px 0;}
+    .view-ai .timeline{padding:12px 18px 14px;}
     .toast{bottom:calc(58px + 76px);}
     .sheet{max-width:620px;margin:0 auto;border-radius:20px 20px 0 0;}
     .bubble{max-width:78%;}
+  }
+  @media (max-width:430px){
+    .topbar{gap:6px;padding:6px 10px;}
+    .mode-tab{padding:0 7px;letter-spacing:-.45px;}
+    .partner-sel{font-size:11.5px;padding:0 4px;}
   }
   @media (max-width:359px){
     .brand-text strong{font-size:13.5px;}
@@ -1026,7 +1203,8 @@
   <div class="topbar">
     <div class="seg-mode" role="tablist" aria-label="모드 선택">
       <button class="mode-tab on" id="tabChat" role="tab" aria-selected="true" data-view="chat">1:1 대화</button>
-      <button class="mode-tab" id="tabSub" role="tab" aria-selected="false" data-view="sub">실시간 자막</button>
+      <button class="mode-tab" id="tabSub" role="tab" aria-selected="false" data-view="sub">🎬 자막</button>
+      <button class="mode-tab ai" id="tabAI" role="tab" aria-selected="false" data-view="ai">🎙️ AI 직통</button>
     </div>
     <div class="partner-wrap">
       <label class="pb-lab" for="partnerSel">상대</label>
@@ -1084,6 +1262,7 @@
         <div class="tl-body">
           <div class="tl-text empty" id="talkLiveText">듣는 중… 말씀하세요</div>
           <div class="tl-hint" id="talkLiveHint">다 말했으면 버튼을 누르거나 잠시 기다리세요</div>
+          <div class="tl-meter" id="talkMeter"><i id="talkFill"></i></div>
         </div>
         <div class="tl-side">
           <span class="tl-wait" id="talkWait">2.2초</span>
@@ -1167,6 +1346,65 @@
       <button class="sub-btn go" id="subToggle">▶ 자막 시작</button>
       <button class="sub-btn" id="subClear">자막 비우기</button>
       <button class="sub-btn" id="subCopy">전체 복사</button>
+    </div>
+  </div>
+
+  <!-- ── 🎙️ AI 직통 (유료 · OpenAI Realtime API) ─────────────── -->
+  <div class="view view-ai" id="viewAI">
+    <div class="ai-top">
+      <div class="ai-paid" id="aiPaidBadge"><span class="ai-paid-dot"></span>유료 실시간 API 사용 · 크레딧 소모</div>
+      <div class="ai-session" id="aiSession">
+        <span class="ai-idle" id="aiIdle"></span>
+        <span class="ai-timer" id="aiTimer">00:00</span>
+        <button class="ai-end-btn" id="aiEndTop" type="button">통역 종료</button>
+      </div>
+    </div>
+
+    <div class="ai-pair" id="aiPair">
+      <span class="ai-lang"><span class="ai-flag">🇰🇷</span>한국어</span>
+      <span class="ai-swap">⇄</span>
+      <span class="ai-lang"><span class="ai-flag" id="aiPartnerFlag">🇺🇸</span><span id="aiPartnerName">영어</span></span>
+      <span class="ai-model-chip" id="aiModelChip">gpt-realtime-2.1</span>
+    </div>
+
+    <!-- OpenAI 키 없음 -->
+    <div class="ai-gate" id="aiNoKey">
+      <div class="ai-gate-ico">🔑</div>
+      <h3>OpenAI API 키가 필요합니다</h3>
+      <p>설정에서 OpenAI API 키를 넣으면 사용할 수 있어요.<br>AI가 음성을 직접 듣고 상대 언어로 바로 통역합니다.</p>
+      <button class="btn-line primary ai-gate-btn" id="aiOpenSettings" type="button">⚙️ 설정 열기</button>
+    </div>
+
+    <!-- 시작 전 안내 -->
+    <div class="ai-intro" id="aiIntro">
+      <div class="ai-hero">
+        <div class="ai-hero-ico">🎙️</div>
+        <h3>AI가 직접 듣고 바로 말하는 직통 통역</h3>
+        <p>한국어로 말하면 AI가 <b id="aiIntroPartner">영어</b>로, 상대가 말하면 한국어로 — 잡담 없이 통역만 즉시 말합니다.</p>
+      </div>
+      <ul class="ai-points">
+        <li><span class="ap-i">⚡</span><span><b>한 번의 연결로 왕복 통역</b>버튼을 누를 필요 없이 두 언어를 알아서 구분해 통역합니다</span></li>
+        <li><span class="ap-i">🗣️</span><span><b>자연스러운 구어체 음성</b>번역·TTS를 거치지 않고 AI가 음성을 곧바로 해석해 말합니다</span></li>
+        <li><span class="ap-i">🛑</span><span><b>3분 무음이면 자동 종료</b>말이 없으면 유료 연결을 자동으로 끊어 크레딧 누수를 막습니다</span></li>
+      </ul>
+      <div class="ai-warn">⚠️ <b>유료 기능</b> — OpenAI API 사용료가 계정 크레딧에서 차감됩니다. ChatGPT 구독과는 별도입니다.</div>
+    </div>
+
+    <!-- AI 직통 대화 -->
+    <main class="timeline ai-timeline" id="aiTimeline" aria-live="polite"></main>
+
+    <!-- 듣는 중 / 음량 -->
+    <div class="ai-live" id="aiLive">
+      <span class="ai-live-dot"></span>
+      <span class="ai-live-lbl" id="aiLiveLbl">듣는 중</span>
+      <span class="ai-live-text" id="aiLiveText"></span>
+      <span class="ai-meter"><i id="aiMeterFill"></i></span>
+    </div>
+
+    <div class="ai-err" id="aiErr"></div>
+
+    <div class="ai-ctrl">
+      <button class="ai-go" id="aiToggle" type="button">🎙️ 통역 시작</button>
     </div>
   </div>
 </div>
@@ -1266,6 +1504,39 @@
         <p class="hint">키는 이 기기 브라우저(localStorage)에만 저장되며 서버로 보내지 않습니다. 발표장 와이파이가 불안정하면 기본 엔진이 더 안전합니다.</p>
       </div>
 
+      <div class="sect" id="sectAI">
+        <h3>🎙️ AI 직통 (유료 · OpenAI Realtime)</h3>
+        <div class="field">
+          <label for="aiOpenaiKey">OpenAI API 키 <span class="lab-opt">(번역 엔진 OpenAI 키와 공용)</span></label>
+          <input type="password" id="aiOpenaiKey" placeholder="sk-..." autocomplete="off" spellcheck="false">
+          <p class="hint" style="margin-top:6px"><code>platform.openai.com/api-keys</code>에서 발급합니다. ChatGPT 구독과 API 요금은 별도이며 AI 직통은 사용한 만큼 API 크레딧이 차감됩니다.</p>
+        </div>
+        <div class="field">
+          <label for="realtimeModel">실시간 모델</label>
+          <select id="realtimeModel">
+            <option value="gpt-realtime-2.1">gpt-realtime-2.1 · 고품질 (권장)</option>
+            <option value="gpt-realtime-2.1-mini">gpt-realtime-2.1-mini · 저렴·빠름</option>
+            <option value="gpt-realtime-2">gpt-realtime-2</option>
+            <option value="gpt-realtime-1.5">gpt-realtime-1.5</option>
+            <option value="gpt-realtime">gpt-realtime</option>
+          </select>
+          <p class="hint" style="margin-top:6px">오디오 토큰 기준 요금(100만 토큰당, 2026-09 공개 기준) — 2.1: 입력 $32·출력 $64 / 2.1-mini: 입력 $10·출력 $20. 품질이 중요하면 2.1, 비용을 아끼려면 mini를 고르세요.</p>
+        </div>
+        <div class="field">
+          <label for="realtimeVoice">AI 목소리</label>
+          <select id="realtimeVoice">
+            <option value="marin">marin (권장 · 자연스러움)</option>
+            <option value="cedar">cedar</option>
+            <option value="coral">coral</option>
+            <option value="alloy">alloy</option>
+            <option value="shimmer">shimmer</option>
+            <option value="sage">sage</option>
+            <option value="verse">verse</option>
+          </select>
+        </div>
+        <p class="hint">상단 <b>🎙️ AI 직통</b> 탭에서 <b>통역 시작</b>을 누르면 WebRTC로 연결됩니다. 연결 중에는 경과 시간이 보이고, 말이 없으면 3분 뒤 자동으로 종료됩니다. 탭을 옮기거나 앱을 벗어나도 자동 종료됩니다.</p>
+      </div>
+
       <div class="sect">
         <h3>음성</h3>
         <div class="switch-row">
@@ -1295,10 +1566,15 @@
           <button type="button" data-end="manual">버튼 눌러 끝내기</button>
         </div>
         <p class="hint">말이 끝났다고 판단한 뒤에만 통역합니다. 천천히 말하거나 중간에 잠깐 쉬어도 말이 끊기지 않고, 말을 멈추고 이 시간 동안 더 말이 없으면 지금까지 한 문장을 <b>한 번에</b> 통역합니다. 듣는 중에 마이크 버튼을 한 번 더 누르면 기다리지 않고 바로 통역합니다.</p>
-        <div class="switch-row" id="rowTalkWhisper" style="display:none;margin-top:10px">
-          <div class="sw-text"><b>Groq Whisper로 받아쓰기</b><span>녹음해서 받아쓰므로 시끄러운 곳·먼 거리에서 더 정확 · Groq 키 필요</span></div>
-          <div class="sw" id="swTalkWhisper" role="switch" aria-checked="false"></div>
+      </div>
+
+      <div class="sect">
+        <h3>1:1 음성인식 방식</h3>
+        <div class="seg" id="asrSeg">
+          <button type="button" data-asr="auto">자동 (Groq Whisper 우선)</button>
+          <button type="button" data-asr="browser">브라우저 기본</button>
         </div>
+        <p class="hint" id="asrHint">Groq 키(gsk_…)가 있으면 녹음해 <b>Whisper(whisper-large-v3-turbo)</b>로 받아쓰고, 키가 없으면 브라우저 기본 음성 인식으로 자동 전환합니다.</p>
       </div>
 
       <div class="sect">
@@ -1334,7 +1610,7 @@
             <li><span class="a-flag">🇺🇸</span> <b>상대 언어로 듣기</b> — 탭하고 상대에게 말을 걸면 상대 언어 인식 + 한국어 번역</li>
             <li><b>상대</b> 언어를 먼저 고르세요 — 영어·일본어·중국어·스페인어·프랑스어·독일어·베트남어·태국어 (기본 영어)</li>
             <li>말풍선 <b>🔊 다시 듣기</b> · <b>🔍 확대</b> · <b>📋 복사</b>로 상대에게 화면을 보여 주거나 문장을 복사할 수 있습니다</li>
-            <li><b>천천히 말해도 됩니다</b> — 말이 끝나기 전에는 통역하지 않습니다. 말을 멈춘 뒤 설정한 시간(기본 2.2초)이 지나면 지금까지 한 문장을 한 번에 통역하고, 빨리 끝내려면 마이크 버튼을 한 번 더 누르세요.</li>
+            <li><b>천천히 말해도 됩니다</b> — 말이 끝나기 전에는 통역하지 않습니다. 말을 멈춘 뒤 설정한 시간(기본 2.2초)이 지나면 지금까지 한 문장을 한 번에 통역하고, 빨리 끝내려면 마이크 버튼을 한 번 더 누르세요. <b>1:1 음성인식 방식</b>이 <b>자동(Groq Whisper 우선)</b>이고 Groq 키가 있으면 녹음해 Whisper로 받아쓰고, 말을 멈추면 자동으로 통역합니다.</li>
             <li>헤더의 <b>연속</b>을 켜면 내 말 → 상대 말 → 내 말 순서로 자동 전환됩니다</li>
             <li><b>⚡ 퀵문구</b>는 입력줄 왼쪽 ⚡ 버튼으로 열고, <b>✎ 편집</b>에서 문구·순서를 바꿀 수 있습니다. 영어가 아닌 상대 언어를 고르면 퀵문구도 그 언어로 번역해 보여 줍니다.</li>
           </ol>
@@ -1351,6 +1627,18 @@
             <li>아직 문장이 끝나지 않은 말은 화면 아래 <b>인식 중</b> 줄에 머물렀다가, 문장 부호( . ? ! )가 나오면 완결된 문장만 번역되어 쌓입니다.</li>
             <li>번역할 때 <b>직전 자막 2문장</b>이 문맥으로 함께 전달되어, 음성인식이 잘못 들은 단어·고유명사를 문맥으로 바로잡습니다.</li>
             <li><b>가 보통/크게/특대</b>로 글자를 키우고, 자막 한 줄을 탭하면 그 문장을 다시 들을 수 있습니다.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="sect">
+        <h3>🎙️ AI 직통 (유료 · OpenAI Realtime)</h3>
+        <div class="note">
+          <ol>
+            <li>상단 <b>🎙️ AI 직통</b> 탭을 누르고, 설정에 <b>OpenAI API 키</b>를 넣은 뒤 <b>통역 시작</b>을 누릅니다.</li>
+            <li>AI가 음성을 직접 듣고 <b>한국어 ↔ 상대 언어</b>로 잡담 없이 통역만 말합니다. 말했던 언어를 알아서 구분하므로 버튼을 누를 필요가 없습니다.</li>
+            <li><b>유료 실시간 API</b>입니다 — OpenAI 계정의 API 크레딧에서 사용한 만큼 차감되며 ChatGPT 구독과는 별도입니다. 화면 위 배지와 경과 타이머를 보면서 쓰세요.</li>
+            <li><b>통역 종료</b> 버튼을 누르거나, <b>3분 동안 말이 없으면 자동 종료</b>됩니다. 다른 탭으로 이동하거나 앱을 벗어나도 바로 종료됩니다.</li>
+            <li>듣는 말과 통역문은 대화창 말풍선으로 실시간 표시됩니다. 상대 언어는 상단 <b>상대</b> 드롭다운, 모델·목소리는 설정의 AI 직통에서 바꿉니다.</li>
           </ol>
         </div>
       </div>
@@ -1503,8 +1791,11 @@ window.addEventListener('unhandledrejection', function (e) {
     autoTurn: false,
     // 1:1 말하기 끝 판단 — fast(1.5초) | normal(2.2초, 기본) | relaxed(3.5초) | manual(버튼으로 끝내기)
     endWait: 'normal',
-    // 1:1 말하기를 Groq Whisper 녹음 받아쓰기로 (기본: 기기 음성 인식)
-    talkWhisper: false,
+    // 1:1 음성인식 방식 — auto(자동: Groq 키가 있으면 Whisper 우선, 없으면 브라우저 기본) | browser(브라우저 기본)
+    talkAsr: 'auto',
+    // 🎙️ AI 직통 (유료 · OpenAI Realtime) — 모델·목소리
+    realtimeModel: 'gpt-realtime-2.1',
+    realtimeVoice: 'marin',
     quickOpen: false,
     // ── 1:1 대화 모드 ──
     partnerLang: 'en',    // 상대방 언어(en | ja | zh | es | fr | de | vi | th) — 저장·기본 영어
@@ -1557,6 +1848,20 @@ window.addEventListener('unhandledrejection', function (e) {
       settings.endWait = 'normal';
       saveSettings();
     }
+    // 1:1 음성인식 방식: auto | browser (예전 talkWhisper=true 저장값은 auto로 본다)
+    if (settings.talkAsr !== 'auto' && settings.talkAsr !== 'browser') {
+      settings.talkAsr = 'auto';
+      saveSettings();
+    }
+    // AI 직통 모델·목소리: 알 수 없는 값이면 기본값으로
+    if (AI_RT_MODELS.indexOf(String(settings.realtimeModel || '')) < 0) {
+      settings.realtimeModel = AI_RT_MODEL_DEFAULT;
+      saveSettings();
+    }
+    if (AI_RT_VOICES.indexOf(String(settings.realtimeVoice || '')) < 0) {
+      settings.realtimeVoice = AI_RT_VOICE_DEFAULT;
+      saveSettings();
+    }
   }
   function saveSettings() { lsSet(STORE_KEY, JSON.stringify(settings)); }
 
@@ -1568,7 +1873,7 @@ window.addEventListener('unhandledrejection', function (e) {
     modalMsgId: null,
     hugeSize: 34,
     seq: 0,
-    view: 'chat'          // 'chat' | 'sub'
+    view: 'chat'          // 'chat' | 'sub' | 'ai'
   };
 
   /* ───────── 상대방 언어 (1:1 대화) ───────── */
@@ -1596,12 +1901,17 @@ window.addEventListener('unhandledrejection', function (e) {
     if ($('quickHint')) $('quickHint').textContent = '탭하면 바로 ' + L.name + '로 말합니다';
     paintMic();
     paintDir();
+    if (typeof rtPaint === 'function' && $('aiPair')) rtPaint();   // 🎙️ AI 직통 언어 쌍 표시
     if (!state.messages.length) renderAll();
   }
 
   function setPartner(k, quiet) {
     if (!isLang(k) || k === 'ko') k = 'en';
     if (k === partnerKey()) { paintPartner(); return; }
+    // AI 직통 세션은 상대 언어가 바뀌면 지시문(통역 언어)도 달라지므로 유료 연결을 끊고 다시 시작하게 한다
+    if (typeof rtEnd === 'function' && typeof RT !== 'undefined' && RT && RT.state !== 'idle') {
+      rtEnd('상대 언어가 바뀌어 AI 직통 연결을 종료했습니다 — 통역 시작을 다시 눌러 주세요.', true);
+    }
     settings.partnerLang = k;
     saveSettings();
     stopListening();
@@ -2525,6 +2835,7 @@ window.addEventListener('unhandledrejection', function (e) {
     var box = $('talkLive');
     if (box) {
       box.classList.toggle('show', on);
+      box.classList.toggle('whisper', !!(on && DICT.whisper));
       if (on) {
         var t = $('talkLiveText');
         if (t) {
@@ -2536,7 +2847,10 @@ window.addEventListener('unhandledrejection', function (e) {
         var h = $('talkLiveHint');
         if (h) {
           if (DICT.whisper) {
-            h.textContent = 'Whisper로 녹음 중 · 다 말했으면 버튼을 누르세요';
+            var sec = wtSilenceMs();
+            h.textContent = sec
+              ? '잠시 멈추면 ' + (sec / 1000).toFixed(1) + '초 뒤 자동 통역 · 다 말했으면 버튼 탭'
+              : '다 말했으면 버튼을 탭하세요 (버튼으로 끝내기)';
           } else {
             var manual = endWaitMs() === 0;
             var btnName = DICT.key === 'ko' ? '한국어' : langName(DICT.key);
@@ -2545,18 +2859,25 @@ window.addEventListener('unhandledrejection', function (e) {
               : '다 말했으면 버튼을 누르거나 ' + (endWaitMs() / 1000).toFixed(1) + '초만 기다리세요';
           }
         }
+        if (DICT.whisper && !wt.meter && $('talkFill')) { $('talkFill').style.width = '0%'; }
       }
     }
     if (on) {
-      // 상태 알약에는 최근 말이 보이게 — 낱말 중간에서 잘리지 않도록 단어 경계로 자른다
-      var tail = live;
-      if (tail.length > 24) {
-        tail = tail.slice(-24);
-        var cut = tail.indexOf(' ');
-        if (cut >= 0) tail = tail.slice(cut + 1).replace(/^\s+/, '');
+      if (DICT.whisper) {
+        // 녹음 중 상태 알약 — "듣는 중… 다 말하면 탭하거나 잠시 멈추세요"
+        setStatus(DICT.key === 'ko' ? 'listening_ko' : 'listening_en',
+          '듣는 중… 다 말하면 탭하거나 잠시 멈추세요');
+      } else {
+        // 상태 알약에는 최근 말이 보이게 — 낱말 중간에서 잘리지 않도록 단어 경계로 자른다
+        var tail = live;
+        if (tail.length > 24) {
+          tail = tail.slice(-24);
+          var cut = tail.indexOf(' ');
+          if (cut >= 0) tail = tail.slice(cut + 1).replace(/^\s+/, '');
+        }
+        setStatus(DICT.key === 'ko' ? 'listening_ko' : 'listening_en',
+          '듣는 중 · ' + langName(DICT.key) + (live ? ' · ' + tail : ' — 말씀하세요'));
       }
-      setStatus(DICT.key === 'ko' ? 'listening_ko' : 'listening_en',
-        '듣는 중 · ' + langName(DICT.key) + (live ? ' · ' + tail : ' — 말씀하세요'));
     }
     paintMic();
   }
@@ -2827,17 +3148,53 @@ window.addEventListener('unhandledrejection', function (e) {
     }
   }
 
-  /* ───────── (선택) Groq Whisper 녹음 받아쓰기 — 1:1 말하기 ─────────
-     설정에 Groq 키가 있고 사용자가 켠 경우에만 쓴다. 기본은 기기 음성 인식.
-     버튼을 누르면 녹음하고, 말 끝 무음 대기(또는 버튼 재탭)로 멈춰 Whisper에 보낸다.
+  /* ───────── Groq Whisper 녹음 받아쓰기 — 1:1 말하기 (기본: 자동) ─────────
+     설정의 '1:1 음성인식 방식'이 '자동(Groq Whisper 우선)'이고 Groq 키가 있으면
+     기기 SpeechRecognition 대신 MediaRecorder로 녹음해 Whisper(whisper-large-v3-turbo)로
+     받아쓴 뒤 번역 엔진으로 넘긴다. Groq 키가 없거나 녹음 환경이 아니면 기존
+     기기 음성 인식(dictStartSession)으로 자동 폴백한다.
+     · 끝내기 — 말을 시작한 뒤 무음이 1.8~2.2초(설정 연동) 이어지면 자동 종료, 또는 버튼 재탭
+     · 말을 시작하기 전에는 무음으로 끊지 않는다(8초 동안 아무 말도 없을 때만 '말소리 없음')
+     · 실시간 음량 게이지는 AnalyserNode(RMS)로 그린다
+     · 무음·초단기 녹음은 Groq API를 호출하지 않는다
   ─────────────────────────────────────────────────────────────── */
+  var WT_SPEECH_RMS = 0.018;      // 이 이상이면 말소리로 본다 (RMS)
+  var WT_SILENCE_MIN = 1800;      // 자동 종료 최소 무음 — 빠르게(1.5초) 설정도 1.8초 아래로는 줄이지 않는다
+  var WT_NOSPEECH_MS = 8000;      // 말을 시작하기 전 이만큼 조용하면 '말소리 없음'으로 끝낸다
+  var WT_MAX_MS = 30000;          // 최대 녹음 길이 — 넘으면 자동 종료
+  var WT_MIN_MS = 350;            // 이보다 짧은 초단기 녹음은 API에 보내지 않는다
   var wt = {
     stream: null, rec: null, chunks: [], ac: null, analyser: null, src: null, gain: null,
-    buf: null, meter: null, startedAt: 0, lastLoud: 0, peak: 0, stopping: false
+    buf: null, meter: null, startedAt: 0, lastLoud: 0, peak: 0, stopping: false,
+    speechStarted: false, speechAt: 0, rms: 0
   };
 
-  function talkWhisperOn() {
-    return !!settings.talkWhisper && !!(settings.groqKey || '').trim();
+  function whisperCapable() {
+    return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia &&
+      (window.AudioContext || window.webkitAudioContext));
+  }
+  function groqKeyPresent() { return !!(settings.groqKey || '').trim(); }
+  function talkAsrMode() { return settings.talkAsr === 'browser' ? 'browser' : 'auto'; }
+  // 자동 모드 + Groq 키 + 녹음 환경 → Whisper. 하나라도 없으면 브라우저 기본 음성 인식으로 폴백
+  function talkWhisperOn() { return talkAsrMode() === 'auto' && groqKeyPresent() && whisperCapable(); }
+
+  // 녹음 자동 종료 무음 시간 — 설정의 '말하기 끝 판단'과 연동(빠르게 1.8초 · 보통 2.2초 · 여유 3.5초 · 수동 0)
+  function wtSilenceMs() {
+    var ms = endWaitMs();
+    if (!ms) return 0;                       // 수동 — 버튼으로만 끝낸다
+    return Math.max(WT_SILENCE_MIN, ms);
+  }
+
+  // 직전 대화 문맥 — 같은 언어로 오간 최근 발화 끝부분(최대 180자)을 Whisper prompt로 넘긴다
+  function wtPrompt(key) {
+    var out = '';
+    for (var i = state.messages.length - 1; i >= 0 && out.length < 180; i--) {
+      var m = state.messages[i];
+      if (!m || !m.src || m.from !== key) continue;
+      out = out ? (m.src + ' ' + out) : m.src;
+    }
+    out = cleanOut(out);
+    return out.length > 180 ? out.slice(out.length - 180) : out;
   }
 
   function wtPickMime() {
@@ -2868,7 +3225,9 @@ window.addEventListener('unhandledrejection', function (e) {
     if (!AC || !stream) return;
     try {
       var ac = new AC();
-      if (ac.state === 'suspended' && ac.resume) { try { ac.resume(); } catch (e) { } }
+      if (ac.state === 'suspended' && ac.resume) {
+        try { var p = ac.resume(); if (p && p.catch) p.catch(function () { }); } catch (e) { }
+      }
       var analyser = ac.createAnalyser();
       analyser.fftSize = 1024;
       analyser.smoothingTimeConstant = 0.4;
@@ -2883,15 +3242,29 @@ window.addEventListener('unhandledrejection', function (e) {
     } catch (e) { }
   }
 
+  // 실시간 음량 게이지 갱신 — 녹음 중일 때만
+  function wtPaintMeter() {
+    var fill = $('talkFill');
+    if (!fill) return;
+    var pct = Math.max(0, Math.min(100, Math.round((wt.rms / 0.16) * 100)));
+    fill.style.width = pct + '%';
+    fill.classList.toggle('hot', wt.rms > 0.12);
+  }
+
   function wtStart(key) {
     wt.stopping = false;
     wt.chunks = [];
     wt.peak = 0;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+    wt.rms = 0;
+    wt.speechStarted = false;
+    wt.speechAt = 0;
+    wt.lastLoud = 0;
+    if (!whisperCapable()) {
+      // MediaRecorder/AudioContext 미지원 → 기존 기기 음성 인식으로 폴백
       toast('이 브라우저에서는 녹음 받아쓰기를 쓸 수 없어 기기 음성 인식으로 듣습니다.', 4200);
-      settings.talkWhisper = false; saveSettings(); paintToggles();
       DICT.whisper = false;
-      dictStartSession();
+      if (srSupported()) { dictPaint(); dictStartSession(); }
+      else dictAbort('이 브라우저는 음성 인식을 지원하지 않습니다. 텍스트 입력을 사용하세요.', 4200);
       return;
     }
     navigator.mediaDevices.getUserMedia({
@@ -2904,7 +3277,6 @@ window.addEventListener('unhandledrejection', function (e) {
       }
       wt.stream = stream;
       wt.startedAt = Date.now();
-      wt.lastLoud = Date.now();
       wtMeterStart(stream);
       var mime = wtPickMime();
       try { wt.rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
@@ -2914,15 +3286,23 @@ window.addEventListener('unhandledrejection', function (e) {
       }
       wt.rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) wt.chunks.push(ev.data); };
       wt.rec.onstop = function () { wtOnStop(); };
-      try { wt.rec.start(); }
+      try { wt.rec.start(250); }
       catch (e) { dictAbort('녹음을 시작하지 못했습니다. 잠시 후 다시 시도하세요.', 4200); return; }
       dictPaint();
       clearInterval(wt.meter);
-      wt.meter = setInterval(wtWatch, 120);
-    }).catch(function () {
-      toast('마이크를 열 수 없어 기기 음성 인식으로 듣습니다. 권한을 확인해 주세요.', 4600);
+      wt.meter = setInterval(wtWatch, 100);
+    }).catch(function (err) {
+      var nm = err && err.name;
+      if (nm === 'NotAllowedError' || nm === 'SecurityError') {
+        dictAbort('마이크 권한이 차단되었습니다. 주소창 자물쇠 → 마이크 허용, 또는 HTTPS 주소로 여세요. (텍스트 입력은 사용 가능)', 6200);
+        return;
+      }
+      toast('마이크를 열 수 없어 기기 음성 인식으로 듣습니다.', 4200);
       DICT.whisper = false;
-      if (dictActive() && !DICT.done) dictStartSession();
+      if (dictActive() && !DICT.done) {
+        if (srSupported()) { dictPaint(); dictStartSession(); }
+        else dictAbort('마이크를 열 수 없습니다. 다른 앱이 마이크를 쓰고 있는지 확인하세요.', 4200);
+      }
     });
   }
 
@@ -2932,22 +3312,35 @@ window.addEventListener('unhandledrejection', function (e) {
       return;
     }
     var rms = wtRms();
-    if (rms > 0.018) {
-      wt.lastLoud = Date.now();
+    wt.rms = rms;
+    var now = Date.now();
+    if (rms > WT_SPEECH_RMS) {
+      if (!wt.speechStarted) wt.speechAt = now;
+      wt.speechStarted = true;
+      wt.lastLoud = now;
       if (rms > wt.peak) wt.peak = rms;
     }
-    var elapsed = Date.now() - wt.startedAt;
-    var ms = endWaitMs();
+    wtPaintMeter();
+    var elapsed = now - wt.startedAt;
+    var silence = wtSilenceMs();
     var waitEl = $('talkWait');
-    if (waitEl && ms) {
-      var left = Math.max(0, ms - (Date.now() - wt.lastLoud));
-      waitEl.textContent = (left / 1000).toFixed(1) + '초';
-    } else if (waitEl) {
-      waitEl.textContent = (elapsed / 1000).toFixed(1) + 's';
+    if (waitEl) {
+      if (!wt.speechStarted) {
+        waitEl.textContent = silence ? '말하세요' : ((WT_MAX_MS - elapsed) / 1000).toFixed(1) + '초';
+      } else if (silence) {
+        var left = Math.max(0, silence - (now - wt.lastLoud));
+        waitEl.textContent = (left / 1000).toFixed(1) + '초';
+      } else {
+        waitEl.textContent = (elapsed / 1000).toFixed(1) + '초';
+      }
     }
-    if (ms && elapsed > 800 && wt.peak > 0.018 && Date.now() - wt.lastLoud >= ms) { wtFinish('silence'); return; }
-    if (elapsed > 7000 && wt.peak < 0.01) { wtFinish('nospeech'); return; }   // 아무 말도 없음
-    if (elapsed > 20000) wtFinish('limit');
+    if (!wt.speechStarted) {
+      // 말을 시작하기 전에는 무음으로 끊지 않는다 — 8초 동안 아무 말도 없을 때만 종료
+      if (elapsed >= WT_NOSPEECH_MS) { wtFinish('nospeech'); return; }
+    } else if (silence && now - wt.lastLoud >= silence) {
+      wtFinish('silence'); return;
+    }
+    if (elapsed >= WT_MAX_MS) wtFinish('limit');
   }
 
   function wtAbortRecording() {
@@ -2976,7 +3369,7 @@ window.addEventListener('unhandledrejection', function (e) {
     clearInterval(wt.meter); wt.meter = null;
     clearTimeout(DICT.endTimer); DICT.endTimer = null;
     clearTimeout(DICT.restartTimer); DICT.restartTimer = null;
-    setStatus('thinking');
+    if (reason !== 'nospeech') setStatus('thinking', 'Whisper 인식 중…');
     var r = wt.rec;
     if (r && r.state !== 'inactive') {
       try { r.stop(); } catch (e) { wtOnStop(); }
@@ -2991,7 +3384,9 @@ window.addEventListener('unhandledrejection', function (e) {
     var type = (wt.rec && wt.rec.mimeType) || 'audio/webm';
     var blob = null;
     try { blob = new Blob(wt.chunks || [], { type: type }); } catch (e) { blob = null; }
-    var heard = wt.peak > 0.012 && blob && blob.size > 1400;
+    var dur = Date.now() - wt.startedAt;
+    var hadSpeech = wt.speechStarted && wt.peak >= WT_SPEECH_RMS;
+    var reason = DICT.reason;
     wt.rec = null;
     wtMeterStop();
     if (wt.stream) {
@@ -2999,7 +3394,12 @@ window.addEventListener('unhandledrejection', function (e) {
       wt.stream = null;
     }
     wt.chunks = [];
-    if (!heard) { dictComplete('', DICT.reason); return; }
+    // 무음이거나 0.35초보다 짧은 초단기 녹음은 Groq API를 호출하지 않는다
+    if (reason === 'nospeech' || !hadSpeech || dur < WT_MIN_MS || !blob || blob.size <= 1400) {
+      if (reason !== 'switch' && reason !== 'abort') toast('말소리가 감지되지 않았습니다. 버튼을 누르고 다시 말해 주세요.', 3000);
+      dictComplete('', 'nospeech');
+      return;
+    }
     wtTranscribe(blob, type);
   }
 
@@ -3013,7 +3413,10 @@ window.addEventListener('unhandledrejection', function (e) {
     fd.append('model', 'whisper-large-v3-turbo');
     fd.append('response_format', 'json');
     fd.append('temperature', '0');
-    if (lang) fd.append('language', lang);
+    if (lang) fd.append('language', lang);          // 해당 언어 코드(ko·en·ja·zh·es·fr·de·vi·th)
+    var hint = wtPrompt(lang);                        // 직전 대화 문맥
+    if (hint) fd.append('prompt', hint);
+    setStatus('thinking', 'Whisper 인식 중…');
     fetchWithTimeout('https://api.groq.com/openai/v1/audio/transcriptions', {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + key },
@@ -3026,13 +3429,14 @@ window.addEventListener('unhandledrejection', function (e) {
     }).then(function (data) {
       var text = collapseRepeats(cleanOut(data.text || ''));
       if (!text || !/[0-9A-Za-z\uAC00-\uD7A3\u3040-\u30FF\u4E00-\u9FFF]/.test(text)) {
-        dictComplete('', DICT.reason);
+        toast('말소리가 감지되지 않았습니다. 버튼을 누르고 다시 말해 주세요.', 3000);
+        dictComplete('', 'nospeech');
         return;
       }
       dictComplete(text, 'whisper');
     }).catch(function (e) {
       dictComplete('', 'error');
-      toast('Whisper 받아쓰기 실패 · ' + friendlyError(e) + ' — 설정에서 끄면 기기 음성 인식으로 듣습니다.', 5200);
+      toast('Whisper 받아쓰기 실패 · ' + friendlyError(e) + ' — 설정의 1:1 음성인식 방식을 "브라우저 기본"으로 바꾸면 기기 음성 인식으로 듣습니다.', 5600);
     });
   }
 
@@ -3778,13 +4182,20 @@ window.addEventListener('unhandledrejection', function (e) {
     $('swKoTTS').setAttribute('aria-checked', settings.koTTSForIncoming ? 'true' : 'false');
     $('swWake').classList.toggle('on', !!settings.keepAwake);
     $('swWake').setAttribute('aria-checked', settings.keepAwake ? 'true' : 'false');
-    // 1:1 Whisper 받아쓰기 — Groq 키가 있을 때만 고를 수 있다
-    var hasGroq = !!(settings.groqKey || '').trim();
-    if ($('rowTalkWhisper')) $('rowTalkWhisper').style.display = hasGroq ? '' : 'none';
-    if ($('swTalkWhisper')) {
-      var wOn = !!(settings.talkWhisper && hasGroq);
-      $('swTalkWhisper').classList.toggle('on', wOn);
-      $('swTalkWhisper').setAttribute('aria-checked', wOn ? 'true' : 'false');
+    // 1:1 음성인식 방식 — 자동(Groq Whisper 우선) | 브라우저 기본
+    var curA = talkAsrMode();
+    var segA = $('asrSeg');
+    if (segA) {
+      Array.prototype.forEach.call(segA.querySelectorAll('button[data-asr]'), function (b) {
+        b.classList.toggle('on', b.getAttribute('data-asr') === curA);
+      });
+    }
+    var ah = $('asrHint');
+    if (ah) {
+      if (curA === 'browser') ah.innerHTML = '브라우저 기본 음성 인식(SpeechRecognition)으로 듣습니다. Groq 키가 있어도 쓰지 않습니다.';
+      else if (!groqKeyPresent()) ah.innerHTML = '지금은 Groq 키가 없어 <b>브라우저 기본 음성 인식</b>으로 듣습니다. Groq 키(<code>gsk_…</code>)를 넣으면 녹음해 <b>Whisper(whisper-large-v3-turbo)</b>로 받아씁니다.';
+      else if (!whisperCapable()) ah.innerHTML = '이 브라우저는 녹음(MediaRecorder)을 지원하지 않아 <b>브라우저 기본 음성 인식</b>으로 듣습니다.';
+      else ah.innerHTML = '지금 Groq 키가 있어 <b>Groq Whisper(whisper-large-v3-turbo)</b>로 녹음·받아쓰기합니다. 말을 멈추면 자동으로 통역합니다.';
     }
     var ttsBtn = $('tgTTS');
     if (ttsBtn) {
@@ -3838,16 +4249,18 @@ window.addEventListener('unhandledrejection', function (e) {
     settings.keepAwake = !settings.keepAwake; saveSettings(); paintToggles();
     if (settings.keepAwake) requestWakeLock(); else releaseWakeLock();
   });
-  if ($('swTalkWhisper')) $('swTalkWhisper').addEventListener('click', function () {
-    if (!(settings.groqKey || '').trim()) {
-      toast('설정 → Groq에 gsk_ 키를 먼저 넣어 주세요.', 3600);
-      return;
-    }
-    settings.talkWhisper = !settings.talkWhisper; saveSettings(); paintToggles();
+  if ($('asrSeg')) $('asrSeg').addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('button[data-asr]') : null;
+    if (!b) return;
+    var v = b.getAttribute('data-asr') === 'browser' ? 'browser' : 'auto';
+    if (v === talkAsrMode()) { paintToggles(); return; }
+    settings.talkAsr = v; saveSettings(); paintToggles();
     if (dictActive() && !DICT.done) stopListening();   // 다음 듣기부터 적용
-    toast(settings.talkWhisper
-      ? '1:1 말하기도 Groq Whisper로 녹음해 받아씁니다 — 말이 끝나면 자동으로 멈춥니다'
-      : '1:1 말하기는 기기 음성 인식으로 듣습니다', 3000);
+    toast(settings.talkAsr === 'browser'
+      ? '1:1 말하기는 브라우저 기본 음성 인식으로 듣습니다'
+      : (talkWhisperOn()
+        ? '1:1 말하기를 Groq Whisper로 녹음해 받아씁니다 — 말을 멈추면 자동으로 통역합니다'
+        : '자동 모드 — Groq 키를 넣으면 Groq Whisper로 받아씁니다. 지금은 브라우저 기본 음성 인식으로 듣습니다'), 3200);
   });
   $('rateRange').addEventListener('input', function () {
     settings.ttsRate = Number(this.value); paintToggles(); saveSettings();
@@ -5149,27 +5562,759 @@ window.addEventListener('unhandledrejection', function (e) {
     if (document.visibilityState === 'visible' && SUB.active) requestSubWake();
   });
 
+  /* ═════════════════════════════════════════════════════
+     🎙️ AI 직통 — OpenAI Realtime API (WebRTC · 유료 선택 기능)
+       공식 흐름(2026-12 GA Realtime 스펙, developers.openai.com):
+         1) POST https://api.openai.com/v1/realtime/client_secrets
+              Authorization: Bearer <OPENAI_API_KEY>
+              body: { expires_after, session: { type:'realtime', model, instructions, audio:{ input, output } } }
+              → { value: 'ek_…', expires_at, session }
+         2) RTCPeerConnection + 마이크 트랙 + 데이터 채널 'oai-events'
+         3) POST https://api.openai.com/v1/realtime/calls
+              Authorization: Bearer ek_… / Content-Type: application/sdp / body: SDP offer
+              → SDP answer (201)
+         4) setRemoteDescription(answer) → 데이터 채널로 서버 이벤트 수신
+              session.created · input_audio_buffer.speech_started/stopped
+              conversation.item.input_audio_transcription.delta/completed
+              response.created · response.output_audio_transcript.delta/done · response.done
+       과금 안전장치: 유료 배지 · 경과 타이머 · 뚜렷한 통역 종료 · 3분 무음 자동 종료 ·
+                     탭 이탈/앱 숨김 시 즉시 종료 · 401/429 원인별 한국어 안내
+     ═════════════════════════════════════════════════════ */
+  var AI_RT_MODELS = ['gpt-realtime-2.1', 'gpt-realtime-2.1-mini', 'gpt-realtime-2', 'gpt-realtime-1.5', 'gpt-realtime'];
+  var AI_RT_MODEL_DEFAULT = 'gpt-realtime-2.1';
+  var AI_RT_VOICES = ['marin', 'cedar', 'coral', 'alloy', 'shimmer', 'sage', 'verse'];
+  var AI_RT_VOICE_DEFAULT = 'marin';
+  var AI_RT_IDLE_MS = 180000;          // 무음/비활성 3분 → 자동 연결 해제 (과금 누수 방지)
+  // 입력 전사 모델 후보 — 세션 설정이 거부(400)되면 다음 후보로 자동 재시도(마지막은 전사 없이 음성 통역만)
+  var AI_RT_TRANSCRIBE = ['gpt-realtime-whisper', 'gpt-4o-mini-transcribe', null];
+
+  var RT = {
+    state: 'idle',          // idle | connecting | live
+    error: '',
+    pc: null, dc: null, mic: null, audioEl: null,
+    secret: '', sessionId: '', model: '', transcribe: '',
+    startedAt: 0, lastActivity: 0, timer: null, connectTimer: null,
+    meterTimer: null, meterAc: null, analyser: null, meterBuf: null,
+    seq: 0,
+    msgs: [],               // AI 직통 말풍선 {id, dir, src, dst, pending, from, to, ts}
+    waiting: [],            // 통역(응답)을 기다리는 사용자 말풍선 id (도착 순서)
+    needUser: [],           // 응답이 먼저 와서 만든 자리표시자 말풍선 id — 원문 전사가 오면 채운다
+    curResp: null,          // { id, msgId, text } — 지금 흐르는 AI 응답
+    live: '',               // 듣는 중 미리보기 텍스트
+    liveKind: '',           // '' | 'speech' | 'transcribe' | 'ai'
+    partial: {}             // item_id → 입력 전사 delta 누적
+  };
+
+  function rtModel() {
+    var m = String(settings.realtimeModel || '').trim();
+    return AI_RT_MODELS.indexOf(m) >= 0 ? m : AI_RT_MODEL_DEFAULT;
+  }
+  function rtVoice() {
+    var v = String(settings.realtimeVoice || '').trim();
+    return AI_RT_VOICES.indexOf(v) >= 0 ? v : AI_RT_VOICE_DEFAULT;
+  }
+
+  /* 통역 전용 지시문 — 잡담·설명 없이 '통역문만' 말하게 한다 (한국어 ↔ 상대 언어 자동 왕복) */
+  function rtInstructions(pk) {
+    var L = LANGS[pk] || LANGS.en;
+    var en = LANG_EN[pk] || 'English';
+    return 'You are a professional simultaneous interpreter working between Korean and ' + en + ' (' + L.name + '). ' +
+      'Your ONLY job in this session is to interpret, in real time, what the people in the room say — both directions.\n' +
+      'RULES\n' +
+      '1. Detect the language of every utterance. If it is Korean, speak the natural, colloquial ' + en + ' translation. ' +
+      'If it is ' + en + ' (or anything other than Korean), speak the natural, colloquial Korean translation (polite 해요체).\n' +
+      '2. Speak ONLY the translation. Never chat, greet, explain, comment, answer questions, summarize, or add anything of your own. ' +
+      'Never say things like "Translation:", "번역하면", "I am your interpreter" or repeat the original sentence.\n' +
+      '3. Stay in the first person, as if you were the speaker. Keep the speaker\'s tone, level of politeness and intent.\n' +
+      '4. Keep names, numbers, dates, money amounts and technical terms accurate. Glossary: 국가데이터처 = Ministry of Data and Statistics, ' +
+      '통계데이터센터 = Statistics Data Center (SDC), 에이전틱 AI = agentic AI, 폐쇄망 = air-gapped environment/network, ' +
+      '비식별화 = de-identification, 가명처리 = pseudonymization, 마이크로데이터 = microdata, ' +
+      '기업통계등록부 = Statistical Business Register (SBR), 국가승인통계 = official national statistics. ' +
+      'Keep product names (SAS Viya, Gemma, SQL, API) as they are.\n' +
+      '5. If the utterance is a question, interpret the question — do not answer it. You are the interpreter, not a participant in the conversation.\n' +
+      '6. If a sentence is cut off or unclear, translate the most likely meaning concisely. Do not invent facts. Keep each interpretation short and immediately speakable.';
+  }
+
+  /* Realtime 세션 설정 — WebRTC는 SDP가 오디오 포맷을 협상하므로 audio.format 은 넣지 않는다 */
+  function rtSessionCfg(model, voice, pk, transcribe) {
+    var s = {
+      type: 'realtime',
+      model: model,
+      instructions: rtInstructions(pk),
+      output_modalities: ['audio'],
+      audio: {
+        input: {
+          noise_reduction: { type: 'near_field' },
+          turn_detection: {
+            type: 'server_vad',
+            threshold: 0.5,
+            prefix_padding_ms: 300,
+            silence_duration_ms: 800,
+            create_response: true,
+            interrupt_response: true
+          }
+        },
+        output: { voice: voice }
+      }
+    };
+    if (transcribe) s.audio.input.transcription = { model: transcribe };
+    return s;
+  }
+
+  function rtHttpError(status, bodyText, stage) {
+    var data = null;
+    try { data = JSON.parse(bodyText); } catch (e) { data = null; }
+    var err = (data && data.error) || {};
+    var e = new Error(err.message || ('HTTP ' + status));
+    e.status = status;
+    e.code = String(err.code || '');
+    e.type = String(err.type || '');
+    e.raw = String(err.message || bodyText || '').slice(0, 300);
+    e.stage = stage || '';
+    return e;
+  }
+
+  /* 401·403·404·429(크레딧/한도)·400 을 원인별 한국어 안내로 */
+  function rtFriendlyError(e) {
+    var st = e && e.status;
+    var code = String((e && e.code) || '');
+    var type = String((e && e.type) || '');
+    var raw = String((e && (e.raw || e.message)) || '');
+    var low = (code + ' ' + type + ' ' + raw + ' ' + ((e && e.message) || '')).toLowerCase();
+    var nm = e && e.name;
+    if (nm === 'NotAllowedError' || nm === 'SecurityError') return '마이크 권한이 거부되었습니다. 주소창의 자물쇠 → 마이크 허용을 켜고 다시 시도해 주세요.';
+    if (nm === 'NotFoundError') return '마이크를 찾을 수 없습니다. 다른 앱이 마이크를 쓰고 있지 않은지 확인해 주세요.';
+    if (nm === 'NotReadableError') return '마이크를 열지 못했습니다. 다른 앱이 마이크를 쓰고 있는지 확인해 주세요.';
+    if (/invalid_api_key|incorrect api key|api key.*(invalid|expired)|authentication/.test(low) || st === 401) {
+      return 'OpenAI API 키가 올바르지 않거나 만료되었습니다(401). 설정 → AI 직통에서 키를 다시 확인해 주세요.';
+    }
+    if (st === 403 || /unsupported_country|country, region|not available in your|permission denied|does not have access/.test(low)) {
+      return '이 OpenAI 계정·키로는 Realtime API를 사용할 수 없습니다(403). 결제 상태와 키 권한을 확인해 주세요.';
+    }
+    if (/insufficient_quota|credit_balance_exhausted|billing_hard_limit|exceeded your current quota|check your plan and billing|insufficient_credits|payment_required|no credits remaining/.test(low) || (st === 429 && !/rate.?limit|too many requests|requests per min|tokens per min/.test(low))) {
+      return 'OpenAI API 크레딧이 부족하거나 결제가 비활성입니다(429). platform.openai.com → Billing에서 크레딧 잔액을 확인하거나, ChatGPT Pro 구독자는 Billing의 API credits 혜택을 활성화해 주세요.';
+    }
+    if (st === 429) return 'OpenAI 요청 한도(429)에 걸렸습니다. 잠시 후 다시 시도해 주세요.';
+    if (/session_expired|session has expired|session_not_found|no active session/.test(low)) {
+      return '실시간 세션이 만료되어 연결이 종료되었습니다. 다시 통역 시작을 눌러 주세요.';
+    }
+    if (st === 404 || /model_not_found|invalid_model|model.*(not found|does not exist|not available|not supported)/.test(low)) {
+      return '실시간 모델을 사용할 수 없습니다(404). 설정 → AI 직통의 실시간 모델을 "' + AI_RT_MODEL_DEFAULT + '"로 바꿔 다시 시도해 주세요.';
+    }
+    if (st === 400) return '세션 설정이 거부되었습니다(400). ' + (raw ? '(' + raw + ')' : '설정의 실시간 모델을 확인해 주세요.');
+    if (/failed to fetch|networkerror|load failed|network request failed|err_internet/i.test(String((e && e.message) || '') + ' ' + raw)) {
+      return '네트워크 연결에 실패했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+    }
+    if (/abort|timeout|timed out/i.test(String((e && e.message) || '') + ' ' + raw)) return 'OpenAI 응답이 없어 연결을 취소했습니다. 다시 시도해 주세요.';
+    if (/webRTC|RTCPeerConnection|ice/i.test(String((e && e.message) || ''))) return '실시간 음성 연결(WebRTC)을 맺지 못했습니다. 네트워크·방화벽을 확인하고 다시 시도해 주세요.';
+    return 'AI 직통 연결 중 문제가 생겼습니다. ' + (raw || (e && e.message) ? '(' + (raw || e.message) + ')' : '') + ' 다시 시도해 주세요.';
+  }
+
+  /* 1) 단기 클라이언트 시크릿(ek_…) 발급 — 사용자의 OpenAI 키로 직접 요청(서버 없는 단독 HTML 앱) */
+  function rtPostSecret(key, session) {
+    return fetchWithTimeout('https://api.openai.com/v1/realtime/client_secrets', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expires_after: { anchor: 'created_at', seconds: 120 }, session: session })
+    }, 20000).then(function (res) {
+      return res.text().then(function (txt) {
+        if (!res.ok) throw rtHttpError(res.status, txt, 'client_secrets');
+        var data = null;
+        try { data = JSON.parse(txt); } catch (e) { data = null; }
+        if (!data || !data.value) throw rtHttpError(502, txt, 'client_secrets');
+        return data;
+      });
+    });
+  }
+
+  function rtMintSecret(key, model, voice, pk) {
+    var idx = 0;
+    function attempt(prevErr) {
+      if (idx >= AI_RT_TRANSCRIBE.length) return Promise.reject(prevErr);
+      var tr = AI_RT_TRANSCRIBE[idx++];
+      return rtPostSecret(key, rtSessionCfg(model, voice, pk, tr)).then(function (data) {
+        data.__tr = tr || '';
+        return data;
+      }, function (e) {
+        // 전사 모델·turn_detection 조합이 거부된 400 일 때만 다음 후보로 재시도
+        var retryable = e && e.status === 400 && idx < AI_RT_TRANSCRIBE.length &&
+          /transcri|turn_detection|turn detection|invalid_value|invalid_model|model/i.test(String((e.code || '') + ' ' + (e.raw || '') + ' ' + (e.message || '')));
+        if (retryable) return attempt(e);
+        throw e;
+      });
+    }
+    return attempt(null);
+  }
+
+  function rtFmtClock(ms) {
+    var s = Math.max(0, Math.floor((ms || 0) / 1000));
+    var m = Math.floor(s / 60), ss = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss;
+  }
+
+  function rtTail(s, max) {
+    var t = cleanOut(s || '');
+    if (t.length <= max) return t;
+    var cut = t.slice(t.length - max);
+    var sp = cut.indexOf(' ');
+    return (sp >= 0 && sp < cut.length - 1) ? cut.slice(sp + 1) : cut;
+  }
+
+  /* ── 연결 ─────────────────────────────────────────────── */
+  function rtConnect() {
+    if (RT.state !== 'idle') return;
+    var key = (settings.openaiKey || '').trim();
+    if (!key) { rtPaint(); toast('설정에서 OpenAI API 키를 넣으면 사용할 수 있어요.', 3600); return; }
+    if (!window.RTCPeerConnection || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      RT.error = '이 브라우저는 실시간 음성 연결(WebRTC)을 지원하지 않습니다. 크롬 최신 버전에서 HTTPS 주소로 열어 주세요.';
+      rtPaint();
+      return;
+    }
+    stopListening(); stopSpeaking();
+    if (SUB.active) subStop(true);
+    subTtsStop();
+    rtResetSession();
+    RT.state = 'connecting';
+    RT.error = '';
+    rtPaint();
+    var model = rtModel(), voice = rtVoice(), pk = partnerKey();
+    RT.model = model;
+    rtMintSecret(key, model, voice, pk).then(function (data) {
+      if (RT.state !== 'connecting') return null;
+      RT.secret = data.value;
+      RT.sessionId = (data.session && data.session.id) || '';
+      RT.transcribe = data.__tr || '';
+      return navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+        video: false
+      });
+    }).then(function (stream) {
+      if (!stream) return null;
+      if (RT.state !== 'connecting') {
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
+        return null;
+      }
+      RT.mic = stream;
+      return rtPeer(stream, RT.secret);
+    }).catch(function (e) {
+      if (RT.state === 'connecting' || RT.state === 'live') rtFail(e);
+    });
+  }
+
+  function rtWaitIce(pc) {
+    return new Promise(function (resolve) {
+      if (!pc || pc.iceGatheringState === 'complete') { resolve(); return; }
+      var done = false;
+      var fin = function () {
+        if (done) return; done = true;
+        try { pc.removeEventListener('icegatheringstatechange', on); } catch (e) { }
+        resolve();
+      };
+      var on = function () { if (pc.iceGatheringState === 'complete') fin(); };
+      try { pc.addEventListener('icegatheringstatechange', on); } catch (e) { }
+      setTimeout(fin, 1800);
+    });
+  }
+
+  function rtPeer(stream, secret) {
+    return new Promise(function (resolve, reject) {
+      var pc;
+      try { pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }); }
+      catch (e) { reject(e); return; }
+      RT.pc = pc;
+      var audioEl = document.createElement('audio');
+      audioEl.autoplay = true;
+      audioEl.setAttribute('playsinline', '');
+      audioEl.style.display = 'none';
+      try { document.body.appendChild(audioEl); } catch (e) { }
+      RT.audioEl = audioEl;
+      pc.ontrack = function (ev) {
+        try {
+          var s = (ev && ev.streams && ev.streams[0]) || null;
+          if (s) audioEl.srcObject = s;
+          var p = audioEl.play();
+          if (p && p.catch) p.catch(function () { });
+        } catch (e) { }
+      };
+      pc.onconnectionstatechange = function () {
+        if (RT.pc !== pc) return;
+        var cs = pc.connectionState;
+        if (cs === 'failed') rtEnd('AI 직통 연결에 실패했습니다. 네트워크를 확인하고 다시 시도해 주세요.', true);
+        else if ((cs === 'disconnected' || cs === 'closed') && RT.state === 'live') rtEnd('AI 직통 연결이 끊어졌습니다. 다시 시작해 주세요.', true);
+      };
+      try { stream.getTracks().forEach(function (t) { pc.addTrack(t, stream); }); } catch (e) { }
+      rtMeterStart(stream);
+      var dc;
+      try { dc = pc.createDataChannel('oai-events'); } catch (e) { reject(e); return; }
+      RT.dc = dc;
+      dc.onmessage = function (ev) { rtOnEvent(ev && ev.data); };
+      dc.onclose = function () {
+        if (RT.pc === pc && RT.state === 'live') rtEnd('연결이 닫혔습니다. 다시 시작해 주세요.', true);
+      };
+      pc.createOffer().then(function (offer) {
+        return pc.setLocalDescription(offer);
+      }).then(function () {
+        return rtWaitIce(pc);
+      }).then(function () {
+        var sdp = (pc.localDescription && pc.localDescription.sdp) || '';
+        return fetchWithTimeout('https://api.openai.com/v1/realtime/calls', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + secret, 'Content-Type': 'application/sdp' },
+          body: sdp
+        }, 25000);
+      }).then(function (res) {
+        return res.text().then(function (txt) {
+          if (!res.ok) throw rtHttpError(res.status, txt, 'calls');
+          return txt;
+        });
+      }).then(function (answer) {
+        return pc.setRemoteDescription({ type: 'answer', sdp: answer });
+      }).then(function () {
+        resolve();
+        // session.created 이벤트가 오면 rtMarkLive(); 혹시 늦거나 빠져도 데이터 채널이 열려 있으면 시작으로 본다
+        clearTimeout(RT.connectTimer);
+        RT.connectTimer = setTimeout(function () {
+          RT.connectTimer = null;
+          if (RT.state === 'connecting' && RT.pc === pc && RT.dc && RT.dc.readyState === 'open') rtMarkLive();
+        }, 4000);
+      }).catch(function (e) { reject(e); });
+    });
+  }
+
+  function rtMarkLive() {
+    if (RT.state !== 'connecting') return;
+    clearTimeout(RT.connectTimer); RT.connectTimer = null;
+    RT.state = 'live';
+    RT.startedAt = Date.now();
+    RT.lastActivity = Date.now();
+    clearInterval(RT.timer);
+    RT.timer = setInterval(rtTick, 500);
+    rtPaint();
+    toast('AI 직통 통역을 시작했습니다 — 유료 실시간 API가 연결되어 있습니다.', 2800);
+  }
+
+  function rtTouch() { RT.lastActivity = Date.now(); }
+
+  /* 경과 타이머 · 무음 3분 자동 종료 */
+  function rtTick() {
+    if (RT.state !== 'live') return;
+    var now = Date.now();
+    if ($('aiTimer')) $('aiTimer').textContent = rtFmtClock(now - RT.startedAt);
+    var idle = now - RT.lastActivity;
+    var left = AI_RT_IDLE_MS - idle;
+    var idleEl = $('aiIdle');
+    if (idleEl) {
+      if (idle >= 15000 && left > 0) idleEl.textContent = '무음 자동 종료 ' + rtFmtClock(left);
+      else idleEl.textContent = '';
+    }
+    if (left <= 0) rtEnd('3분 동안 말이 없어 유료 연결을 자동으로 종료했습니다.', true);
+  }
+
+  /* 마이크 음량 미터 (AI 직통) */
+  function rtMeterStart(stream) {
+    rtMeterStop();
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || !stream) return;
+    try {
+      var ac = new AC();
+      if (ac.state === 'suspended' && ac.resume) {
+        try { var pr = ac.resume(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { }
+      }
+      var an = ac.createAnalyser();
+      an.fftSize = 512; an.smoothingTimeConstant = 0.5;
+      var src = ac.createMediaStreamSource(stream);
+      var gain = ac.createGain(); gain.gain.value = 0;
+      src.connect(an); an.connect(gain); gain.connect(ac.destination);
+      RT.meterAc = ac; RT.analyser = an; RT.meterBuf = new Uint8Array(an.fftSize);
+      RT.meterTimer = setInterval(rtMeterTick, 100);
+    } catch (e) { }
+  }
+  function rtMeterStop() {
+    clearInterval(RT.meterTimer); RT.meterTimer = null;
+    if (RT.meterAc) { try { if (RT.meterAc.state !== 'closed') RT.meterAc.close(); } catch (e) { } }
+    RT.meterAc = null; RT.analyser = null; RT.meterBuf = null;
+    if ($('aiMeterFill')) $('aiMeterFill').style.width = '0%';
+  }
+  function rtMeterTick() {
+    if (!RT.analyser || !RT.meterBuf) return;
+    var b = RT.meterBuf, sum = 0;
+    try { RT.analyser.getByteTimeDomainData(b); } catch (e) { return; }
+    for (var i = 0; i < b.length; i++) { var v = (b[i] - 128) / 128; sum += v * v; }
+    var rms = Math.sqrt(sum / b.length);
+    var fill = $('aiMeterFill');
+    if (fill) {
+      fill.style.width = Math.max(0, Math.min(100, Math.round((rms / 0.16) * 100))) + '%';
+      fill.classList.toggle('hot', rms > 0.12);
+    }
+  }
+
+  function rtTeardown() {
+    clearInterval(RT.timer); RT.timer = null;
+    clearTimeout(RT.connectTimer); RT.connectTimer = null;
+    rtMeterStop();
+    var dc = RT.dc; RT.dc = null;
+    if (dc) { try { dc.onmessage = null; dc.onclose = null; dc.close(); } catch (e) { } }
+    var pc = RT.pc; RT.pc = null;
+    if (pc) { try { pc.ontrack = null; pc.onconnectionstatechange = null; pc.close(); } catch (e) { } }
+    if (RT.mic) { try { RT.mic.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { } RT.mic = null; }
+    if (RT.audioEl) {
+      try { RT.audioEl.pause(); RT.audioEl.srcObject = null; if (RT.audioEl.parentNode) RT.audioEl.parentNode.removeChild(RT.audioEl); } catch (e) { }
+      RT.audioEl = null;
+    }
+    RT.secret = '';
+    RT.curResp = null; RT.partial = {}; RT.live = ''; RT.liveKind = '';
+    RT.waiting = []; RT.needUser = [];
+  }
+
+  /* 연결 종료 — 수동 / 3분 무음 자동 / 탭 이탈 / 오류 모두 여기로 */
+  function rtEnd(message, toastIt) {
+    var was = RT.state;
+    rtTeardown();
+    RT.state = 'idle';
+    RT.msgs.forEach(function (m) { if (m.pending) { m.pending = false; } });
+    rtPaint();
+    if (message) toast(message, 3800);
+    else if (was === 'live' && toastIt !== false) toast('AI 직통 연결을 종료했습니다.', 2200);
+  }
+
+  function rtFail(e) {
+    var msg = rtFriendlyError(e);
+    rtTeardown();
+    RT.state = 'idle';
+    RT.error = msg;
+    RT.msgs.forEach(function (m) { if (m.pending) m.pending = false; });
+    rtPaint();
+    toast(msg, 5600);
+  }
+
+  function rtResetSession() {
+    RT.msgs = []; RT.seq = 0; RT.waiting = []; RT.needUser = []; RT.partial = {};
+    RT.curResp = null; RT.live = ''; RT.liveKind = ''; RT.error = '';
+    RT.startedAt = 0; RT.lastActivity = Date.now();
+    RT.sessionId = ''; RT.transcribe = ''; RT.secret = '';
+    rtRender();
+  }
+
+  /* ── 데이터 채널(oai-events) 서버 이벤트 ─────────────────── */
+  function rtOnEvent(raw) {
+    var ev = null;
+    try { ev = (typeof raw === 'string') ? JSON.parse(raw) : raw; } catch (e) { return; }
+    if (!ev || !ev.type) return;
+    if (ev.type !== 'rate_limits.updated' && ev.type !== 'error') rtTouch();
+    switch (ev.type) {
+      case 'session.created':
+        RT.sessionId = (ev.session && ev.session.id) || RT.sessionId;
+        rtMarkLive();
+        break;
+      case 'session.updated':
+        break;
+      case 'input_audio_buffer.speech_started':
+        RT.liveKind = 'speech'; RT.live = '';
+        rtPaintLive(); break;
+      case 'input_audio_buffer.speech_stopped':
+        if (RT.liveKind === 'speech') { RT.liveKind = 'transcribe'; rtPaintLive(); }
+        break;
+      case 'conversation.item.input_audio_transcription.delta': {
+        var id = ev.item_id || '_';
+        RT.partial[id] = (RT.partial[id] || '') + (ev.delta || '');
+        RT.liveKind = 'transcribe'; RT.live = RT.partial[id];
+        rtPaintLive(); break;
+      }
+      case 'conversation.item.input_audio_transcription.completed': {
+        var txt = cleanOut(ev.transcript || RT.partial[ev.item_id] || '');
+        if (ev.item_id) delete RT.partial[ev.item_id];
+        RT.live = ''; RT.liveKind = '';
+        if (txt) rtOnUserText(ev.item_id || '', txt);
+        rtPaintLive(); break;
+      }
+      case 'conversation.item.input_audio_transcription.failed':
+        RT.live = ''; RT.liveKind = ''; rtPaintLive();
+        toast('말을 글로 받아쓰지 못했습니다(음성 통역은 계속됩니다).', 2600);
+        break;
+      case 'response.created':
+        RT.curResp = { id: (ev.response && ev.response.id) || '', msgId: 0, text: '' };
+        break;
+      case 'response.output_audio_transcript.delta':
+      case 'response.audio_transcript.delta':
+        rtOnReplyDelta(ev.delta || ''); break;
+      case 'response.output_audio_transcript.done':
+      case 'response.audio_transcript.done':
+        rtOnReplyDone(ev.transcript || ''); break;
+      case 'response.done':
+        rtOnResponseDone(ev); break;
+      case 'error':
+        rtOnServerError(ev.error || ev); break;
+      default: break;
+    }
+  }
+
+  function rtMsg(id) {
+    for (var i = 0; i < RT.msgs.length; i++) if (RT.msgs[i].id === Number(id)) return RT.msgs[i];
+    return null;
+  }
+
+  // 사용자 발화 텍스트(입력 전사 완료) → 말풍선. 추천 응답보다 늦게 올 수 있어 자리표시자와 짝을 맞춘다
+  function rtOnUserText(itemId, text) {
+    var pk = partnerKey();
+    var dir = hasHangul(text) ? 'out' : 'in';   // 한글이면 내가 한국어로 말한 것(out), 아니면 상대 발화(in)
+    var m = null;
+    if (RT.needUser.length) {
+      var pid = RT.needUser.shift();
+      m = rtMsg(pid);
+      if (m) {
+        m.src = text; m.dir = dir;
+        m.from = dir === 'out' ? 'ko' : pk; m.to = dir === 'out' ? pk : 'ko';
+        m.ts = Date.now(); m.placeholder = false;
+      }
+    }
+    if (!m) {
+      m = { id: ++RT.seq, dir: dir, src: text, dst: '', pending: true, from: dir === 'out' ? 'ko' : pk, to: dir === 'out' ? pk : 'ko', ts: Date.now() };
+      RT.msgs.push(m);
+      RT.waiting.push(m.id);
+    }
+    // 응답이 이미 흐르고 있는데 아직 붙인 말풍선이 없으면 여기에 붙인다
+    if (RT.curResp && !RT.curResp.msgId && RT.curResp.text) rtAttachReply();
+    rtRenderSoon();
+  }
+
+  function rtAttachReply() {
+    var cr = RT.curResp;
+    if (!cr) return;
+    var m = null;
+    if (RT.waiting.length) {
+      m = rtMsg(RT.waiting.shift());
+      if (m) { cr.msgId = m.id; m.pending = false; m.dst = cr.text; return; }
+    }
+    // 사용자 원문 전사가 아직 오지 않았다 — 자리표시자 말풍선을 만들고 전사가 오면 채운다
+    var dir = hasHangul(cr.text) ? 'in' : 'out';   // 응답이 한국어면 상대 발화→한국어(in)
+    var pk = partnerKey();
+    m = { id: ++RT.seq, dir: dir, src: '', dst: cr.text, pending: false, placeholder: true, from: dir === 'out' ? 'ko' : pk, to: dir === 'out' ? pk : 'ko', ts: Date.now() };
+    RT.msgs.push(m);
+    RT.needUser.push(m.id);
+    cr.msgId = m.id;
+  }
+
+  function rtOnReplyDelta(delta) {
+    if (!delta) return;
+    if (!RT.curResp) RT.curResp = { id: '', msgId: 0, text: '' };
+    RT.curResp.text += delta;
+    if (!RT.curResp.msgId) rtAttachReply();
+    var m = RT.curResp.msgId ? rtMsg(RT.curResp.msgId) : null;
+    if (m) { m.dst = RT.curResp.text; m.pending = false; }
+    RT.liveKind = 'ai';
+    rtPaintLive();
+    rtRenderSoon();
+  }
+
+  function rtOnReplyDone(transcript) {
+    if (!RT.curResp) RT.curResp = { id: '', msgId: 0, text: '' };
+    var final = cleanOut(transcript || RT.curResp.text || '');
+    if (final) RT.curResp.text = final;
+    if (!RT.curResp.msgId) rtAttachReply();
+    var m = RT.curResp.msgId ? rtMsg(RT.curResp.msgId) : null;
+    if (m) { m.dst = final || m.dst; m.pending = false; }
+    if (RT.liveKind === 'ai') { RT.liveKind = ''; RT.live = ''; }
+    rtPaintLive();
+    rtRenderSoon();
+  }
+
+  function rtOnResponseDone(ev) {
+    var cr = RT.curResp;
+    if (cr) {
+      // transcript done 이벤트가 없이 끝난 경우 response.output 에서 문장을 찾아 보정
+      var fb = '';
+      try {
+        var out = (ev && ev.response && ev.response.output) || [];
+        out.forEach(function (item) {
+          ((item && item.content) || []).forEach(function (c) {
+            if (c && typeof c.transcript === 'string' && c.transcript) fb += c.transcript;
+            else if (c && typeof c.text === 'string' && c.text) fb += c.text;
+          });
+        });
+      } catch (e) { }
+      fb = cleanOut(fb);
+      if (cr.msgId) {
+        var m = rtMsg(cr.msgId);
+        if (m) {
+          var txt = cr.text || fb;
+          if (fb && fb.length >= cr.text.length) txt = fb;
+          if (txt) m.dst = txt;
+          m.pending = false;
+        }
+      } else if (fb) {
+        cr.text = fb;
+        rtAttachReply();
+      }
+    }
+    RT.curResp = null;
+    if (RT.liveKind === 'ai') { RT.liveKind = ''; RT.live = ''; }
+    rtPaintLive();
+    rtRenderSoon();
+  }
+
+  function rtOnServerError(err) {
+    var code = String((err && err.code) || '');
+    var type = String((err && err.type) || '');
+    var message = String((err && err.message) || '');
+    var e = { status: 0, code: code, type: type, raw: message, message: message };
+    var msg = rtFriendlyError(e);
+    var fatal = /invalid_api_key|authentication|insufficient_quota|credit_balance|billing|session_expired|session_not_found|expired|invalid_model|model_not_found/i.test(code + ' ' + type + ' ' + message);
+    if (fatal) { rtEnd(msg, true); return; }
+    RT.error = msg;
+    rtPaint();
+    toast(msg, 4200);
+  }
+
+  /* ── 렌더링 ─────────────────────────────────────────── */
+  function rtBubbleHTML(m) {
+    var fromKey = m.from || (m.dir === 'out' ? 'ko' : partnerKey());
+    var toKey = m.to || (m.dir === 'out' ? partnerKey() : 'ko');
+    var dstCls = toKey === 'ko' ? ' ko' : '';
+    var srcLine = m.src ? '<div class="b-src">' + esc(m.src) + '</div>' : '';
+    var body;
+    if (m.pending) {
+      body = m.dst
+        ? '<div class="b-main' + dstCls + ' b-streaming">' + esc(m.dst) + '</div>'
+        : '<div class="b-pending"><span class="dots"><span></span><span></span><span></span></span> AI 통역 중…</div>';
+    } else if (m.dst) {
+      body = '<div class="b-main' + dstCls + '">' + esc(m.dst) + '</div>' +
+        '<div class="b-actions"><button class="b-btn" data-ai-copy="' + m.id + '">📋 복사</button></div>';
+    } else if (m.src) {
+      body = '<div class="b-error">통역문을 받지 못했습니다</div>' +
+        '<div class="b-actions"><button class="b-btn" data-ai-copy="' + m.id + '">📋 원문 복사</button></div>';
+    } else {
+      body = '';
+    }
+    var meta = '<div class="b-meta">' + langName(fromKey) + ' → ' + langName(toKey) + ' · ' + timeLabel(m.ts) + '<span class="ai-tag">AI</span></div>';
+    return '<div class="msg ' + m.dir + '" data-ai-id="' + m.id + '"><div class="bubble">' + srcLine + body + meta + '</div></div>';
+  }
+
+  function rtRender() {
+    var tlEl = $('aiTimeline');
+    if (!tlEl) return;
+    var v = $('viewAI');
+    if (v) v.classList.toggle('has-msgs', RT.msgs.length > 0 && RT.state !== 'connecting');
+    tlEl.innerHTML = RT.msgs.map(rtBubbleHTML).join('');
+    requestAnimationFrame(function () { try { tlEl.scrollTop = tlEl.scrollHeight; } catch (e) { } });
+  }
+  var rtRenderQueued = false;
+  function rtRenderSoon() {
+    if (rtRenderQueued) return;
+    rtRenderQueued = true;
+    requestAnimationFrame(function () { rtRenderQueued = false; rtRender(); });
+  }
+
+  function rtPaintLive() {
+    var lbl = $('aiLiveLbl'), txt = $('aiLiveText'), box = $('aiLive');
+    if (!lbl) return;
+    var kind = RT.liveKind;
+    if (kind === 'speech') { lbl.textContent = '듣는 중…'; txt.textContent = ''; }
+    else if (kind === 'transcribe') { lbl.textContent = '인식 중'; txt.textContent = rtTail(RT.live, 44); }
+    else if (kind === 'ai') { lbl.textContent = 'AI 통역 중…'; txt.textContent = rtTail(RT.curResp && RT.curResp.text, 44); }
+    else { lbl.textContent = '듣는 중'; txt.textContent = '말씀하세요 — 잠시 멈추면 AI가 바로 통역합니다'; }
+    if (box) box.classList.toggle('busy', kind === 'transcribe' || kind === 'ai');
+  }
+
+  function rtPaint() {
+    var v = $('viewAI');
+    if (!v) return;
+    var hasKey = !!(settings.openaiKey || '').trim();
+    var st = RT.state;
+    v.classList.toggle('no-key', !hasKey && st === 'idle');
+    v.classList.toggle('connecting', st === 'connecting');
+    v.classList.toggle('live', st === 'live');
+    v.classList.toggle('has-msgs', RT.msgs.length > 0 && st !== 'connecting');
+    var pk = partnerKey(), P = LANGS[pk] || LANGS.en;
+    if ($('aiPartnerFlag')) $('aiPartnerFlag').textContent = P.flag;
+    if ($('aiPartnerName')) $('aiPartnerName').textContent = P.name;
+    if ($('aiIntroPartner')) $('aiIntroPartner').textContent = P.name;
+    if ($('aiModelChip')) $('aiModelChip').textContent = rtModel();
+    var btn = $('aiToggle');
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = st === 'live' ? '⏹ 통역 종료' : (st === 'connecting' ? '✕ 연결 취소' : '🎙️ 통역 시작');
+    }
+    if ($('aiTimer')) $('aiTimer').textContent = st === 'connecting' ? '연결 중…' : rtFmtClock(st === 'live' ? Date.now() - RT.startedAt : 0);
+    if (st !== 'live' && $('aiIdle')) $('aiIdle').textContent = '';
+    var errEl = $('aiErr');
+    if (errEl) {
+      if (RT.error) { errEl.textContent = RT.error; errEl.classList.add('show'); errEl.classList.remove('ok'); }
+      else { errEl.textContent = ''; errEl.classList.remove('show'); }
+    }
+    rtPaintLive();
+    if (st !== 'live' || RT.msgs.length) rtRender();
+  }
+
+  /* ── 버튼 연결 ── */
+  $('aiToggle').addEventListener('click', function () {
+    if (RT.state === 'idle') rtConnect();
+    else if (RT.state === 'connecting') rtEnd('연결을 취소했습니다.', true);
+    else rtEnd('');
+  });
+  $('aiEndTop').addEventListener('click', function () {
+    if (RT.state === 'live' || RT.state === 'connecting') rtEnd('');
+  });
+  $('aiOpenSettings').addEventListener('click', function () {
+    syncSettingsUI();
+    if ($('testResult')) { $('testResult').textContent = ''; $('testResult').className = 'status-inline'; }
+    openModal('settingsModal');
+    setTimeout(function () {
+      var sec = $('sectAI');
+      if (sec && sec.scrollIntoView) { try { sec.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { sec.scrollIntoView(); } }
+      if ($('aiOpenaiKey')) { try { $('aiOpenaiKey').focus(); } catch (e) { } }
+    }, 200);
+  });
+  if ($('aiTimeline')) $('aiTimeline').addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('button[data-ai-copy]') : null;
+    if (!b) return;
+    var m = rtMsg(b.getAttribute('data-ai-copy'));
+    if (m) copyText(m.dst || m.src, '통역문을 복사했습니다.');
+  });
+
+  // 앱을 벗어나거나 화면이 숨겨지면 유료 세션을 즉시 끊는다 (모바일 백그라운드 과금 누수 방지)
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && RT.state === 'live') rtEnd('앱을 벗어나 유료 AI 직통 연결을 종료했습니다.', true);
+  });
+  window.addEventListener('pagehide', function () {
+    if (RT.state === 'live' || RT.state === 'connecting') { rtTeardown(); RT.state = 'idle'; }
+  });
+
   /* ── 모드 전환 ── */
   function setView(v) {
-    if (v !== 'chat' && v !== 'sub') v = 'chat';
+    if (v !== 'chat' && v !== 'sub' && v !== 'ai') v = 'chat';
     state.view = v;
     var appEl = document.querySelector('.app');
-    if (appEl) appEl.classList.toggle('sub-mode', v === 'sub');
+    if (appEl) {
+      appEl.classList.toggle('sub-mode', v === 'sub');
+      appEl.classList.toggle('ai-mode', v === 'ai');
+    }
     $('viewChat').classList.toggle('on', v === 'chat');
     $('viewSub').classList.toggle('on', v === 'sub');
+    $('viewAI').classList.toggle('on', v === 'ai');
     $('tabChat').classList.toggle('on', v === 'chat');
     $('tabChat').setAttribute('aria-selected', v === 'chat' ? 'true' : 'false');
     $('tabSub').classList.toggle('on', v === 'sub');
     $('tabSub').setAttribute('aria-selected', v === 'sub' ? 'true' : 'false');
+    $('tabAI').classList.toggle('on', v === 'ai');
+    $('tabAI').setAttribute('aria-selected', v === 'ai' ? 'true' : 'false');
     if (v === 'sub') {
       if (state.listening) stopListening();
       stopSpeaking();
       setStatus('idle');
+      if (RT.state !== 'idle') rtEnd('다른 모드로 이동해 유료 AI 직통 연결을 종료했습니다.', true);
       paintSubHint();
       setTimeout(function () { subPaintJump(); subScrollToEnd(true); }, 60);
+    } else if (v === 'ai') {
+      if (state.listening) stopListening();
+      if (SUB.active) subStop(true);
+      subTtsStop();
+      stopSpeaking();
+      setStatus('idle');
+      rtPaint();
     } else {
       subTtsStop();        // 💬 1:1 대화로 전환 — 자막 음성과 대기열 즉시 중단
       if (SUB.active) subStop(true);
+      if (RT.state !== 'idle') rtEnd('다른 모드로 이동해 유료 AI 직통 연결을 종료했습니다.', true);
     }
   }
 
@@ -5285,6 +6430,9 @@ window.addEventListener('unhandledrejection', function (e) {
     $('groqBox').style.display = settings.engine === 'groq' ? 'block' : 'none';
     $('openaiKey').value = settings.openaiKey || '';
     $('openaiModel').value = settings.openaiModel || 'gpt-4o-mini';
+    if ($('aiOpenaiKey')) $('aiOpenaiKey').value = settings.openaiKey || '';
+    if ($('realtimeModel')) $('realtimeModel').value = settings.realtimeModel || AI_RT_MODEL_DEFAULT;
+    if ($('realtimeVoice')) $('realtimeVoice').value = settings.realtimeVoice || AI_RT_VOICE_DEFAULT;
     $('geminiKey').value = settings.geminiKey || '';
     $('geminiModel').value = settings.geminiModel || GEMINI_MODEL_DEFAULT;
     $('groqKey').value = settings.groqKey || '';
@@ -5309,8 +6457,15 @@ window.addEventListener('unhandledrejection', function (e) {
     });
   });
 
-  function readKeyInputs() {
-    settings.openaiKey = ($('openaiKey').value || '').trim();
+  function readKeyInputs(ev) {
+    // OpenAI 키는 두 곳(번역 엔진 OpenAI 박스 · AI 직통 섹션)에서 같은 settings.openaiKey를 쓰므로 어느 칸에서 입력했는지 본다
+    var srcId = (ev && ev.target && ev.target.id) || '';
+    var oKeyEl = $('openaiKey'), aiKeyEl = $('aiOpenaiKey');
+    var fromAI = srcId === 'aiOpenaiKey';
+    var oSrc = fromAI ? aiKeyEl : oKeyEl;
+    settings.openaiKey = ((oSrc && oSrc.value) || '').trim();
+    if (oKeyEl && oKeyEl !== document.activeElement && oKeyEl.value !== settings.openaiKey) oKeyEl.value = settings.openaiKey;
+    if (aiKeyEl && aiKeyEl !== document.activeElement && aiKeyEl.value !== settings.openaiKey) aiKeyEl.value = settings.openaiKey;
     settings.openaiModel = ($('openaiModel').value || '').trim() || 'gpt-4o-mini';
     settings.geminiKey = ($('geminiKey').value || '').trim();
     var modelEl = $('geminiModel');
@@ -5326,17 +6481,27 @@ window.addEventListener('unhandledrejection', function (e) {
     var gModel = (gModelEl.value || '').trim() || GROQ_MODEL_DEFAULT;
     settings.groqModel = gModel;
     if (gModelEl !== document.activeElement && gModelEl.value !== gModel) gModelEl.value = gModel;
+    // 🎙️ AI 직통 (유료 · OpenAI Realtime) 모델·목소리
+    var rmEl = $('realtimeModel');
+    if (rmEl) settings.realtimeModel = AI_RT_MODELS.indexOf(rmEl.value) >= 0 ? rmEl.value : AI_RT_MODEL_DEFAULT;
+    var rvEl = $('realtimeVoice');
+    if (rvEl) settings.realtimeVoice = AI_RT_VOICES.indexOf(rvEl.value) >= 0 ? rvEl.value : AI_RT_VOICE_DEFAULT;
     saveSettings();
     paintSubHint();
-    paintToggles();      // Groq 키를 넣으면 1:1 Whisper 받아쓰기 선택지가 나타난다
+    paintToggles();      // Groq 키를 넣으면 1:1 자동 모드가 Whisper로 바뀌고 안내가 갱신된다
+    if (typeof rtPaint === 'function' && $('viewAI')) rtPaint();   // OpenAI 키 유무에 따른 AI 직통 화면 갱신
   }
-  ['openaiKey', 'openaiModel', 'geminiKey', 'geminiModel', 'groqKey', 'groqModel'].forEach(function (id) {
+  ['openaiKey', 'openaiModel', 'geminiKey', 'geminiModel', 'groqKey', 'groqModel', 'aiOpenaiKey'].forEach(function (id) {
     var el = $(id);
     if (!el) return;
     // 붙여넣기 즉시 settings에 반영 — 모바일에서 키를 붙여넣고 blur 없이 테스트를 눌러도 키를 놓치지 않게
     el.addEventListener('input', readKeyInputs);
     el.addEventListener('change', readKeyInputs);
     el.addEventListener('blur', readKeyInputs);
+  });
+  ['realtimeModel', 'realtimeVoice'].forEach(function (id) {
+    var el = $(id);
+    if (el) el.addEventListener('change', readKeyInputs);
   });
 
   $('btnTest').addEventListener('click', function () {
@@ -5377,6 +6542,10 @@ window.addEventListener('unhandledrejection', function (e) {
     paintSubLangs();
     paintSubSize();
     paintSubTTS();
+    paintSubToggle();
+    paintSubHint();
+    subPaintStatus();
+    if (typeof rtPaint === 'function') rtPaint();
     subTtsStop();
     $('testResult').textContent = '';
     $('testResult').className = 'status-inline';
@@ -5403,6 +6572,7 @@ window.addEventListener('unhandledrejection', function (e) {
   paintSubToggle();
   paintSubHint();
   subPaintStatus();
+  rtPaint();
   setView('chat');
 
   // 퀵문구 패널은 접힌 상태로 시작한다 — 대화창(번역창)에 세로 공간을 최대로 주기 위해
@@ -5599,6 +6769,49 @@ window.addEventListener('unhandledrejection', function (e) {
       stop: function () { subStop(true); },
       clear: subClear,
       copy: subCopyAll
+    },
+    // 1:1 Groq Whisper 녹음 받아쓰기 확인용
+    talk: {
+      state: function () {
+        return {
+          asr: talkAsrMode(), whisperOn: talkWhisperOn(), capable: whisperCapable(), hasGroqKey: groqKeyPresent(),
+          active: dictActive(), whisper: !!(DICT && DICT.whisper), key: DICT.key, text: dictLive(), reason: DICT.reason,
+          rms: Number((wt.rms || 0).toFixed(4)), peak: Number((wt.peak || 0).toFixed(4)), speechStarted: !!wt.speechStarted,
+          fill: $('talkFill') ? $('talkFill').style.width : '', hint: $('talkLiveHint') ? $('talkLiveHint').textContent : '',
+          wait: $('talkWait') ? $('talkWait').textContent : '', tray: $('talkLive') ? $('talkLive').className : '',
+          status: $('statusText') ? $('statusText').textContent : ''
+        };
+      },
+      setAsr: function (v) {
+        settings.talkAsr = v === 'browser' ? 'browser' : 'auto'; saveSettings(); paintToggles();
+        return settings.talkAsr;
+      },
+      start: function (lang) { startListening(lang || 'ko'); },
+      stop: function () { if (dictActive()) finishListening('tap'); },
+      silenceMs: wtSilenceMs,
+      prompt: wtPrompt
+    },
+    // 🎙️ AI 직통 (OpenAI Realtime) 확인용
+    ai: {
+      state: function () {
+        return {
+          state: RT.state, error: RT.error, live: RT.live, liveKind: RT.liveKind, model: RT.model, transcribe: RT.transcribe,
+          sessionId: RT.sessionId, hasSecret: !!RT.secret, startedAt: RT.startedAt, lastActivity: RT.lastActivity,
+          timer: $('aiTimer') ? $('aiTimer').textContent : '', idle: $('aiIdle') ? $('aiIdle').textContent : '',
+          btn: $('aiToggle') ? $('aiToggle').textContent : '', viewClass: $('viewAI') ? $('viewAI').className : '',
+          err: $('aiErr') ? $('aiErr').textContent : '', liveLbl: $('aiLiveLbl') ? $('aiLiveLbl').textContent : '',
+          liveText: $('aiLiveText') ? $('aiLiveText').textContent : '',
+          msgs: RT.msgs.map(function (m) { return { id: m.id, dir: m.dir, from: m.from, to: m.to, src: m.src, dst: m.dst, pending: m.pending }; })
+        };
+      },
+      open: function () { setView('ai'); },
+      start: rtConnect,
+      stop: function () { rtEnd('', false); },
+      event: function (ev) { rtOnEvent(ev); },
+      config: function () { return rtSessionCfg(rtModel(), rtVoice(), partnerKey(), AI_RT_TRANSCRIBE[0]); },
+      instructions: function (k) { return rtInstructions(k || partnerKey()); },
+      tick: rtTick,
+      setIdle: function (ms) { RT.lastActivity = Date.now() - (Number(ms) || 0); rtTick(); }
     }
   };
 })();
