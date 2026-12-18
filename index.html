@@ -979,19 +979,29 @@
 
   /* ═══ 🎙️ AI 직통 (유료 · OpenAI Realtime) ════════════ */
   .view-ai{background:#fbfcfe;}
+  /* 상단 상태 줄 — 왼쪽: 유료·무료 안내 / 오른쪽: 모델 배지(#aiModelChip) · 통역 중 타이머 + 종료 버튼 */
   .ai-top{
-    flex:0 0 auto;display:flex;align-items:center;gap:8px;
+    flex:0 0 auto;display:flex;align-items:center;gap:8px;min-width:0;
     padding:8px 12px;background:#fff7ed;border-bottom:1px solid #fde3c2;
   }
   .ai-paid{
-    display:flex;align-items:center;gap:6px;min-width:0;
+    flex:1 1 auto;display:flex;align-items:center;gap:6px;min-width:0;
     font-size:10.5px;font-weight:800;letter-spacing:-.2px;color:#9a4a05;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
+  .ai-paid #aiPaidText{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .ai-paid-dot{width:6px;height:6px;border-radius:50%;flex:0 0 6px;background:#e8820c;}
   .view-ai.live .ai-paid{color:#b42318;}
   .view-ai.live .ai-paid-dot{background:#dc2626;animation:pulse 1.2s infinite;}
-  .ai-session{flex:0 0 auto;display:none;align-items:center;gap:6px;margin-left:auto;}
+  /* AI 모델 버전 배지 — 상태 줄 우측(통역 중에는 타이머 왼쪽)에 컴팩트하게 */
+  .ai-model-chip{
+    flex:0 0 auto;min-width:0;max-width:104px;
+    font-size:9.5px;font-weight:700;color:var(--ink-3);letter-spacing:-.1px;line-height:1.35;
+    background:#fff;border:1px solid #f0d4b0;border-radius:6px;
+    padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .view-ai.live .ai-model-chip,.view-ai.connecting .ai-model-chip{background:#f3f6fb;border-color:var(--line);}
+  .ai-session{flex:0 0 auto;display:none;align-items:center;gap:6px;margin-left:0;}
   .view-ai.live .ai-session,.view-ai.connecting .ai-session{display:flex;}
   .ai-idle{
     font-size:9.5px;font-weight:800;color:#b45309;white-space:nowrap;
@@ -1010,21 +1020,6 @@
   }
   .ai-end-btn:active{transform:scale(.96);filter:brightness(.95);}
   .view-ai.connecting .ai-end-btn{display:none;}
-
-  .ai-pair{
-    flex:0 0 auto;display:flex;align-items:center;gap:7px;
-    padding:7px 12px;background:#fff;border-bottom:1px solid var(--line);
-    font-size:12px;font-weight:800;color:var(--ink);letter-spacing:-.25px;
-  }
-  .ai-lang{display:flex;align-items:center;gap:4px;white-space:nowrap;}
-  .ai-lang .ai-flag{font-family:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji","Android Emoji",sans-serif;font-size:13px;line-height:1;}
-  .ai-swap{color:var(--brand);font-size:12px;font-weight:800;}
-  .ai-model-chip{
-    margin-left:auto;min-width:0;max-width:52%;
-    font-size:9.5px;font-weight:700;color:var(--ink-3);letter-spacing:-.1px;
-    background:#f3f6fb;border:1px solid var(--line);border-radius:6px;
-    padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  }
 
   /* 직통 엔진 선택 (OpenAI Realtime / Gemini Live) */
   .ai-prov{
@@ -1064,15 +1059,14 @@
     transition:background .15s,color .15s,box-shadow .15s;
   }
   .ai-ear-seg button.on{background:var(--ear-on);color:#fff;box-shadow:0 2px 6px var(--ear-on-sh);}
+  /* 모드 안내 배너 — 모드를 고른 순간에만(.guide-on) 잠깐 표시되고 2초 뒤 JS가 숨긴다 → 자막 영역 확장 */
   .ai-ear-guide{
     display:none;flex:1 1 100%;min-width:0;
     font-size:10.5px;line-height:1.5;font-weight:700;letter-spacing:-.2px;color:#155e75;
     background:#ecfeff;border:1px solid #a5f3fc;border-radius:9px;padding:6px 9px;
     word-break:keep-all;overflow-wrap:anywhere;
   }
-  .ai-ear[data-mode="oneway"] .ai-ear-guide,
-  .ai-ear[data-mode="split"] .ai-ear-guide,
-  .ai-ear[data-mode="private"] .ai-ear-guide{display:block;}
+  .ai-ear.guide-on .ai-ear-guide{display:block;}
   .ai-ear[data-mode="oneway"] .ai-ear-guide{color:#5b21b6;background:#f5f3ff;border-color:#ddd6fe;}
   .ai-ear[data-mode="private"] .ai-ear-guide{color:#15803d;background:#f0fdf4;border-color:#bbf7d0;}
 
@@ -1272,7 +1266,6 @@
     .composer{margin-bottom:8px;}
     .mic{height:58px;}
     .ai-top{padding:10px 18px;}
-    .ai-pair{padding:8px 18px;}
     .ai-ear{padding:8px 18px 0;}
     .ai-intro{padding:16px 18px 12px;}
     .ai-ctrl{padding:10px 18px 12px;}
@@ -1471,20 +1464,15 @@
 
   <!-- ── 🎙️ AI 직통 (유료 · OpenAI Realtime / Google Gemini Live) ─────────────── -->
   <div class="view view-ai" id="viewAI">
+    <!-- 상태 줄: 왼쪽 유료·무료 안내 · 우측 모델 배지 · 통역 중 타이머 + 종료 버튼 (언어 선택은 상단 '상대' 칸에 있음) -->
     <div class="ai-top">
       <div class="ai-paid" id="aiPaidBadge" title=""><span class="ai-paid-dot"></span><span id="aiPaidText">유료 실시간 API 사용 · 크레딧 소모</span></div>
+      <span class="ai-model-chip" id="aiModelChip">gpt-realtime-2.1</span>
       <div class="ai-session" id="aiSession">
         <span class="ai-idle" id="aiIdle"></span>
         <span class="ai-timer" id="aiTimer">00:00</span>
         <button class="ai-end-btn" id="aiEndTop" type="button">통역 종료</button>
       </div>
-    </div>
-
-    <div class="ai-pair" id="aiPair">
-      <span class="ai-lang"><span class="ai-flag">🇰🇷</span>한국어</span>
-      <span class="ai-swap">⇄</span>
-      <span class="ai-lang"><span class="ai-flag" id="aiPartnerFlag">🇺🇸</span><span id="aiPartnerName">영어</span></span>
-      <span class="ai-model-chip" id="aiModelChip">gpt-realtime-2.1</span>
     </div>
 
     <!-- 직통 엔진 선택: OpenAI Realtime / Google Gemini Live -->
@@ -2147,7 +2135,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if ($('quickHint')) $('quickHint').textContent = '탭하면 바로 ' + L.name + '로 말합니다';
     paintMic();
     paintDir();
-    if (typeof rtPaint === 'function' && $('aiPair')) rtPaint();   // 🎙️ AI 직통 언어 쌍 표시
+    if (typeof rtPaint === 'function' && $('viewAI')) rtPaint();   // 🎙️ AI 직통 상단 상태 줄·모델 배지·언어 문구 갱신
     if (!state.messages.length) renderAll();
   }
 
@@ -6090,6 +6078,25 @@ window.addEventListener('unhandledrejection', function (e) {
       toast(oneway ? '🔊 한국어 통역을 소리로 읽어 줍니다.' : '🔊 외국어 통역을 소리로 읽어 줍니다.', 2000);
     } catch (e) { toast('음성 재생을 시작하지 못했습니다. 자막을 보여 주세요.', 2600); }
   }
+  /* 🎧 출력 모드 안내 배너 — 모드를 고른 순간에만 잠깐(2초) 보여 주고 자동으로 숨긴다.
+     · 다른 모드를 연달아 누르면 이전 타이머를 취소하고 새로 2초를 센다.
+     · 양쪽 출력(off)을 누르면 즉시 숨김. 새로고침 뒤에는 저장된 모드가 있어도 숨김 상태로 시작한다. */
+  var AI_EAR_GUIDE_MS = 2000;
+  var aiEarGuideTimer = null;
+  function aiEarGuideHide() {
+    if (aiEarGuideTimer) { clearTimeout(aiEarGuideTimer); aiEarGuideTimer = null; }
+    if ($('aiEar')) $('aiEar').classList.remove('guide-on');
+  }
+  function aiEarGuideShow() {
+    var box = $('aiEar');
+    if (!box) return;
+    if (aiEarGuideTimer) clearTimeout(aiEarGuideTimer);
+    box.classList.add('guide-on');
+    aiEarGuideTimer = setTimeout(function () {
+      aiEarGuideTimer = null;
+      box.classList.remove('guide-on');
+    }, AI_EAR_GUIDE_MS);
+  }
   function paintAiEarphone() {
     var mode = aiEarphoneMode();
     var box = $('aiEar'), guide = $('aiEarGuide');
@@ -6129,6 +6136,9 @@ window.addEventListener('unhandledrejection', function (e) {
           : '🔊 양쪽 출력 — 양쪽에서 함께 재생합니다.', 2400);
       }
     }
+    /* 안내 배너는 사용자가 모드를 고른 순간에만 2초간 (같은 버튼을 다시 눌러도 다시 2초) */
+    if (mode === 'off') aiEarGuideHide();
+    else aiEarGuideShow();
     return mode;
   }
   function setAiEarphoneSplit(on) { return setAiEarphoneMode(on ? 'split' : 'off') !== 'off'; }
@@ -7462,8 +7472,6 @@ window.addEventListener('unhandledrejection', function (e) {
       b.disabled = st !== 'idle';
     });
     var pk = partnerKey(), P = LANGS[pk] || LANGS.en;
-    if ($('aiPartnerFlag')) $('aiPartnerFlag').textContent = P.flag;
-    if ($('aiPartnerName')) $('aiPartnerName').textContent = P.name;
     if ($('aiIntroPartner')) $('aiIntroPartner').textContent = P.name;
     if ($('aiModelChip')) {
       $('aiModelChip').textContent = isG ? glModel() : rtModel();
@@ -8149,6 +8157,7 @@ window.addEventListener('unhandledrejection', function (e) {
               return { mode: b.getAttribute('data-ear'), text: b.textContent.trim(), on: b.classList.contains('on'), pressed: b.getAttribute('aria-pressed'), checked: b.getAttribute('aria-checked'), right: Math.round(b.getBoundingClientRect().right), sw: b.scrollWidth, cw: b.clientWidth };
             }),
             guide: ($('aiEarGuide') && $('aiEarGuide').offsetParent !== null) ? $('aiEarGuide').textContent.trim() : '',
+            guideShow: $('aiEar') ? $('aiEar').classList.contains('guide-on') : false,
             dataMode: $('aiEar') ? $('aiEar').getAttribute('data-mode') : '',
             gPanner: (RT.gPanner && RT.gPanner.pan) ? Number(RT.gPanner.pan.value) : null,
             gMerge: !!RT.gMerge, gL: RT.gPanL ? Number(RT.gPanL.gain.value) : null, gR: RT.gPanR ? Number(RT.gPanR.gain.value) : null,
