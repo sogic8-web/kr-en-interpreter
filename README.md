@@ -190,6 +190,18 @@ SAS Innovate 2027 현장용 **다국어** 동시통역 모바일 웹앱입니다
 - **⑥ 안드로이드 블루투스 HFP 한계(남음)** — 블루투스 이어폰으로 마이크를 쓰면 OS가 통화 모드(모노)로 바꿔 기기·펌웨어에 따라 `maxChannelCount`가 여전히 `2`로 보고될 수 있습니다. 앱은 `maxChannelCount < 2`면 양쪽 출력으로 자동 폴백해 무음은 되지 않지만, **좌우 분리는 유선 이어폰에서만 확실히** 됩니다(실기기 확인 필요).
 - **검증** — `qa/kr-en-interpreter-upgrade-test.py`에 강화 지시문(OpenAI·Gemini 동일 함수), 턴 전환 `panDir` 초기화(OpenAI `response.created` · Gemini 첫 오디오 · `private` 무음 해제), discrete 채널 설정, `<audio> muted=false·volume=0`, 에코 감지·차단·정상 발화 유지·짧은 말 비차단 등 22개 체크를 추가했습니다(로컬·라이브 전수 PASS).
 
+## 🔧 3모드 정리 · 실시간 번역 복원 · 오디오 라우팅 정리 (2026-12-19)
+
+삼성 인터넷(Android) 실사용 보고 — "한쪽·양쪽 출력에서 말을 하면 번역을 안 하는 경우가 있고, 이어폰을 꽂아도 스피커로 나오고, 이어폰 좌우에서는 한국어를 하면 그대로 한국어를 한다" — 에 따라 앞선 2026-12-18~19 복잡한 추가분을 걷어 내고 **처음 잘 되던 구조로 복원**했습니다.
+
+- **`🎧 나만듣기`(`private`) 완전 제거 → 3모드 UI** — 출력 모드 버튼을 `양쪽 출력`(`off`) | `한쪽 출력`(`oneway`) | `🎧 이어폰 좌우`(`split`) **3개 1행 3칸**으로 정리(`grid-template-columns: repeat(3, 1fr)`). `private` 관련 CSS(`[data-mode="private"]` 초록 테마)·HTML 버튼·JS 분기 전부 삭제. `rtBigDir()`는 `oneway`(-1)만, `rtOutputMuted()`는 `oneway`의 한국어 통역(`panDir === -1`)만, `rtBigListen()`은 한국어(`ko-KR`) 전용. 저장값에 `'private'`가 남아 있으면 `'off'`로 자동 이전합니다.
+- **에코 차단 로직 전면 제거** — `rtIsSelfEcho`·`rtDiceBigram`·`rtNormSpeech`·`rtNoteAiText`·`rtCancelResponse`·`echoDrop`/`dropResp`/`lastReply`/`cancelLog` 삭제. 실제 발화를 에코로 오인해 말풍선·번역·응답을 씹어버리던 주범이었습니다. OpenAI `response.cancel`도 더 이상 보내지 않습니다.
+- **`rtInstructions(pk)`를 초기 간결한 버전(`5fb83e9`)으로 복원** — 길던 절대 규칙·인사 예시 2쌍·중복 부정문·자기 음성 재번역 금지 문구를 빼고, 핵심 방향 한 줄(`Never speak in the same language as the input: Korean input -> speak ONLY {en}; {en} or non-Korean input -> speak ONLY Korean`)만 또렷하게 둡니다. 실시간 음성 모델이 한국어를 한국어로 따라 말하거나 무응답하던 문제를 줄입니다.
+- **전사·말풍선 처리 단순화(중복 말풍선 수정)** — Gemini `glFlushUser()`는 이번 턴 사용자 말풍선(`gUserMsgId`)이 이미 있으면 새 말풍선을 만들지 않고 같은 말풍선 원문을 최신 전사로 맞춥니다. 응답 전사가 먼저 흐르는 중에 늦게 온 입력 전사 조각이 두 번째 말풍선을 만들거나 `pending`으로 남던 문제를 막습니다. `glOnServerContent`/`rtOnEvent`에서 에코 분기 제거.
+- **출력 장치 강제 조작 제거(표준 오디오 그래프)** — `glOutCtx()`·`rtOaiRemoteAudio()`에서 `ac.destination.channelCount = 2` · `channelInterpretation = 'discrete'` · merger/master 의 `channelCountMode='explicit'`·`channelInterpretation='discrete'`·`channelCount` 강제 설정을 모두 걷어냈습니다. **ChannelMergerNode(2) + 좌/우 GainNode → master GainNode → destination**(폴백 StereoPannerNode, `maxChannelCount < 2` 모노 장치면 양쪽 출력 안전 폴백+안내)의 표준 그래프만 유지해 안드로이드·삼성 인터넷의 오디오 라우팅과의 충돌 가능성을 없앴습니다.
+- **턴 전환 `rtResetPanDir`만 유지** — 새 응답 시작 시 직전 턴 `panDir`을 지우고 이번 턴 전사로 방향을 다시 정해(없으면 0) `oneway`의 초반 무음·잘림을 막습니다. 한쪽 출력의 큰 한글 자막·`🔊 크게 듣기`·출력 음량 슬라이더(0~100%, 기본 65%)는 유지.
+- **검증** — `qa/kr-en-interpreter-upgrade-test.py`를 3모드·복원 구조에 맞게 갱신해 **로컬·라이브 전 항목 PASS**. 출력 모드 3버튼 1행 3칸(동일 폭·잘림 0·넘침 0), `private` 버튼 없음·저장값 이전, 복원된 지시문, 에코 차단 없음(같은 통역문이 입력으로 와도 정상 번역), Gemini 늦은 전사 조각의 중복 말풍선 방지, destination channelCount 설정 호출 0건(`speakers` 기본값), ChannelMerger/좌우 Gain/마스터 Gain/모노 폴백을 확인했습니다.
+
 ## 호환성
 
 - 저장 키(`kim_sdc_interpreter_v1`)와 퀵문구 키(`kim_sdc_quick_phrases_v1`)는 그대로라, 예전에 저장한 설정·퀵문구가 그대로 이어집니다. 새 항목은 `partnerLang`(상대 언어, 기본 `en`), `talkAsr`(1:1 음성인식 방식, 기본 `auto`), `realtimeProvider`(`openai` 기본 / `gemini`), `realtimeModel`(`gpt-realtime-2.1`), `realtimeVoice`(`marin`), `geminiLiveModel`(`gemini-live-1`), `geminiLiveVoice`(`Kore`), `aiEarphoneMode`(`off` 기본 / `oneway` / `split` / `private`), `aiVolume`(AI 직통 출력 음량 %, 기본 `65`)입니다.
