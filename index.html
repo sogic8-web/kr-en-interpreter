@@ -7252,7 +7252,14 @@ window.addEventListener('unhandledrejection', function (e) {
       var audioEl = document.createElement('audio');
       audioEl.autoplay = true;
       audioEl.setAttribute('playsinline', '');
-      audioEl.style.display = 'none';
+      audioEl.setAttribute('aria-hidden', 'true');
+      // display:none 대신 화면 밖 1px 투명 — 안드로이드 크롬에서 숨긴 미디어 요소가 재생을 멈추지 않도록
+      audioEl.style.position = 'fixed';
+      audioEl.style.left = '-9999px';
+      audioEl.style.width = '1px';
+      audioEl.style.height = '1px';
+      audioEl.style.opacity = '0';
+      audioEl.style.pointerEvents = 'none';
       try { document.body.appendChild(audioEl); } catch (e) { }
       RT.audioEl = audioEl;
       pc.ontrack = function (ev) {
