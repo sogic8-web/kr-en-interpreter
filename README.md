@@ -138,14 +138,14 @@ SAS Innovate 2027 현장용 **다국어** 동시통역 모바일 웹앱입니다
 - **위 엔진 바와 색상 구분** — 위 엔진 선택 바(`OpenAI Realtime | Gemini Live`)는 기존 회색 트랙 + 흰색 선택 알약 그대로 두고, 아래 출력 모드 바는 **모드별 컬러 트랙(틴트 배경 + 컬러 테두리)과 진한 컬러 솔리드 선택 알약(흰 글씨)**으로 바꿔 두 줄의 역할이 한눈에 구분됩니다. 색은 모드별로 **양쪽 출력=인디고 · 한쪽 출력=보라 · 🎧 이어폰 좌우=청록 · 🎧 나만듣기=초록**이고, 비선택 버튼도 같은 계열의 짙은 컬러 글씨입니다. 안내 문구와 큰 자막 카드 색도 같은 계열을 따릅니다.
 - **양쪽 출력 (`off`)** — 한국어·외국어 통역을 모두 `pan = 0`(양쪽)으로 재생합니다.
 - **한쪽 출력 (`oneway`)** — 이어폰 없이 폰 1대만 놓고 대화하는 용도. **한국어 통역**(상대 외국어 → 한국어)은 **AI 음성을 무음**(master `GainNode gain = 0`)으로 막고 화면 아래 **큰 자막 카드**(`#aiBig` · 26px `한국어` 자막 · 헤더 `🔊 한쪽 출력 · 한글 자막`)에 크고 또렷하게 표시합니다. **외국어 통역**(내 한국어 → 상대 언어)은 **스피커 소리로 정상 출력**(`pan = 0`, 앱 출력 음량 게인)하고 큰 자막 카드는 숨깁니다. 선택하면 `🔊 한쪽 출력 ON — 한국어 통역은 소리 없이 큰 한글 자막으로, 외국어 통역은 스피커 소리로 나갑니다` 안내가 표시됩니다. 카드의 **`🔊 크게 듣기`** 버튼은 무음으로 막은 한국어 통역문을 `ko-KR` 음성(TTS)으로 읽어 줍니다.
-- **이어폰 좌우 (`split`)** — 이어폰 한쪽씩 나눠 끼는 용도. **한국어 통역**(상대 외국어 → 한국어)은 왼쪽 `L`(`pan = -1`), **외국어 통역**(내 한국어 → 상대 언어)은 오른쪽 `R`(`pan = +1`). 선택하면 `🎧 이어폰 좌/우 분리 ON — 왼쪽(L): 한국어 통역 · 오른쪽(R): 외국어 통역 (이어폰 한쪽씩 나눠 끼세요)` 안내가 표시됩니다.
+- **이어폰 좌우 (`split`)** — 이어폰 한쪽씩 나눠 끼는 용도. **한국어 통역**(상대 외국어 → 한국어)은 왼쪽 `L`(`pan = -1`), **외국어 통역**(내 한국어 → 상대 언어)은 오른쪽 `R`(`pan = +1`). 선택하면 `🎧 이어폰 좌/우 분리 ON — 왼쪽(L): 한국어 통역 · 오른쪽(R): 외국어 통역 (이어폰 한쪽씩 나눠 끼세요)` 안내가 표시됩니다. 좌우 분리는 2채널 `ChannelMergerNode` + 좌/우 `GainNode`로 직접 제어합니다(아래 ‘이어폰 좌우 무음 수정’ 절).
 - **이어폰 나만듣기 (`private`)** — **한국어 통역은 정상 소리**(`pan = 0`)로 듣고, **외국어 통역은 AI 음성을 무음**(master `GainNode gain = 0`)으로 막은 대신 화면 아래 **큰 자막 카드**(`#aiBig` · 23px 강조 · 헤더 `🎧 이어폰 · 상대에게 보여주세요`)로 외국어 통역문을 실시간 표시해 상대방이 바로 읽을 수 있게 합니다. 카드의 **`🔊 크게 듣기`** 버튼은 무음으로 막은 문장을 상대 언어 음성(TTS, 예: `en-US`)으로 읽어 줍니다. 한국어 통역으로 바뀌면 자막 카드는 자동으로 숨고 소리가 돌아옵니다.
 - **한쪽 출력 ↔ 이어폰 나만듣기 방향 비교** — `oneway`는 **한국어 통역(`-1`)을 무음 + 한글 자막**으로, `private`는 **외국어 통역(`+1`)을 무음 + 외국어 자막**으로 막습니다(서로 반대 방향).
 - **언어 방향 판별(패닝/무음 시점)** — 직전 사용자 발화 전사(`inputTranscription` / `input_audio_transcription`)에 한글이 있으면 이번 AI 응답은 **외국어 통역**(`+1`)으로 즉시 설정하고, 한글 없는 외국어면 **한국어 통역**(`-1`)으로 설정합니다. 이어서 AI 응답 자막(`outputTranscription` / `response.output_audio_transcript.*`)이 들어오면 한글이면 `-1`, 알파벳·가나·한자 등 다른 언어 글자면 `+1`로 한 번 더 보정합니다.
-- **출력 파이프라인**
-  - **Gemini Live**: 24kHz 출력 `AudioContext`에 master `GainNode` + `StereoPannerNode`(기본) → `destination`. `StereoPannerNode`가 없는 브라우저는 2채널 `ChannelMergerNode`(좌/우 게인)로 좌우를 분리합니다.
-  - **OpenAI Realtime**: `<audio>`는 `srcObject = remoteStream`, `muted = true`, `play()`로 스트림을 활성 유지(이중 출력 방지)하고 `AudioContext.createMediaStreamSource(remoteStream) → StereoPannerNode → GainNode → destination`으로 재생합니다. `AudioContext` 연결이 안 되는 브라우저는 `<audio>`로 안전 폴백하며, 이때도 무음 규칙(`muted`)을 그대로 따릅니다.
-- **검증** — Playwright 모의(가짜 마이크·모의 WebRTC/Gemini WS·모의 오디오)로 390×844에서 4모드 **1행 4칸 버튼**(4버튼 동일 Y·같은 폭·글자 잘림 0)·숫자 1/2 미포함·가로 넘침 0·**엔진 바(회색/흰색)와 출력 모드 바(컬러 트랙/컬러 알약) 색상 구분 및 4모드 별 색**, 저장 유지(새로고침), OpenAI·Gemini 양쪽에서 한국어 통역 `pan -1` / 외국어 통역 `pan +1` / off `pan 0`, 이어폰 좌우·이어폰 나만듣기의 무음 `GainNode 0` · 큰 자막 · `🔊 크게 듣기`, 한쪽 출력의 한국어 통역 무음 + 큰 한글 자막 + `ko-KR` `🔊 크게 듣기` / 외국어 통역 `Gain = 1` + 자막 숨김 / 실시간 모드 전환, ChannelMerger 폴백과 OpenAI `<audio>` 폴백까지 확인했습니다(실기기 실연결은 미검증).
+- **출력 파이프라인** — (2026-12-19 수정, 아래 절 참고)
+  - **Gemini Live**: 24kHz 출력 `AudioContext`에 `ChannelMergerNode(2)` + 좌/우 `GainNode`(기본) → master `GainNode` → `destination`. `ChannelMergerNode`가 없는 브라우저만 `StereoPannerNode`로 폴백합니다.
+  - **OpenAI Realtime**: `<audio>`는 `srcObject = remoteStream`, `muted = true`, `play()`로 스트림을 활성 유지(이중 출력 방지)하고 `AudioContext.createMediaStreamSource(remoteStream) → ChannelMergerNode(2)+좌/우 GainNode(기본) → master GainNode → destination`으로 재생합니다. `ChannelMergerNode`가 없으면 `StereoPannerNode` 폴백, `AudioContext` 연결이 안 되는 브라우저는 `<audio>`로 안전 폴백하며, 이때도 무음 규칙(`muted`)을 그대로 따릅니다.
+- **검증** — Playwright 모의(가짜 마이크·모의 WebRTC/Gemini WS·모의 오디오)로 390×844에서 4모드 **1행 4칸 버튼**(4버튼 동일 Y·같은 폭·글자 잘림 0)·숫자 1/2 미포함·가로 넘침 0·**엔진 바(회색/흰색)와 출력 모드 바(컬러 트랙/컬러 알약) 색상 구분 및 4모드 별 색**, 저장 유지(새로고침), OpenAI·Gemini 양쪽에서 한국어 통역 `L=1·R=0` / 외국어 통역 `L=0·R=1` / off `L=1·R=1`(ChannelMerger 2채널), 이어폰 좌우·이어폰 나만듣기의 무음 `GainNode 0` · 큰 자막 · `🔊 크게 듣기`, 한쪽 출력의 한국어 통역 무음 + 큰 한글 자막 + `ko-KR` `🔊 크게 듣기` / 외국어 통역 `Gain = 1` + 자막 숨김 / 실시간 모드 전환, ChannelMerger 미지원 시 StereoPanner 폴백·둘 다 없을 때 가운데 출력/<audio> 폴백, 모노 장치(`maxChannelCount < 2`) 안전 폴백과 `suspended` 시 자동 `resume()`까지 확인했습니다(실기기 실연결은 미검증).
 - **예전 저장값** — 이전 불리언 `aiEarphoneSplit: true`가 저장돼 있으면 `aiEarphoneMode: 'split'`으로 자동 이전하고, 기존 `'off'`/`'split'`/`'private'` 값도 그대로 유효합니다.
 
 ## 🔊 AI 직통 출력 음량 슬라이더 (2026-12-19)
@@ -164,6 +164,19 @@ SAS Innovate 2027 현장용 **다국어** 동시통역 모바일 웹앱입니다
 - **모델 버전 배지 상단 우측 이동** — 예전 언어 쌍 줄 오른쪽 끝에 있던 모델 배지 `#aiModelChip`(예: `gpt-realtime-2.1`, `gemini-live-1`)을 **상단 상태 줄(`.ai-top`)의 우측**, 상태 문구(`유료 실시간 API 사용 · 크레딧 소모` / `Gemini Live · 무료 티어 한도 있음 · 초과 시 유료`) 오른편으로 옮겼습니다. 통역 중에는 `[상태 문구] [모델 배지] [타이머] [통역 종료]` 순서로 한 줄에 놓이며, 상태 문구만 말줄임표로 줄어들고 모델 배지는 글자가 잘리지 않습니다.
 - **모드 안내 배너 2초 자동 숨김** — 출력 모드(`한쪽 출력` · `🎧 이어폰 좌우` · `🎧 나만듣기`)를 누르면 나오던 안내 배너(`#aiEarGuide`)가 이제 **선택한 순간에만 2초(2000ms) 보였다가 사라집니다**(`.ai-ear.guide-on` 클래스 + `setTimeout`). 사라지면 말풍선 영역이 위로 넓어집니다. 다른 모드를 연달아 누르면 이전 타이머를 취소하고 새로 2초를 세며, `양쪽 출력`을 누르면 즉시 숨깁니다. 같은 모드 버튼을 다시 눌러도 다시 2초 보입니다. 새로고침·첫 로드 때는 저장된 모드가 있어도 **숨김 상태로 시작**하고, 모드 버튼 색·큰 자막·저장값은 그대로 유지됩니다.
 - **검증** — `qa/kr-en-interpreter-upgrade-test.py`에 언어 쌍 줄 삭제·모델 배지 상단 상태 줄 우측 이동(390×844 겹침 0·글자 잘림 0·가로 넘침 0), 통역 중(OpenAI·Gemini) 한 줄 정렬, 안내 배너 즉시 표시 → 약 2초 뒤 자동 숨김 → 자막 영역 확장, 연속 선택 타이머 리셋, 같은 모드 재선택·양쪽 출력 즉시 숨김, 새로고침 뒤 숨김 시작을 추가했습니다. 대표 스크린샷은 `downloads/kr-en-interpreter/mobile_ai_compact_390x844.png`입니다.
+
+## 🎧 이어폰 좌우 무음 수정 — ChannelMergerNode(2)+좌/우 GainNode 우선 · 모노 장치 안전 폴백 (2026-12-19)
+
+- **증상** — 안드로이드 실기기에서 `🎧 이어폰 좌우(split)`로 두면 **이어폰 좌우에서 소리가 아예 안 들림**. `나만듣기`·`양쪽 출력`(`pan = 0`)에서는 소리가 정상이었습니다.
+- **원인** — `split`에서 쓰던 `StereoPannerNode`의 `pan = -1 / +1`이 안드로이드 크롬 통화 오디오 세션(블루투스 HFP 등)에서 한쪽 채널을 통째로 떨어뜨려 무음이 됐습니다.
+- **수정**
+  - `glOutCtx()`(Gemini Live)와 `rtOaiRemoteAudio()`(OpenAI Realtime) 모두 **`ChannelMergerNode(2)` + 좌(`gPanL`/`oaiPanL`)·우(`gPanR`/`oaiPanR`) `GainNode`** 로 L/R 채널을 직접 제어합니다(`RT.gMode`/`RT.oaiMode` = `'merge'`). `ChannelMergerNode`가 없는 브라우저만 `StereoPannerNode` 폴백(`'panner'`).
+  - `ac.destination.maxChannelCount >= 2`일 때 `ac.destination.channelCount = 2`를 명시합니다.
+  - 게인 규칙 — `v = 0` → **L=1.0, R=1.0** · `v < 0`(한국어 통역) → **L=1.0, R=0** · `v > 0`(외국어 통역) → **L=0, R=1.0**. 어느 값이든 양쪽이 동시에 0이 되지 않습니다. `glPlayChunk()`의 모노 1채널 버퍼와 OpenAI `createMediaStreamSource(stream)`(스테레오 입력은 각 게인에서 모노 다운믹스) 모두 두 `GainNode`에 연결합니다.
+  - **모노 통화 장치 안전 폴백** — `ac.destination.maxChannelCount < 2`(블루투스 HFP 모노 통화 모드 등)가 감지되면 `split`에서도 한쪽이 드롭돼 무음이 되지 않도록 **자동으로 양쪽 출력(L=1.0, R=1.0 · pan 0)** 으로 폴백하고, `#aiEarGuide` 배너(2초 자동 숨김)와 토스트로 `현재 기기 오디오가 모노(블루투스 통화 모드)라 좌우 분리 대신 양쪽으로 출력합니다 (유선 이어폰에서 좌우 분리 지원)`를 안내합니다. 모드 선택 시점에 이미 모노로 감지됐으면 선택 즉시, 아니면 첫 음성이 도착해 출력 `AudioContext`가 만들어지는 순간 안내합니다.
+  - **`suspended` 보강** — `glPlayChunk()`·`rtApplyPan()`·출력 `AudioContext` 생성 시점에 `state === 'suspended'`면 `resume()`을 호출합니다.
+  - 상태 확인용 `window.__interpreter.ai.state().earphone`에 `gMode` · `gMono` · `gDestCh` · `oaiMode` · `oaiMerge` · `oaiL` · `oaiR` · `oaiMono` · `oaiDestCh` · `monoOut` · `monoNoticed` · `guideText`를 추가했습니다.
+- **검증** — `qa/kr-en-interpreter-upgrade-test.py`를 새 파이프라인에 맞게 갱신했습니다 — OpenAI·Gemini 기본 `ChannelMergerNode`(2) + 좌/우 Gain(`+1` → L=0·R=1, `-1` → L=1·R=0, `0` → L=1·R=1, 양쪽 동시 0 없음), `destination.channelCount = 2` 설정 확인, `ChannelMergerNode` 미지원 시 StereoPanner 폴백, 둘 다 없을 때 가운데 출력/<audio> 폴백, `maxChannelCount = 1` 모노 장치 모의에서 split 안전 폴백(L=1·R=1·pan 0)과 배너·토스트 문구·2초 자동 숨김, `suspended` → `glPlayChunk()`/`rtApplyPan()` 시 자동 `resume()`, 로컬·라이브 전수 PASS. 변경 부분 확인용 스크린샷은 `downloads/kr-en-interpreter/mobile_ai_earphone_mono_fallback_390x844.png`입니다.
 
 ## 호환성
 
