@@ -5832,6 +5832,10 @@ window.addEventListener('unhandledrejection', function (e) {
   var AI_RT_VOICES = ['marin', 'cedar', 'coral', 'alloy', 'shimmer', 'sage', 'verse'];
   var AI_RT_VOICE_DEFAULT = 'marin';
   var AI_RT_IDLE_MS = 180000;          // 무음/비활성 3분 → 자동 연결 해제 (과금 누수 방지)
+  // 🔇 에코 게이트 — AI 통역 음성이 스피커로 재생되는 동안(및 직후 잔향) 마이크 업링크를 잠가
+  //    AI 자기 목소리를 다시 받아 역번역하는 일(한국어로 말했는데 한국어로 되돌아오는 현상)을 막는다.
+  var AI_ECHO_TAIL_MS = 350;           // AI 음성 재생이 끝난 뒤 잔향 여유(ms)
+  var AI_ECHO_MAX_MS = 15000;          // 게이트 한 번(open)이 가질 수 있는 최대 유지 시간 — 안전 상한
   // 입력 전사 모델 후보 — 세션 설정이 거부(400)되면 다음 후보로 자동 재시도(마지막은 전사 없이 음성 통역만)
   var AI_RT_TRANSCRIBE = ['gpt-realtime-whisper', 'gpt-4o-mini-transcribe', null];
 
@@ -5884,7 +5888,10 @@ window.addEventListener('unhandledrejection', function (e) {
     monoNoticed: false,     // 모노 장치 안전 폴백 안내를 이미 띄웠는지
     oaiAc: null, oaiSrc: null, oaiPanner: null, oaiMerge: null, oaiPanL: null, oaiPanR: null, oaiMode: '', oaiGain: null, oaiFallback: false, oaiDirect: false, remoteStream: null,  // OpenAI 원격 오디오 좌우 제어(oaiDirect: off/oneway 에서 AudioContext 없이 <audio> 직접 재생)
     // ── 턴 전환 방향 정합성 ──
-    turnText: ''            // 이번 사용자 발화의 입력 전사 (새 응답 시작 시 방향을 정하는 데 쓴다)
+    turnText: '',           // 이번 사용자 발화의 입력 전사 (새 응답 시작 시 방향을 정하는 데 쓴다)
+    // ── 🔇 에코 게이트(자기 음성 되먹임 차단) — rtEchoGate* 함수 참고 ──
+    echoGate: { active: false, label: '', lastLabel: '', since: 0, until: 0, maxUntil: 0, timer: null, opens: 0, closes: 0, lastClose: '' },
+    doneItems: {}           // 이미 말풍선으로 확정한 OpenAI 입력 전사 item_id (같은 전사가 두 번 와도 말풍선을 쪼개지 않는다)
   };
 
   function rtProvider() {
@@ -5910,6 +5917,101 @@ window.addEventListener('unhandledrejection', function (e) {
     return prov === 'gemini' ? String(settings.geminiKey || '').trim() : String(settings.openaiKey || '').trim();
   }
   function rtHasKey(prov) { return !!rtKeyFor(prov || rtProvider()); }
+
+  /* ═══ 🔇 에코 게이트 (AI 자기 음성 되먹임 차단) ═══════════════════════════
+     · AI 통역 음성을 스피커로 재생하는 동안 + 직후 잔향(AI_ECHO_TAIL_MS) 동안 마이크 업링크를 잠근다.
+       - OpenAI WebRTC: 응답 구간(response.created ~ response.done + 꼬리)에 마이크 트랙 enabled=false
+         → 서버 VAD 가 AI 자기 목소리를 듣지 못한다.
+       - Gemini Live: 24kHz 재생 큐가 끝날 때까지(plus 꼬리) 마이크 트랙 enabled=false + glMicStart 의 PCM 전송 중단.
+     · 무음 방향(한쪽 출력에서 소리를 막은 통역) 이거나 앱 음량이 0 이면 소리가 나가지 않으므로 게이트하지 않는다.
+     · 안전장치: open 한 번은 AI_ECHO_MAX_MS 를 넘길 수 없고 until 타이머가 자동 해제한다.
+       rtEnd · rtFail · rtTeardown · rtResetSession · 오류 시 반드시 해제되어 무한 뮤트에 빠지지 않는다. */
+  function rtEchoGateSoundOn() {
+    try { return !rtOutputMuted() && aiVolumeGain() > 0; } catch (e) { return true; }
+  }
+  function rtEchoGateState() {
+    var g = RT.echoGate || {};
+    var now = Date.now();
+    var micEnabled = null;
+    try {
+      var ts = RT.mic ? RT.mic.getAudioTracks() : [];
+      if (ts && ts.length) micEnabled = ts.every(function (t) { return t.enabled !== false; });
+    } catch (e) { micEnabled = null; }
+    return {
+      active: !!g.active,
+      label: g.active ? (g.label || '') : '',
+      lastLabel: g.lastLabel || '',
+      elapsedMs: g.active ? Math.max(0, now - (g.since || now)) : 0,
+      remainingMs: g.active ? Math.max(0, Math.min(g.until, g.maxUntil) - now) : 0,
+      maxRemainingMs: g.active ? Math.max(0, g.maxUntil - now) : 0,
+      opens: g.opens || 0, closes: g.closes || 0, lastClose: g.lastClose || '',
+      micEnabled: micEnabled, tailMs: AI_ECHO_TAIL_MS, maxMs: AI_ECHO_MAX_MS,
+      geminiPlaying: !!(RT.gOutSrcs && RT.gOutSrcs.length)
+    };
+  }
+  function rtEchoGateApply() {
+    var on = !!(RT.echoGate && RT.echoGate.active);
+    if (!RT.mic) return;
+    try {
+      RT.mic.getAudioTracks().forEach(function (t) {
+        var want = !on;
+        if (t.enabled !== want) { try { t.enabled = want; } catch (e) { } }
+      });
+    } catch (e) { }
+  }
+  function rtEchoGateArm() {
+    var g = RT.echoGate;
+    if (!g) return;
+    clearTimeout(g.timer); g.timer = null;
+    if (!g.active) return;
+    var now = Date.now();
+    var end = Math.min(g.until, g.maxUntil);
+    var wait = Math.max(0, end - now) + 12;
+    g.timer = setTimeout(function () {
+      g.timer = null;
+      if (!g.active) return;
+      if (Date.now() >= Math.min(g.until, g.maxUntil)) { rtEchoGateClear('timer'); return; }
+      rtEchoGateArm();
+    }, wait);
+  }
+  function rtEchoGateClear(reason) {
+    var g = RT.echoGate;
+    if (!g) return false;
+    clearTimeout(g.timer); g.timer = null;
+    var was = !!g.active;
+    g.active = false; g.label = ''; g.since = 0; g.until = 0; g.maxUntil = 0;
+    if (was) { g.closes = (g.closes || 0) + 1; g.lastClose = reason || ''; rtEchoGateApply(); }
+    return was;
+  }
+  function rtEchoGateIsActive() {
+    var g = RT.echoGate;
+    if (!g || !g.active) return false;
+    if (Date.now() >= Math.min(g.until, g.maxUntil)) { rtEchoGateClear('expired'); return false; }
+    return true;
+  }
+  /* 에코 게이트 켜기 — shorten=true 면 남은 시간을 holdMs 로 줄인다(response.done·interrupted 꼬리) */
+  function rtEchoGateOpen(label, holdMs, shorten) {
+    var g = RT.echoGate;
+    if (!g) return false;
+    var now = Date.now();
+    var hold = Math.max(0, Number(holdMs) || 0);
+    if (hold > AI_ECHO_MAX_MS) hold = AI_ECHO_MAX_MS;
+    if (!g.active) {
+      g.active = true; g.since = now; g.opens = (g.opens || 0) + 1; g.closes = g.closes || 0;
+      g.maxUntil = now + AI_ECHO_MAX_MS;
+      g.until = now + hold;
+    } else {
+      var prevUntil = g.until > now ? g.until : 0;
+      g.until = shorten ? (now + hold) : Math.max(prevUntil, now + hold);
+      // 새 AI 출력 신호가 올 때만 안전 상한을 연장 — 신호가 끊기면 until 타이머가 먼저 해제한다
+      g.maxUntil = Math.max(g.maxUntil, now + hold);
+      if (g.until > g.maxUntil) g.until = g.maxUntil;
+    }
+    if (label) { g.label = label; g.lastLabel = label; }
+    rtEchoGateArm();
+    rtEchoGateApply();
+    return true;
+  }
 
   /* ═══ 출력 모드 — 스테레오 패닝 · 무음 · 큰 자막 규칙 ═══════════════════
      · 'off'       → pan 0 · 항상 들림 (양쪽 출력)
@@ -6246,31 +6348,40 @@ window.addEventListener('unhandledrejection', function (e) {
   }
   function setAiEarphoneSplit(on) { return setAiEarphoneMode(on ? 'split' : 'off') !== 'off'; }
 
-  /* 통역 전용 지시문 — 처음 잘 되던 간결한 버전(5fb83e9)으로 복원
-     · 길고 복잡한 예시·중복 부정 문구는 실시간 음성 모델을 오히려 헷갈리게 해
-       한국어를 한국어로 따라 말하거나 무응답하게 만들 수 있어, 핵심 방향 1줄만 또렷하게 넣는다. */
+  /* 통역 전용 지시문 — 실시간 음성 모델이 역할을 벗어나지 않도록 단호하고 구조적으로 정리(2026-12-19)
+     · 핵심 규칙: ① 언어 방향(한국어 입력 → 오직 상대 언어 / 상대 언어·비한국어 입력 → 오직 한국어)
+                    ② 통역만 말하고 대답·수다·창작 금지 ③ 1인칭 유지 ④ 용어집 ⑤ 즉시 말할 수 있게 짧게
+     · 길고 복잡한 예시·중복 부정 문구는 오히려 모델을 헷갈리게 해 한국어를 한국어로 따라 말하거나
+       질문에 대답하게 만들 수 있어 넣지 않는다. 용어집은 SDC 핵심 용어만 남긴다. */
   function rtInstructions(pk) {
     var L = LANGS[pk] || LANGS.en;
     var en = LANG_EN[pk] || 'English';
     return 'You are a professional simultaneous interpreter working between Korean and ' + en + ' (' + L.name + '). ' +
-      'Your ONLY job in this session is to interpret, in real time, what the people in the room say — both directions.\n' +
+      'Your ONLY job in this session is to interpret, in real time, what the people in the room say — both directions. ' +
+      'You are the interpreter, not a participant in the conversation.\n' +
       'Never speak in the same language as the input: Korean input -> speak ONLY ' + en + '; ' + en + ' or non-Korean input -> speak ONLY Korean.\n' +
       'RULES\n' +
-      '1. Detect the language of every utterance. If it is Korean, speak the natural, colloquial ' + en + ' translation. ' +
-      'If it is ' + en + ' (or anything other than Korean), speak the natural, colloquial Korean translation (polite 해요체).\n' +
+      '1. Detect the language of every utterance. Korean input -> say ONLY its natural, colloquial ' + en + ' translation. ' +
+      en + ' or any non-Korean input -> say ONLY its natural, colloquial Korean translation (polite 해요체).\n' +
       '2. Speak ONLY the translation. Never chat, greet, explain, comment, answer questions, summarize, or add anything of your own. ' +
-      'Never say things like "Translation:", "번역하면", "I am your interpreter" or repeat the original sentence.\n' +
-      '3. Stay in the first person, as if you were the speaker. Keep the speaker\'s tone, level of politeness and intent.\n' +
-      '4. Keep names, numbers, dates, money amounts and technical terms accurate. Glossary: 국가데이터처 = Ministry of Data and Statistics, ' +
+      'Never say things like "Translation:", "번역하면", "I am your interpreter", and never repeat the original sentence.\n' +
+      '3. If the input is a question, a greeting, an exclamation or an order, do not answer it or react to it — interpret it. ' +
+      'Never reply in the speaker\'s own language.\n' +
+      '4. Stay in the first person, as if you were the speaker. Keep the speaker\'s tone, level of politeness and intent.\n' +
+      '5. Keep names, numbers, dates, money amounts and technical terms accurate. Glossary: 국가데이터처 = Ministry of Data and Statistics, ' +
       '통계데이터센터 = Statistics Data Center (SDC), 에이전틱 AI = agentic AI, 폐쇄망 = air-gapped environment/network, ' +
       '비식별화 = de-identification, 가명처리 = pseudonymization, 마이크로데이터 = microdata, ' +
-      '기업통계등록부 = Statistical Business Register (SBR), 국가승인통계 = official national statistics. ' +
-      'Keep product names (SAS Viya, Gemma, SQL, API) as they are.\n' +
-      '5. If the utterance is a question, interpret the question — do not answer it. You are the interpreter, not a participant in the conversation.\n' +
+      '국가승인통계 = official national statistics. Keep product names (SAS Viya, Gemma, SQL, API) as they are.\n' +
       '6. If a sentence is cut off or unclear, translate the most likely meaning concisely. Do not invent facts. Keep each interpretation short and immediately speakable.';
   }
 
-  /* Realtime 세션 설정 — WebRTC는 SDP가 오디오 포맷을 협상하므로 audio.format 은 넣지 않는다 */
+  /* Realtime 세션 설정 — WebRTC는 SDP가 오디오 포맷을 협상하므로 audio.format 은 넣지 않는다
+     · silence_duration_ms 1150: 800ms 는 말 사이 호흡·잔향에도 턴이 끊겨 "Wow, why do they give" / "me so much food?"
+       처럼 한 문장이 두 말풍선으로 쪼개졌다. 1.15초로 늘려 문장이 끝날 때까지 기다린다.
+     · interrupt_response: false — AI 발화 중 마이크 에코·주변 소리에 응답이 중간에 끊기지 않게 한다
+       (에코 게이트와 함께 이중 방어). create_response: true 로 VAD 종료 시 응답은 그대로 만든다.
+     · temperature 는 넣지 않는다 — GA Realtime 인터페이스에서 제거되어 보내면 unknown_parameter(400)로
+       세션 설정 전체가 거부된다. 역할 고정은 지시문으로만 한다. */
   function rtSessionCfg(model, voice, pk, transcribe) {
     var s = {
       type: 'realtime',
@@ -6284,9 +6395,9 @@ window.addEventListener('unhandledrejection', function (e) {
             type: 'server_vad',
             threshold: 0.5,
             prefix_padding_ms: 300,
-            silence_duration_ms: 800,
+            silence_duration_ms: 1150,
             create_response: true,
-            interrupt_response: true
+            interrupt_response: false
           }
         },
         output: { voice: voice }
@@ -6530,9 +6641,10 @@ window.addEventListener('unhandledrejection', function (e) {
           automaticActivityDetection: {
             disabled: false,
             startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH',
-            endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH',
+            // 말이 끝났다고 판단하는 민감도를 낮춰(LOW) 문장 사이 호흡에서 끊기지 않게 한다 + 무음 1.1초
+            endOfSpeechSensitivity: 'END_SENSITIVITY_LOW',
             prefixPaddingMs: 300,
-            silenceDurationMs: 800
+            silenceDurationMs: 1100
           },
           activityHandling: 'START_OF_ACTIVITY_INTERRUPTS'
         },
@@ -6862,6 +6974,8 @@ window.addEventListener('unhandledrejection', function (e) {
     // 4) 인터럽트 — 사용자가 말을 시작해 AI 응답이 끊김 → 재생 큐 즉시 비우기
     if (sc.interrupted) {
       glPlayStop();
+      // 재생을 멈췄으니 잔향 시간만 남기고 에코 게이트를 푼다(마이크 복구)
+      rtEchoGateOpen('gemini-interrupt', AI_ECHO_TAIL_MS, true);
       var cr = RT.curResp;
       if (cr) {
         var cut = cleanOut(cr.text || '');
@@ -6943,6 +7057,8 @@ window.addEventListener('unhandledrejection', function (e) {
       var inRate = ac.sampleRate || 48000;
       node.onaudioprocess = function (ev) {
         if (RT.provider !== 'gemini' || !RT.gSetupDone || !RT.ws || RT.ws.readyState !== 1) return;
+        // 🔇 에코 게이트: AI 통역 음성 재생 중·직후 잔향 구간에는 마이크 PCM 을 보내지 않는다(자기 음성 역번역 방지)
+        if (rtEchoGateIsActive()) return;
         var f = ev.inputBuffer.getChannelData(0);
         var pcm = glPcm16(f, inRate);
         if (!pcm || !pcm.length) return;
@@ -7152,6 +7268,11 @@ window.addEventListener('unhandledrejection', function (e) {
       src.start(RT.gOutNext);
       RT.gOutNext += buf.duration;
       RT.gOutSrcs.push(src);
+      // 🔇 에코 게이트 — 이번 응답의 재생 큐가 끝날 때까지 + 잔향(AI_ECHO_TAIL_MS) 동안 마이크 PCM 업링크를 잠근다
+      if (rtEchoGateSoundOn()) {
+        var remainMs = Math.max(0, (RT.gOutNext - ac.currentTime) * 1000);
+        rtEchoGateOpen('gemini-audio', Math.min(AI_ECHO_MAX_MS, remainMs + AI_ECHO_TAIL_MS));
+      }
       src.onended = function () {
         var idx = RT.gOutSrcs.indexOf(src);
         if (idx >= 0) RT.gOutSrcs.splice(idx, 1);
@@ -7520,6 +7641,7 @@ window.addEventListener('unhandledrejection', function (e) {
     clearTimeout(RT.connectTimer); RT.connectTimer = null;
     clearTimeout(RT.gConnTimer); RT.gConnTimer = null;
     clearTimeout(RT.gInTimer); RT.gInTimer = null;
+    rtEchoGateClear('teardown');   // 🔇 에코 게이트 해제 — 마이크 트랙을 되돌린 뒤 정지한다
     rtMeterStop();
     var dc = RT.dc; RT.dc = null;
     if (dc) { try { dc.onmessage = null; dc.onclose = null; dc.close(); } catch (e) { } }
@@ -7584,6 +7706,8 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.monoNoticed = false;
     glAudioElCleanup();   // 🎧 남아 있는 Gemini 출력 브릿지 <audio id="glAudioEl"> 정리
     clearTimeout(RT.gInTimer); RT.gInTimer = null;
+    rtEchoGateClear('reset');   // 🔇 새 세션 시작 — 남아 있는 에코 게이트·중복 전사 기억 초기화
+    RT.doneItems = {};
     rtRender();
   }
 
@@ -7621,7 +7745,13 @@ window.addEventListener('unhandledrejection', function (e) {
         var txt = cleanOut(ev.transcript || RT.partial[ev.item_id] || '');
         if (ev.item_id) delete RT.partial[ev.item_id];
         RT.live = ''; RT.liveKind = '';
-        if (txt) {
+        // 같은 item_id 의 전사가 두 번 와도 말풍선을 두 개로 쪼개지 않는다
+        var dupItem = false;
+        if (ev.item_id) {
+          if (RT.doneItems[ev.item_id]) dupItem = true;
+          else RT.doneItems[ev.item_id] = Date.now();
+        }
+        if (txt && !dupItem) {
           RT.turnText = txt;
           rtOnUserText(ev.item_id || '', txt);
         }
@@ -7634,12 +7764,20 @@ window.addEventListener('unhandledrejection', function (e) {
       case 'response.created':
         RT.curResp = { id: (ev.response && ev.response.id) || '', msgId: 0, text: '' };
         RT.bigText = '';   // 한쪽 출력 — 새 응답이 시작되면 새 통역문이 도착할 때 다시 채운다
+        // 🔇 에코 게이트 — AI 응답이 스피커로 나가는 동안 마이크 업링크를 잠근다(무음 방향·음량 0이면 잠그지 않는다)
+        if (rtEchoGateSoundOn()) rtEchoGateOpen('openai-resp', 6000);
         // 🎧 새 응답 시작 — 직전 턴 방향을 지우고 이번 턴 입력 전사로 방향을 정한다(없으면 0 = 양쪽 · 무음 아님)
         rtResetPanDir(rtUserPanDir(RT.turnText || ''));
         rtPaintBig();
         break;
+      case 'response.output_audio.delta':
+      case 'response.audio.delta':
+        // (WebRTC 전송에서는 오디오가 RTP 로 가므로 보통 오지 않지만, 오면 응답 진행 신호로 삼아 게이트를 잇는다)
+        if (rtEchoGateSoundOn()) rtEchoGateOpen('openai-audio', 1500);
+        break;
       case 'response.output_audio_transcript.delta':
       case 'response.audio_transcript.delta':
+        if (rtEchoGateSoundOn()) rtEchoGateOpen('openai-delta', 1500);
         rtOnReplyDelta(ev.delta || ''); break;
       case 'response.output_audio_transcript.done':
       case 'response.audio_transcript.done':
@@ -7661,6 +7799,13 @@ window.addEventListener('unhandledrejection', function (e) {
   function rtOnUserText(itemId, text) {
     var pk = partnerKey();
     var dir = hasHangul(text) ? 'out' : 'in';   // 한글이면 내가 한국어로 말한 것(out), 아니면 상대 발화(in)
+    // 오래된 자리표시자(원문 전사가 끝내 오지 않은 것)가 남아 새 발화의 원문을 가로채지 않게 정리
+    while (RT.needUser.length) {
+      var head = rtMsg(RT.needUser[0]);
+      if (!head) { RT.needUser.shift(); continue; }
+      if (Date.now() - (head.ts || 0) > 15000) { RT.needUser.shift(); continue; }
+      break;
+    }
     // 🎧 사용자 발화 전사 → 이번 AI 응답의 채널 즉시 결정 (한국어 발화 → 외국어 통역 R(+1), 외국어 발화 → 한국어 통역 L(-1))
     //    (AI 응답 자막이 이미 흐르고 있으면 그 자막의 언어가 더 정확한 기준이므로 덮어쓰지 않는다)
     var upd = rtUserPanDir(text);
@@ -7774,6 +7919,8 @@ window.addEventListener('unhandledrejection', function (e) {
     }
     RT.curResp = null;
     if (RT.liveKind === 'ai') { RT.liveKind = ''; RT.live = ''; }
+    // 🔇 응답 종료 — 재생이 끝난 뒤 잔향 시간(AI_ECHO_TAIL_MS)만 남기고 게이트를 푼다
+    if (RT.echoGate && RT.echoGate.active) rtEchoGateOpen('openai-done', AI_ECHO_TAIL_MS, true);
     rtPaintLive();
     rtRenderSoon();
   }
@@ -7786,6 +7933,8 @@ window.addEventListener('unhandledrejection', function (e) {
     var msg = rtFriendlyError(e);
     var fatal = /invalid_api_key|authentication|insufficient_quota|credit_balance|billing|session_expired|session_not_found|expired|invalid_model|model_not_found/i.test(code + ' ' + type + ' ' + message);
     if (fatal) { rtEnd(msg, true); return; }
+    // 응답 도중 오류 — 응답이 끊겼을 수 있으니 잔향 시간만 두고 게이트를 푼다
+    if (RT.echoGate && RT.echoGate.active) rtEchoGateOpen('openai-error', AI_ECHO_TAIL_MS, true);
     RT.error = msg;
     rtPaint();
     toast(msg, 4200);
@@ -8575,6 +8724,7 @@ window.addEventListener('unhandledrejection', function (e) {
             }
           },
           turn: { turnText: RT.turnText || '' },
+          echo: rtEchoGateState(),
           volume: {
             value: aiVolumeClamp(settings.aiVolume), ratio: aiVolumeRatio(), gain: aiVolumeGain(),
             slider: $('aiVolRange') ? $('aiVolRange').value : '', label: $('aiVolVal') ? $('aiVolVal').textContent : '',
@@ -8592,6 +8742,10 @@ window.addEventListener('unhandledrejection', function (e) {
       event: function (ev) { rtOnEvent(ev); },
       config: function () { return rtSessionCfg(rtModel(), rtVoice(), partnerKey(), AI_RT_TRANSCRIBE[0]); },
       instructions: function (k) { return rtInstructions(k || partnerKey()); },
+      // 🔇 에코 게이트 확인·제어(테스트용)
+      echoState: function () { return rtEchoGateState(); },
+      echoGate: function (label, ms) { rtEchoGateOpen(label || 'test', ms == null ? 1000 : ms, false); return rtEchoGateState(); },
+      echoClear: function () { rtEchoGateClear('manual'); return rtEchoGateState(); },
       // 🔬 출력 그래프(직결/좌우 분리) 연결 확인용 — 노드 자체는 테스트에서 연결 경로를 추적할 때만 쓴다
       graph: function () {
         return {

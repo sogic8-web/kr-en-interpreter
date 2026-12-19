@@ -226,6 +226,22 @@ SAS Innovate 2027 현장용 **다국어** 동시통역 모바일 웹앱입니다
 - **저장값 호환**: `oneway_ko`·`oneway`·`split` 그대로 유지, 예전 불리언 `aiEarphoneSplit=true` → `split` 으로 이전(저장), 없앤 `private`(나만듣기) → `off`.
 - **검증** — `qa/kr-en-interpreter-upgrade-test.py` 를 4모드 기준으로 갱신해 **로컬·라이브 전 항목 PASS** (4버튼 1행 4칸 · 4색 구분 · 한쪽 한국어/한쪽 외국어 무음·큰 자막·크게 듣기 TTS · split ChannelMerger 경로·모드 전환 재연결·모노 폴백·StereoPanner 폴백 · 저장값 이전).
 
+## 🛠️ 통역 기능 전체 점검 — 문장 쪼개짐·자기 음성 역번역(에코) 차단 (2026-12-19)
+
+사용자 피드백("인식이 이상해 한국어로 이야기 하니 한국어로 이야기하네. 통역 기능이 제대로 작동하게 전체 점검해줘" + 스크린샷: 한 문장 "와, 밥을 너무 왜 이렇게 많이 주는 거야?" 가 "Wow, why do they give" / "me so much food?" 두 말풍선으로 쪼개짐)으로 AI 직통(OpenAI Realtime · Gemini Live)의 인식·턴·지시문을 전면 점검했습니다.
+
+- **① 문장 쪼개짐(VAD)**: OpenAI Realtime `server_vad` 의 `silence_duration_ms` 를 800 → **1150ms** 로 늘리고 **`interrupt_response: false`** 로 바꿔 말 사이 호흡·스피커 잔향에 응답이 끊기거나 다음 턴으로 쪼개지지 않게 했습니다(`create_response: true` 유지). Gemini Live `automaticActivityDetection` 도 **`silenceDurationMs: 1100`** · **`endOfSpeechSensitivity: 'END_SENSITIVITY_LOW'`**(말 끝 판단을 더 여유 있게)로 조정했습니다.
+- **② 🔇 에코 게이트(자기 음성 되먹임 차단)**: AI 통역 음성이 스피커로 재생되는 동안 + 직후 잔향 **350ms** 동안 마이크 업링크를 잠급니다.
+  - OpenAI WebRTC: `response.created` → 게이트 ON, 응답 델타마다 유지, `response.done` → 350ms 꼬리 후 자동 해제. 이 동안 마이크 트랙 `enabled=false` → 서버 VAD 가 AI 자기 목소리를 듣지 못합니다.
+  - Gemini Live: 24kHz 재생 큐가 끝나는 시점 + 350ms 까지 게이트(마이크 트랙 `enabled=false` + `glMicStart` 의 PCM 전송 중단). `interrupted` 는 350ms 꼬리만 남기고 해제.
+  - 무음 방향(한쪽 출력에서 소리를 막은 통역) 이거나 앱 음량이 0 이면 소리가 나가지 않으므로 게이트하지 않습니다.
+  - **안전장치**: 한 번의 게이트는 최대 **15초**(`AI_ECHO_MAX_MS`)를 넘길 수 없고 `until` 타이머가 자동 해제합니다. `통역 종료` · 3분 무음 자동 종료 · 탭 이탈 · 오류 · 새 세션 시작(`rtTeardown`/`rtResetSession`) 시 반드시 해제되어 무한 뮤트에 빠지지 않습니다.
+- **③ 지시문(`rtInstructions`) 정리**: 핵심 방향을 첫 규칙으로 두고 — *Korean input -> speak ONLY {en}; {en} or non-Korean input -> speak ONLY Korean* — "통역만 하고(잡담·창작·질문 대답 금지) 입력과 같은 언어로 절대 대꾸하지 않는다 · 1인칭 유지 · 질문은 해석만" 을 6개 규칙으로 구조화했습니다. 용어집은 SDC 핵심만 남겼습니다.
+- **④ `temperature` 미전송**: GA Realtime 인터페이스에서 `temperature` 가 제거되어 보내면 `unknown_parameter`(400)로 세션 전체가 거부되므로 넣지 않습니다(역할 고정은 지시문으로).
+- **⑤ 말풍선 중복 방어**: 같은 `item_id` 의 입력 전사 `completed` 가 두 번 와도 말풍선·통역은 하나만 만듭니다(`RT.doneItems`). 빈 전사·전사 실패는 말풍선을 만들지 않고, 오래된 자리표시자(원문 전사 미도착)가 새 발화 원문을 가로채지 않도록 정리했습니다.
+- **⑥ 4가지 출력 모드·음량 바·2초 안내 배너·기존 UI 그대로 유지**.
+- **검증** — `qa/kr-en-interpreter-upgrade-test.py` 에 27)·27B)·28) 구간을 추가: VAD 설정·`interrupt_response:false`·`temperature` 없음·지시문/언어별 방향, OpenAI·Gemini 에코 게이트 ON/유지/꼬리/자동 해제/무음 방향 미게이트/안전 상한 15초/오류·종료 복구, 같은 `item_id` 중복·빈 전사 방어, 그리고 ⚙️ 설정(엔진 4종 연결 테스트 · 모델/목소리 선택 · 토글/속도/끝 판단 · 자막 설정 · 새로고침 유지 · 대화·설정 초기화) · 1:1 대화(Whisper→번역→TTS · 연속 대화 자동 전환 · 텍스트/재시도 · 확대/다시 듣기/복사/지우기) · 퀵문구(실행·추가·복원) · 도움말 · 실시간 자막(번역·듣기 TTS·전체 복사) — 로컬·라이브 전 항목 PASS.
+
 ## 호환성
 
 - 저장 키(`kim_sdc_interpreter_v1`)와 퀵문구 키(`kim_sdc_quick_phrases_v1`)는 그대로라, 예전에 저장한 설정·퀵문구가 그대로 이어집니다. 새 항목은 `partnerLang`(상대 언어, 기본 `en`), `talkAsr`(1:1 음성인식 방식, 기본 `auto`), `realtimeProvider`(`openai` 기본 / `gemini`), `realtimeModel`(`gpt-realtime-2.1`), `realtimeVoice`(`marin`), `geminiLiveModel`(`gemini-live-1`), `geminiLiveVoice`(`Kore`), `aiEarphoneMode`(`off` 기본 / `oneway` / `split` / `private`), `aiVolume`(AI 직통 출력 음량 %, 기본 `65`)입니다.
