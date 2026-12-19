@@ -5863,6 +5863,7 @@ window.addEventListener('unhandledrejection', function (e) {
     gInTimer: null, gInIdle: 0,
     gMic: null,             // 마이크 PCM 캡처 { ac, node, src, gain }
     gOutCtx: null, gOutNext: 0, gOutSrcs: [],   // 24kHz 재생 큐
+    gBridge: false, gStreamDest: null, gAudioEl: null,   // 🎧 Gemini 출력 MediaStreamDestination → <audio id="glAudioEl"> 브릿지(블루투스 라우팅)
     // ── 🎧 이어폰 좌/우 분리(패닝) ──
     panDir: 0,              // 이번 AI 응답의 방향: -1 한국어 통역 | +1 외국어 통역 | 0 미정
     pan: 0,                 // 실제 적용된 pan 값 (이어폰 좌우가 아니면 항상 0)
@@ -5873,7 +5874,7 @@ window.addEventListener('unhandledrejection', function (e) {
     gGain: null,            // Gemini 출력 마스터 게인(앱 음량·한쪽 출력 무음 처리)
     monoOut: false,         // 출력 AudioContext 목적지가 모노(maxChannelCount < 2 — 블루투스 HFP 통화 모드 등)
     monoNoticed: false,     // 모노 장치 안전 폴백 안내를 이미 띄웠는지
-    oaiAc: null, oaiSrc: null, oaiPanner: null, oaiMerge: null, oaiPanL: null, oaiPanR: null, oaiMode: '', oaiGain: null, oaiFallback: false, remoteStream: null,  // OpenAI 원격 오디오 좌우 제어
+    oaiAc: null, oaiSrc: null, oaiPanner: null, oaiMerge: null, oaiPanL: null, oaiPanR: null, oaiMode: '', oaiGain: null, oaiFallback: false, oaiDirect: false, remoteStream: null,  // OpenAI 원격 오디오 좌우 제어(oaiDirect: off/oneway 에서 AudioContext 없이 <audio> 직접 재생)
     // ── 턴 전환 방향 정합성 ──
     turnText: ''            // 이번 사용자 발화의 입력 전사 (새 응답 시작 시 방향을 정하는 데 쓴다)
   };
@@ -6063,11 +6064,11 @@ window.addEventListener('unhandledrejection', function (e) {
     try { if (RT.oaiPanner && RT.oaiPanner.pan) RT.oaiPanner.pan.value = v; } catch (e) { }
     try { if (RT.gGain && RT.gGain.gain) RT.gGain.gain.value = gain; } catch (e) { }
     try { if (RT.oaiGain && RT.oaiGain.gain) RT.oaiGain.gain.value = gain; } catch (e) { }
-    // OpenAI 폴백(<audio> 직접 재생)에서도 무음 규칙과 앱 음량을 그대로 맞춘다 — muted 대신 volume 으로 막는다
+    // OpenAI <audio> 직접 재생(off/oneway: oaiDirect · split 폴백: oaiFallback)에서도 무음 규칙과 앱 음량을 그대로 맞춘다 — muted 대신 volume 으로 막는다
     if (RT.audioEl) {
       try {
-        if (RT.oaiFallback) { RT.audioEl.muted = false; RT.audioEl.volume = muted ? 0 : gain; }
-        else { RT.audioEl.muted = false; RT.audioEl.volume = 0; }   // AudioContext 가 재생 — 요소는 살려 두되 소리 0
+        if (RT.oaiFallback || RT.oaiDirect) { RT.audioEl.muted = false; RT.audioEl.volume = muted ? 0 : gain; }
+        else { RT.audioEl.muted = false; RT.audioEl.volume = 0; }   // split 의 AudioContext(ChannelMerger) 가 재생 — 요소는 살려 두되 소리 0
       } catch (e) { }
     }
     glApplyMergePan(v);
@@ -7002,17 +7003,53 @@ window.addEventListener('unhandledrejection', function (e) {
   }
 
   /* ── Gemini 오디오 재생: 24kHz PCM16 base64 → AudioBuffer 큐(끊김 없이 이어 재생) ── */
+  /* 🎧 Gemini 출력 라우팅용 <audio id="glAudioEl"> — MediaStreamDestination 스트림을 재생해
+     OS(안드로이드·삼성 인터넷)가 <audio> 태그의 미디어 출력을 블루투스 이어폰으로 보내게 한다.
+     RT.audioEl 과 같은 이유로 display:none 대신 화면 밖 1px 투명(aria-hidden). */
+  function glAudioElEnsure() {
+    var el = RT.gAudioEl;
+    if (el && el.parentNode) return el;
+    try {
+      if (!el) {
+        el = document.getElementById('glAudioEl');
+        if (!el) el = document.createElement('audio');
+        el.id = 'glAudioEl';
+        el.autoplay = true;
+        el.setAttribute('playsinline', '');
+        el.setAttribute('aria-hidden', 'true');
+        el.style.position = 'fixed';
+        el.style.left = '-9999px';
+        el.style.width = '1px';
+        el.style.height = '1px';
+        el.style.opacity = '0';
+        el.style.pointerEvents = 'none';
+      }
+      if (!el.parentNode && document.body) document.body.appendChild(el);
+      RT.gAudioEl = el;
+    } catch (e) { RT.gAudioEl = el || null; }
+    return el;
+  }
+  function glAudioElCleanup() {
+    var el = RT.gAudioEl;
+    RT.gAudioEl = null; RT.gStreamDest = null; RT.gBridge = false;
+    if (!el) return;
+    try { el.pause(); } catch (e) { }
+    try { el.srcObject = null; } catch (e) { }
+    try { if (el.parentNode) el.parentNode.removeChild(el); } catch (e) { }
+  }
   function glOutCtx() {
     if (RT.gOutCtx && RT.gOutCtx.state !== 'closed') return RT.gOutCtx;
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     var ac;
-    try { ac = new AC({ sampleRate: GL_OUT_RATE }); } catch (e) {
-      try { ac = new AC(); } catch (e2) { return null; }
-    }
+    // 🎧 기기 기본 샘플레이트로 생성(강제 지정 없음) — 24kHz 를 강제하면 안드로이드 블루투스 HFP(통화) 오디오 장치와
+    //    샘플레이트가 부딪혀 출력이 폰 스피커로만 나갈 수 있다. 24kHz PCM 버퍼는 createBuffer(1,n,GL_OUT_RATE) 가
+    //    자동 리샘플링하므로 재생은 그대로 동작한다.
+    try { ac = new AC(); } catch (e) { return null; }
     rtResumeCtx(ac);
     RT.gOutCtx = ac; RT.gOutNext = 0; RT.gOutSrcs = [];
     RT.gPanner = null; RT.gMerge = null; RT.gPanL = null; RT.gPanR = null; RT.gGain = null; RT.gMode = '';
+    RT.gBridge = false; RT.gStreamDest = null;
     RT.monoOut = acIsMono(ac);
     // 마스터 게인 — 🔊 앱 출력 음량(제곱 커브)을 적용하고, 한쪽 출력의 한국어 통역(무음) 구간에서는 0으로 막는다
     var out = ac.destination;
@@ -7020,12 +7057,37 @@ window.addEventListener('unhandledrejection', function (e) {
       if (typeof ac.createGain === 'function') {
         var master = ac.createGain();
         master.gain.value = rtOutputMuted() ? 0 : aiVolumeGain();
-        master.connect(ac.destination);
         RT.gGain = master; out = master;
       }
     } catch (e) { RT.gGain = null; out = ac.destination; }
+    // 🎧 안드로이드·삼성 인터넷: master(gGain) → MediaStreamDestination → <audio id="glAudioEl"> 로 내보내
+    //    OS 의 <audio> 태그 블루투스 라우팅을 타게 한다. createMediaStreamDestination·<audio> 가 없거나
+    //    연결·재생에서 예외가 나면 곧바로 master → ac.destination 직결로 안전 폴백한다.
+    var bridged = false;
+    if (RT.gGain && typeof ac.createMediaStreamDestination === 'function' && typeof document !== 'undefined' && typeof window.HTMLAudioElement !== 'undefined') {
+      try {
+        var dest = ac.createMediaStreamDestination();
+        var el = glAudioElEnsure();
+        el.srcObject = dest.stream;
+        el.muted = false;
+        el.volume = 1;
+        var pp = el.play();
+        if (pp && pp.catch) pp.catch(function () { });
+        RT.gGain.connect(dest);
+        RT.gStreamDest = dest;
+        RT.gBridge = true;
+        bridged = true;
+      } catch (e) {
+        try { if (RT.gGain) RT.gGain.disconnect(); } catch (x) { }
+        glAudioElCleanup();
+        bridged = false;
+      }
+    }
+    if (!bridged) {
+      try { if (RT.gGain) RT.gGain.connect(ac.destination); } catch (e) { }
+    }
     // 🎧 좌우 분리 체인(ChannelMergerNode/패너)은 '이어폰 좌우'(split)일 때만 만든다 —
-    // '양쪽 출력'(off)·'한쪽 출력'(oneway)은 위 master GainNode → destination 직결(ChannelMerger 미사용)
+    // '양쪽 출력'(off)·'한쪽 출력'(oneway)은 위 master GainNode → (브릿지 <audio> 또는 destination) 직결(ChannelMerger 미사용)
     // (destination.channelCount·channelInterpretation 같은 출력 장치 설정은 직접 건드리지 않는다 — 안드로이드·삼성 인터넷의 오디오 라우팅과 충돌할 수 있음)
     rtApplyPan();   // 현재 모드에 맞춰 경로(직결/좌우 분리)를 맞추고 실제 pan·게인을 다시 계산 (모노 장치면 pan 0 · 양쪽 게인 1)
     if (RT.monoOut && aiEarphoneMode() === 'split') aiEarMonoNotice();   // 모노 장치 — 양쪽 출력으로 안전 폴백 안내
@@ -7147,85 +7209,20 @@ window.addEventListener('unhandledrejection', function (e) {
     oaiApplyRouteToSource();
     return true;
   }
-  function oaiSyncRoute() {
-    if (!RT.oaiAc || RT.oaiAc.state === 'closed' || RT.oaiFallback) return;
-    if (aiEarphoneMode() === 'split') oaiSplitOn();
-    else oaiSplitOff();
-  }
-
-  /* 🎧 OpenAI Realtime 원격 오디오 → 좌/우 분리 파이프라인
-     · <audio> 는 srcObject=remoteStream · muted=false · volume=0 · play() 상태로 둔다
-       (안드로이드 크롬은 <audio muted=true> 이면 WebRTC 원격 오디오 트랙 디코딩/라우팅을 멈추는 사례가 있어
-        muted 대신 volume=0 으로 소리만 0으로 막고 요소는 살려 둔다 — AudioContext 와 이중 출력은 없다)
-     · off/oneway: MediaStreamSource → master GainNode(oaiGain) → destination 직결 (ChannelMerger 미사용 · 초기 5fb83e9 버전과 같은 단순 그래프)
-     · split:      MediaStreamSource → [ChannelMergerNode(2) + 좌/우 GainNode](기본) 또는 StereoPannerNode(폴백) → master GainNode → destination
-     · 출력 장치(destination)의 channelCount·channelInterpretation 은 건드리지 않는다 — 안드로이드·삼성 인터넷의 오디오 라우팅과 충돌할 수 있음
-     · 목적지가 모노(maxChannelCount < 2)면 split 에서도 양쪽 출력(L=1.0, R=1.0)으로 안전 폴백
-     · split 인데 좌우 분리 노드를 만들 수 없는 브라우저 환경이면 <audio muted=false · volume=앱 음량> 로 안전 폴백(가운데 출력) */
-  function rtOaiRemoteAudio(stream) {
-    rtOaiAudioStop();
-    RT.remoteStream = stream;
+  /* 🎧 OpenAI off/oneway: AudioContext 를 거치지 않고 RT.audioEl(<audio>) 로 직접 재생 —
+     브라우저 네이티브 WebRTC <audio> 출력이 블루투스 이어폰(미디어 라우팅)으로 가장 확실하게 전달된다. */
+  function oaiDirectPlay() {
     var audioEl = RT.audioEl;
-    if (audioEl) {
-      try {
-        audioEl.srcObject = stream;
-        audioEl.muted = false;   // 🔇 muted=true 대신 volume=0 — 안드로이드 크롬에서 음소리 스트림이 멈추지 않게
-        audioEl.volume = 0;
-        var p0 = audioEl.play();
-        if (p0 && p0.catch) p0.catch(function () { });
-      } catch (e) { }
-    }
-    var AC = window.AudioContext || window.webkitAudioContext;
-    var ok = false;
-    if (AC && stream) {
-      var ac = null;
-      try {
-        ac = new AC();
-        rtResumeCtx(ac);
-        if (typeof ac.createMediaStreamSource !== 'function') throw new Error('media stream source unavailable');
-        var src = ac.createMediaStreamSource(stream);
-        var mono = acIsMono(ac);
-        RT.monoOut = RT.monoOut || mono;
-        // 🔊 앱 출력 음량(제곱 커브) · 한쪽 출력의 한국어 통역(무음) 구간은 GainNode gain=0 으로 소리를 막는다
-        var gn = null, outNode = ac.destination;
-        if (typeof ac.createGain === 'function') {
-          gn = ac.createGain();
-          gn.gain.value = rtOutputMuted() ? 0 : aiVolumeGain();
-          gn.connect(ac.destination);
-          outNode = gn;
-          RT.oaiGain = gn;
-        }
-        RT.oaiAc = ac; RT.oaiSrc = src;
-        RT.oaiMerge = null; RT.oaiPanL = null; RT.oaiPanR = null; RT.oaiPanner = null; RT.oaiMode = '';
-        if (aiEarphoneMode() === 'split') {
-          // 🎧 이어폰 좌우일 때만 ChannelMergerNode(2) + 좌/우 GainNode — L/R 채널을 직접 제어 (StereoPannerNode pan ±1 무음 현상 회피)
-          oaiSplitOn();
-          if (!RT.oaiMode) throw new Error('panner unavailable');   // 좌우 분리 노드를 만들 수 없으면 <audio> 안전 폴백
-        } else {
-          // 🔊 양쪽 출력(off)·한쪽 출력(oneway)은 ChannelMergerNode 를 거치지 않고 master GainNode 직결
-          src.connect(outNode);
-        }
-        ok = true;
-      } catch (e) {
-        try { if (ac && ac.state !== 'closed') ac.close(); } catch (x) { }
-        RT.oaiAc = null; RT.oaiSrc = null; RT.oaiPanner = null; RT.oaiGain = null; RT.oaiMerge = null; RT.oaiPanL = null; RT.oaiPanR = null; RT.oaiMode = '';
-      }
-    }
-    RT.oaiFallback = !ok;
-    if (!ok && audioEl) {
-      try {
-        audioEl.muted = false;   // 폴백: 좌우 분리 없이 <audio>로 직접 재생
-        audioEl.volume = rtOutputMuted() ? 0 : aiVolumeGain();   // 🔊 앱 출력 음량(0~1)
-        var p1 = audioEl.play();
-        if (p1 && p1.catch) p1.catch(function () { });
-      } catch (e) { }
-    } else if (audioEl && !RT.oaiFallback) {
-      try { audioEl.muted = false; audioEl.volume = 0; } catch (e) { }
-    }
-    RT.pan = rtApplyPan();
-    if (rtMonoOut() && aiEarphoneMode() === 'split') aiEarMonoNotice();   // 모노 장치 — 양쪽 출력으로 안전 폴백 안내
+    if (!audioEl) return;
+    try {
+      audioEl.muted = false;
+      audioEl.volume = rtOutputMuted() ? 0 : aiVolumeGain();   // 🔊 앱 출력 음량 · 한쪽 출력 한국어 통역(무음) 구간 0
+      var p = audioEl.play();
+      if (p && p.catch) p.catch(function () { });
+    } catch (e) { }
   }
-  function rtOaiAudioStop() {
+  /* OpenAI split 전용 AudioContext 경로(MediaStreamSource → ChannelMerger/좌우 Gain → master Gain → destination) 해제 */
+  function oaiAcTearDown() {
     if (RT.oaiSrc) { try { RT.oaiSrc.disconnect(); } catch (e) { } }
     if (RT.oaiPanner) { try { RT.oaiPanner.disconnect(); } catch (e) { } }
     if (RT.oaiMerge) { try { RT.oaiMerge.disconnect(); } catch (e) { } }
@@ -7235,7 +7232,122 @@ window.addEventListener('unhandledrejection', function (e) {
     if (RT.oaiAc) { try { if (RT.oaiAc.state !== 'closed') RT.oaiAc.close(); } catch (e) { } }
     RT.oaiAc = null; RT.oaiSrc = null; RT.oaiPanner = null; RT.oaiGain = null;
     RT.oaiMerge = null; RT.oaiPanL = null; RT.oaiPanR = null; RT.oaiMode = '';
-    RT.oaiFallback = false; RT.remoteStream = null;
+  }
+  /* split 모드의 AudioContext 좌우 분리 경로 생성 — 실패하면 false(<audio> 안전 폴백) */
+  function oaiAcBuild() {
+    var stream = RT.remoteStream;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || !stream) return false;
+    var ac = null;
+    try {
+      ac = new AC();
+      rtResumeCtx(ac);
+      if (typeof ac.createMediaStreamSource !== 'function') throw new Error('media stream source unavailable');
+      var src = ac.createMediaStreamSource(stream);
+      var mono = acIsMono(ac);
+      RT.monoOut = RT.monoOut || mono;
+      // 🔊 앱 출력 음량(제곱 커브) · 한쪽 출력의 한국어 통역(무음) 구간은 GainNode gain=0 으로 소리를 막는다
+      var gn = null, outNode = ac.destination;
+      if (typeof ac.createGain === 'function') {
+        gn = ac.createGain();
+        gn.gain.value = rtOutputMuted() ? 0 : aiVolumeGain();
+        gn.connect(ac.destination);
+        outNode = gn;
+        RT.oaiGain = gn;
+      }
+      RT.oaiAc = ac; RT.oaiSrc = src;
+      RT.oaiMerge = null; RT.oaiPanL = null; RT.oaiPanR = null; RT.oaiPanner = null; RT.oaiMode = '';
+      if (aiEarphoneMode() === 'split') {
+        // 🎧 이어폰 좌우일 때만 ChannelMergerNode(2) + 좌/우 GainNode — L/R 채널을 직접 제어 (StereoPannerNode pan ±1 무음 현상 회피)
+        oaiSplitOn();
+        if (!RT.oaiMode) throw new Error('panner unavailable');   // 좌우 분리 노드를 만들 수 없으면 <audio> 안전 폴백
+      } else {
+        src.connect(outNode);
+      }
+      return true;
+    } catch (e) {
+      oaiAcTearDown();
+      return false;
+    }
+  }
+  /* 출력 모드 전환을 OpenAI 경로에 반영
+     · off/oneway → <audio> 직접 재생 (AudioContext 없음)
+     · split → AudioContext + ChannelMergerNode(2) 좌우 분리, <audio> volume 0 */
+  function oaiSyncRoute() {
+    if (!RT.remoteStream) return;   // 아직 원격 오디오가 도착하지 않음
+    if (aiEarphoneMode() === 'split') {
+      if (RT.oaiFallback) return;   // 좌우 분리 노드를 만들 수 없는 환경 — <audio> 안전 폴백 유지
+      if (RT.oaiDirect || !RT.oaiAc || RT.oaiAc.state === 'closed') {
+        // off/oneway 직접 재생 → split: AudioContext 좌우 분리 경로를 만들고 <audio> 는 volume 0
+        if (RT.oaiAc) oaiAcTearDown();
+        RT.oaiDirect = false;
+        var ok = oaiAcBuild();
+        RT.oaiFallback = !ok;
+        if (RT.audioEl) {
+          try {
+            RT.audioEl.muted = false;
+            RT.audioEl.volume = ok ? 0 : (rtOutputMuted() ? 0 : aiVolumeGain());
+            if (!ok) { var p = RT.audioEl.play(); if (p && p.catch) p.catch(function () { }); }
+          } catch (e) { }
+        }
+      } else if (RT.oaiMode === '') {
+        oaiSplitOn();
+      }
+    } else {
+      // split → off/oneway: AudioContext 분리 노드를 끊고 <audio> 직접 재생으로 복귀
+      var wasDirect = RT.oaiDirect && !RT.oaiFallback;
+      if (RT.oaiAc || RT.oaiMerge || RT.oaiPanL || RT.oaiPanR || RT.oaiPanner || RT.oaiGain || RT.oaiSrc) { oaiAcTearDown(); wasDirect = false; }
+      RT.oaiFallback = false; RT.oaiDirect = true;
+      if (!wasDirect) oaiDirectPlay();
+    }
+  }
+
+  /* 🎧 OpenAI Realtime 원격 오디오 출력 경로
+     · off/oneway: AudioContext 를 만들지 않고 <audio> 태그로 직접 재생 — srcObject=remoteStream · muted=false ·
+       volume = 앱 음량(무음 구간 0) · play(). 브라우저 네이티브 WebRTC <audio> 출력이 블루투스 이어폰 라우팅에 가장 확실하다.
+       (안드로이드 크롬은 <audio muted=true> 이면 원격 오디오 트랙 디코딩/라우팅을 멈추는 사례가 있어 muted 대신 volume 으로 막는다)
+     · split:      MediaStreamSource → [ChannelMergerNode(2) + 좌/우 GainNode](기본) 또는 StereoPannerNode(폴백) → master GainNode → destination,
+                   <audio> 는 muted=false · volume=0 으로 살려 두기만 한다(이중 출력 없음)
+     · 출력 장치(destination)의 channelCount·channelInterpretation 은 건드리지 않는다 — 안드로이드·삼성 인터넷의 오디오 라우팅과 충돌할 수 있음
+     · 목적지가 모노(maxChannelCount < 2)면 split 에서도 양쪽 출력(L=1.0, R=1.0)으로 안전 폴백
+     · split 인데 좌우 분리 노드를 만들 수 없는 브라우저 환경이면 <audio muted=false · volume=앱 음량> 로 안전 폴백(가운데 출력)
+     · 모드가 바뀌면 oaiSyncRoute(): off/oneway → split 이면 AudioContext 경로를 만들고, split → off/oneway 이면
+       분리 노드를 끊고 <audio> 직접 재생으로 돌아온다 */
+  function rtOaiRemoteAudio(stream) {
+    rtOaiAudioStop();
+    RT.remoteStream = stream;
+    var audioEl = RT.audioEl;
+    if (audioEl) {
+      try {
+        audioEl.srcObject = stream;
+        audioEl.muted = false;   // 🔇 muted=true 대신 volume 제어 — 안드로이드 크롬에서 음소리 스트림이 멈추지 않게
+      } catch (e) { }
+    }
+    // 🔊 양쪽 출력(off)·한쪽 출력(oneway): AudioContext 를 거치지 않고 <audio> 태그로 직접 재생
+    //    (브라우저 네이티브 WebRTC <audio> 출력 → 블루투스 이어폰 라우팅에 가장 확실)
+    if (aiEarphoneMode() !== 'split') {
+      RT.oaiDirect = true; RT.oaiFallback = false;
+      oaiDirectPlay();
+      RT.pan = rtApplyPan();
+      return;
+    }
+    // 🎧 이어폰 좌우(split): AudioContext + ChannelMergerNode(2) 좌우 분리 경로, <audio> 는 volume 0
+    var ok = oaiAcBuild();
+    RT.oaiDirect = false; RT.oaiFallback = !ok;
+    if (audioEl) {
+      try {
+        audioEl.muted = false;
+        audioEl.volume = ok ? 0 : (rtOutputMuted() ? 0 : aiVolumeGain());
+        var p1 = audioEl.play();
+        if (p1 && p1.catch) p1.catch(function () { });
+      } catch (e) { }
+    }
+    RT.pan = rtApplyPan();
+    if (rtMonoOut() && aiEarphoneMode() === 'split') aiEarMonoNotice();   // 모노 장치 — 양쪽 출력으로 안전 폴백 안내
+  }
+  function rtOaiAudioStop() {
+    oaiAcTearDown();
+    RT.oaiFallback = false; RT.oaiDirect = false; RT.remoteStream = null;
   }
 
   function rtPeer(stream, secret) {
@@ -7395,6 +7507,7 @@ window.addEventListener('unhandledrejection', function (e) {
     glMicStop();
     glPlayStop();
     if (RT.gOutCtx) { try { if (RT.gOutCtx.state !== 'closed') RT.gOutCtx.close(); } catch (e) { } RT.gOutCtx = null; }
+    glAudioElCleanup();   // 🎧 Gemini 출력 브릿지 <audio id="glAudioEl"> 정리(pause · srcObject=null · DOM 제거)
     RT.gPanner = null; RT.gMerge = null; RT.gPanL = null; RT.gPanR = null; RT.gGain = null; RT.gMode = '';
     RT.monoOut = false; RT.monoNoticed = false;
     rtOaiAudioStop();
@@ -7442,6 +7555,7 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.panDir = 0; RT.pan = 0; RT.muted = false; RT.bigText = '';
     RT.turnText = '';
     RT.monoNoticed = false;
+    glAudioElCleanup();   // 🎧 남아 있는 Gemini 출력 브릿지 <audio id="glAudioEl"> 정리
     clearTimeout(RT.gInTimer); RT.gInTimer = null;
     rtRender();
   }
@@ -8394,6 +8508,7 @@ window.addEventListener('unhandledrejection', function (e) {
             wsState: RT.ws ? RT.ws.readyState : -1, setupDone: RT.gSetupDone, gModel: RT.gModel,
             hasHandle: !!RT.gHandle, goAway: RT.gGoAway, resuming: RT.gResuming, resumes: RT.gResumes,
             hasMic: !!RT.gMic, hasOut: !!RT.gOutCtx, outSrcs: (RT.gOutSrcs || []).length,
+            outRate: RT.gOutCtx ? RT.gOutCtx.sampleRate : null, bridge: !!RT.gBridge,
             inBuf: RT.gIn || '', userMsgId: RT.gUserMsgId || 0
           },
           earphone: {
@@ -8413,7 +8528,9 @@ window.addEventListener('unhandledrejection', function (e) {
             oaiPanner: (RT.oaiPanner && RT.oaiPanner.pan) ? Number(RT.oaiPanner.pan.value) : null,
             oaiMode: RT.oaiMode || '', oaiMerge: !!RT.oaiMerge, oaiL: RT.oaiPanL ? Number(RT.oaiPanL.gain.value) : null, oaiR: RT.oaiPanR ? Number(RT.oaiPanR.gain.value) : null,
             oaiGain: RT.oaiGain ? Number(RT.oaiGain.gain.value) : null,
-            oaiAudio: !!RT.oaiAc, oaiFallback: !!RT.oaiFallback,
+            oaiAudio: !!RT.oaiAc, oaiFallback: !!RT.oaiFallback, oaiDirect: !!RT.oaiDirect,
+            gBridge: !!RT.gBridge, gStreamDest: !!RT.gStreamDest, gSampleRate: RT.gOutCtx ? RT.gOutCtx.sampleRate : null,
+            gAudioEl: RT.gAudioEl ? { id: RT.gAudioEl.id, muted: !!RT.gAudioEl.muted, volume: Number(RT.gAudioEl.volume), hasStream: !!RT.gAudioEl.srcObject, paused: !!RT.gAudioEl.paused, playsinline: RT.gAudioEl.hasAttribute('playsinline'), inDoc: !!RT.gAudioEl.parentNode } : null,
             monoOut: rtMonoOut(), monoNoticed: !!RT.monoNoticed,
             oaiDestCh: acDestInfo(RT.oaiAc), oaiMono: acIsMono(RT.oaiAc),
             guideText: $('aiEarGuide') ? $('aiEarGuide').textContent.trim() : '',
@@ -8451,7 +8568,8 @@ window.addEventListener('unhandledrejection', function (e) {
       graph: function () {
         return {
           gOutCtx: RT.gOutCtx, gGain: RT.gGain, gMerge: RT.gMerge, gPanL: RT.gPanL, gPanR: RT.gPanR, gPanner: RT.gPanner, gSrcs: (RT.gOutSrcs || []).slice(),
-          oaiAc: RT.oaiAc, oaiSrc: RT.oaiSrc, oaiGain: RT.oaiGain, oaiMerge: RT.oaiMerge, oaiPanL: RT.oaiPanL, oaiPanR: RT.oaiPanR, oaiPanner: RT.oaiPanner
+          oaiAc: RT.oaiAc, oaiSrc: RT.oaiSrc, oaiGain: RT.oaiGain, oaiMerge: RT.oaiMerge, oaiPanL: RT.oaiPanL, oaiPanR: RT.oaiPanR, oaiPanner: RT.oaiPanner,
+          gStreamDest: RT.gStreamDest, gAudioEl: RT.gAudioEl
         };
       },
       tick: rtTick,
