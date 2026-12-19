@@ -2015,7 +2015,7 @@ window.addEventListener('unhandledrejection', function (e) {
         // 예전 버전(이어폰 좌/우 분리 불리언) 저장값 이전
         if (typeof o.aiEarphoneMode === 'undefined' && o.aiEarphoneSplit === true) settings.aiEarphoneMode = 'split';
         // 없어진 '나만듣기'(private) 모드가 저장돼 있으면 양쪽 출력('off')으로 이전
-        if (o.aiEarphoneMode === 'private') settings.aiEarphoneMode = 'off';
+        if (o.aiEarphoneMode === 'private') { settings.aiEarphoneMode = 'off'; saveSettings(); }
       }
     } catch (e) { /* 손상된 값은 무시 */ }
     // 저장값이 비었거나 gemini-2.5-*·gemini-flash-latest(예전 기본값)면 Gemini 4.0 기본값으로 이전.
