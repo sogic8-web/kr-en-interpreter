@@ -212,6 +212,20 @@ SAS Innovate 2027 현장용 **다국어** 동시통역 모바일 웹앱입니다
 - **④ `split`(이어폰 좌우) 전환 때만 `AudioContext` 경로**: `이어폰 좌우`로 바꾸면 그때 `MediaStreamSource → ChannelMergerNode(2)+좌/우 Gain → master Gain → destination` 을 만들고 `<audio>.volume = 0` 으로 전환합니다. 다시 `off`/`oneway` 로 돌아오면 분리 노드를 끊고 `AudioContext` 를 닫아 `<audio>` 직접 재생으로 복귀합니다(`oaiSyncRoute()`, `oaiAcBuild()`, `oaiAcTearDown()`, `oaiDirectPlay()`). `split` 에서 좌우 분리 노드를 만들 수 없는 환경은 종전처럼 `<audio>` 안전 폴백(`oaiFallback`).
 - **검증** — `qa/kr-en-interpreter-upgrade-test.py` 갱신: ① `glOutCtx` 가 옵션 없이 `new AudioContext()`(nargs 0 · 기본 44100Hz)로 만들어지는지, ② Gemini 출력 그래프가 `…→GainNode→MediaStreamAudioDestinationNode`(split 은 `…→ChannelMergerNode→GainNode→MediaStreamAudioDestinationNode`)이고 `<audio id="glAudioEl">`(muted=false·volume=1·srcObject 스트림·playsinline·DOM)로 연결되는지, `createMediaStreamDestination` 이 없는 환경에서 `…→GainNode→AudioDestinationNode` 로 폴백하고 `glAudioEl` 을 만들지 않는지, 세션 종료 시 `glAudioEl` 정리, ③ OpenAI `off`/`oneway` 에서 `AudioContext`·`oaiGain` 없이 `<audio>` 직접 재생(`volume` = 0.4225 / 무음 0 · 슬라이더 실시간 반영), ④ `split` 전환 시 `ChannelMergerNode` 경로 생성 + `<audio> volume 0`, `off`/`oneway` 복귀 시 해제·직접 재생 — **로컬·라이브 전 항목 PASS(241/241)**.
 
+## 🔊 AI 직통 출력 모드 4가지 — 한쪽 한국어 · 한쪽 외국어 분리 + 이어폰 좌우 유지 (2026-12-19)
+
+사용자 요청("이어폰 좌우 기능은 여전히 되지 않음. 한쪽출력 한국어, 한쪽출력 외국어로 나누어 주고 기능도 나누어줘") 뒤 정정("이어폰 좌우를 빼달라는게 아니었는데? 기능구현이 불가능한거야?")에 따라, **`🎧 이어폰 좌우`(`split`)는 그대로 두고** 한쪽 출력을 두 가지로 나눠 **출력 모드 4버튼(1행 4칸)** 으로 정리했습니다.
+
+- **출력 모드 4버튼(1행 4칸 · 컬러 세그먼트, 390×844에서 잘림·넘침 0)**:
+  - `양쪽 출력`(`off`, 인디고) — 한국어·외국어 통역 모두 소리로 (큰 자막 없음)
+  - `한쪽 한국어`(`oneway_ko`, 에메랄드 그린) — **한국어 통역(`panDir -1`)만 소리로**, 외국어 통역(`panDir +1`)은 무음(`Gain 0` / `<audio> volume 0`) + 화면 하단 **큰 외국어 자막 카드**(`🔊 한쪽 한국어 · 외국어 자막`, 언어명 = 현재 상대 언어명, `🔊 크게 듣기` = 상대 언어 TTS)
+  - `한쪽 외국어`(`oneway`, 보라) — **외국어 통역(`panDir +1`)만 소리로**, 한국어 통역(`panDir -1`)은 무음 + **큰 한글 자막 카드**(`🔊 한쪽 외국어 · 한글 자막`, 언어명 `한국어`, `🔊 크게 듣기` = `ko-KR` TTS)
+  - `🎧 이어폰 좌우`(`split`, 청록) — 기존 그대로: `ChannelMergerNode(2)` + 좌/우 `GainNode` (+ `StereoPannerNode` 폴백 · 모노 장치 안전 폴백 · 모노 안내 배너)로 왼쪽(L)=한국어 통역 · 오른쪽(R)=외국어 통역
+- **모드별 안내 배너(2초 자동 숨김)**: `🔊 한쪽 한국어 ON — 한국어 통역만 소리로 들리고, 외국어 통역은 소리 없이 큰 자막으로 보여 줍니다` / `🔊 한쪽 외국어 ON — 외국어 통역만 소리로 나가고, 한국어 통역은 소리 없이 큰 한글 자막으로 보여 줍니다` / 이어폰 좌우는 기존 문구 유지.
+- **오디오 경로**: `off`·`oneway_ko`·`oneway` 는 직결(`GainNode → 출력` / `<audio>` 직접 재생)이고, `split` 일 때만 기존 `ChannelMergerNode(2)` 경로(OpenAI는 그때만 AudioContext 생성)를 탑니다. `rtOutputMuted()` 가 모드·방향별 무음 방향을 정하고, `rtBigDir()` 가 큰 자막 카드 방향을 정합니다(한쪽 한국어 `+1` / 한쪽 외국어 `-1`).
+- **저장값 호환**: `oneway_ko`·`oneway`·`split` 그대로 유지, 예전 불리언 `aiEarphoneSplit=true` → `split` 으로 이전(저장), 없앤 `private`(나만듣기) → `off`.
+- **검증** — `qa/kr-en-interpreter-upgrade-test.py` 를 4모드 기준으로 갱신해 **로컬·라이브 전 항목 PASS** (4버튼 1행 4칸 · 4색 구분 · 한쪽 한국어/한쪽 외국어 무음·큰 자막·크게 듣기 TTS · split ChannelMerger 경로·모드 전환 재연결·모노 폴백·StereoPanner 폴백 · 저장값 이전).
+
 ## 호환성
 
 - 저장 키(`kim_sdc_interpreter_v1`)와 퀵문구 키(`kim_sdc_quick_phrases_v1`)는 그대로라, 예전에 저장한 설정·퀵문구가 그대로 이어집니다. 새 항목은 `partnerLang`(상대 언어, 기본 `en`), `talkAsr`(1:1 음성인식 방식, 기본 `auto`), `realtimeProvider`(`openai` 기본 / `gemini`), `realtimeModel`(`gpt-realtime-2.1`), `realtimeVoice`(`marin`), `geminiLiveModel`(`gemini-live-1`), `geminiLiveVoice`(`Kore`), `aiEarphoneMode`(`off` 기본 / `oneway` / `split` / `private`), `aiVolume`(AI 직통 출력 음량 %, 기본 `65`)입니다.

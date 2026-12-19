@@ -1035,25 +1035,26 @@
   .ai-prov button.on{background:#fff;color:var(--brand-d);box-shadow:0 1px 3px rgba(16,26,43,.14);}
   .ai-prov button:disabled{opacity:.55;}
 
-  /* 출력 모드 선택 — 양쪽 출력 | 한쪽 출력 | 🎧 이어폰 좌우 (1행 3칸 · 컬러 세그먼트)
+  /* 출력 모드 선택 — 양쪽 출력 | 한쪽 한국어 | 한쪽 외국어 | 🎧 이어폰 좌우 (1행 4칸 · 컬러 세그먼트)
      · 위 엔진 선택(.ai-prov): 회색 트랙(#edf1f7) + 흰색 선택 알약 → '엔진 설정' 느낌
      · 아래 출력 모드(.ai-ear-seg): 모드별 컬러 트랙(틴트 배경+컬러 테두리) + 진한 컬러 솔리드 알약(흰 글씨)
-       off=인디고 / oneway=보라 / split=청록 */
+       off(양쪽 출력)=인디고 / oneway_ko(한쪽 한국어)=에메랄드 그린 / oneway(한쪽 외국어)=보라 / split(이어폰 좌우)=청록 */
   .ai-ear{
     flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;
     padding:6px 12px 0;min-width:0;
     --ear-bg:#e0e7ff;--ear-bd:#a5b4fc;--ear-fg:#3730a3;--ear-on:#3730a3;--ear-on-sh:rgba(55,48,163,.30);
   }
+  .ai-ear[data-mode="oneway_ko"]{--ear-bg:#d1fae5;--ear-bd:#6ee7b7;--ear-fg:#065f46;--ear-on:#059669;--ear-on-sh:rgba(5,150,105,.30);}
   .ai-ear[data-mode="oneway"]{--ear-bg:#ede9fe;--ear-bd:#c4b5fd;--ear-fg:#5b21b6;--ear-on:#6d28d9;--ear-on-sh:rgba(109,40,217,.30);}
   .ai-ear[data-mode="split"]{--ear-bg:#d9f4fb;--ear-bd:#7dd3fc;--ear-fg:#155e75;--ear-on:#0e7490;--ear-on-sh:rgba(14,116,144,.30);}
   .ai-ear-seg{
-    flex:1 1 100%;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;
+    flex:1 1 100%;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;
     padding:3px;background:var(--ear-bg);border:1px solid var(--ear-bd);border-radius:10px;
     transition:background .15s,border-color .15s;
   }
   .ai-ear-seg button{
-    height:29px;padding:0 3px;border-radius:7px;min-width:0;
-    font-size:11.5px;font-weight:800;letter-spacing:-.35px;color:var(--ear-fg);
+    height:29px;padding:0 2px;border-radius:7px;min-width:0;
+    font-size:10.5px;font-weight:800;letter-spacing:-.45px;color:var(--ear-fg);
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     transition:background .15s,color .15s,box-shadow .15s;
   }
@@ -1066,6 +1067,7 @@
     word-break:keep-all;overflow-wrap:anywhere;
   }
   .ai-ear.guide-on .ai-ear-guide{display:block;}
+  .ai-ear[data-mode="oneway_ko"] .ai-ear-guide{color:#065f46;background:#ecfdf5;border-color:#a7f3d0;}
   .ai-ear[data-mode="oneway"] .ai-ear-guide{color:#5b21b6;background:#f5f3ff;border-color:#ddd6fe;}
 
   /* 🔊 AI 직통 출력 음량(0~100%) — 안드로이드 '통화 볼륨'이 최소여도 클 때 앱에서 게인을 더 줄인다 */
@@ -1103,7 +1105,7 @@
   }
   .ai-vol[data-level="zero"] .ai-vol-val{color:#b42318;}
 
-  /* 🎧 이어폰2 — 외국어 통역을 무음으로 막고 화면에 크게 보여 주는 자막 카드 */
+  /* 🔊 한쪽 출력 — 소리로 나가지 않는 방향의 통역을 화면에 크게 보여 주는 자막 카드 */
   .ai-big{
     display:none;flex:0 0 auto;margin:8px 12px 0;padding:10px 12px 11px;
     background:#fff;border:2px solid #2a70e8;border-radius:14px;
@@ -1131,11 +1133,16 @@
     word-break:break-word;overflow-wrap:anywhere;white-space:pre-wrap;
     max-height:190px;overflow-y:auto;
   }
-  /* 한쪽 출력 — 한국어 통역을 소리 없이 크게 보여 주는 한글 자막 카드 */
+  /* 한쪽 외국어 — 한국어 통역을 소리 없이 크게 보여 주는 한글 자막 카드 (보라) */
   .ai-big[data-mode="oneway"]{border-color:#6d28d9;box-shadow:0 6px 18px rgba(91,33,182,.18);}
   .ai-big[data-mode="oneway"] .ai-big-tag{color:#5b21b6;background:#f5f3ff;border-color:#ddd6fe;}
   .ai-big[data-mode="oneway"] .ai-big-listen{background:#6d28d9;box-shadow:0 2px 8px rgba(91,33,182,.22);}
   .ai-big[data-mode="oneway"] .ai-big-text{font-size:26px;line-height:1.32;}
+  /* 한쪽 한국어 — 외국어 통역을 소리 없이 크게 보여 주는 외국어 자막 카드 (에메랄드 그린) */
+  .ai-big[data-mode="oneway_ko"]{border-color:#059669;box-shadow:0 6px 18px rgba(5,150,105,.18);}
+  .ai-big[data-mode="oneway_ko"] .ai-big-tag{color:#065f46;background:#ecfdf5;border-color:#a7f3d0;}
+  .ai-big[data-mode="oneway_ko"] .ai-big-listen{background:#059669;box-shadow:0 2px 8px rgba(5,150,105,.22);}
+  .ai-big[data-mode="oneway_ko"] .ai-big-text{font-size:24px;line-height:1.3;}
 
   /* 키 없음 */
   .ai-gate{display:none;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px;}
@@ -1479,11 +1486,12 @@
       <button type="button" data-prov="gemini" role="tab" aria-selected="false">Gemini Live</button>
     </div>
 
-    <!-- 출력 모드(1행 3칸 · 컬러 세그먼트): 양쪽 출력 | 한쪽 출력(한국어 통역 = 무음 + 큰 한글 자막) | 🎧 이어폰 좌우 -->
+    <!-- 출력 모드(1행 4칸 · 컬러 세그먼트): 양쪽 출력 | 한쪽 한국어(외국어 통역 = 무음 + 큰 외국어 자막) | 한쪽 외국어(한국어 통역 = 무음 + 큰 한글 자막) | 🎧 이어폰 좌우 -->
     <div class="ai-ear" id="aiEar" data-mode="off">
       <div class="ai-ear-seg" id="aiEarSeg" role="radiogroup" aria-label="출력 모드">
-        <button type="button" data-ear="off" role="radio" aria-checked="true" aria-pressed="false" title="양쪽 출력 — 양쪽에서 함께 재생">양쪽 출력</button>
-        <button type="button" data-ear="oneway" role="radio" aria-checked="false" aria-pressed="false" title="한쪽 출력 — 한국어 통역은 소리 없이 큰 한글 자막, 외국어 통역은 스피커 소리로">한쪽 출력</button>
+        <button type="button" data-ear="off" role="radio" aria-checked="true" aria-pressed="false" title="양쪽 출력 — 한국어·외국어 통역을 모두 소리로">양쪽 출력</button>
+        <button type="button" data-ear="oneway_ko" role="radio" aria-checked="false" aria-pressed="false" title="한쪽 한국어 — 한국어 통역만 소리로, 외국어 통역은 소리 없이 큰 외국어 자막으로">한쪽 한국어</button>
+        <button type="button" data-ear="oneway" role="radio" aria-checked="false" aria-pressed="false" title="한쪽 외국어 — 외국어 통역만 소리로, 한국어 통역은 소리 없이 큰 한글 자막으로">한쪽 외국어</button>
         <button type="button" data-ear="split" role="radio" aria-checked="false" aria-pressed="false" title="이어폰 좌우 — 왼쪽(L): 한국어 통역 · 오른쪽(R): 외국어 통역">🎧 이어폰 좌우</button>
       </div>
       <!-- 🔊 출력 음량(0~100%) — 기기 통화 볼륨이 최소여도 클 때 앱에서 더 줄인다 -->
@@ -1523,11 +1531,11 @@
     <!-- AI 직통 대화 -->
     <main class="timeline ai-timeline" id="aiTimeline" aria-live="polite"></main>
 
-    <!-- 큰 자막 카드 — 한쪽 출력: 한국어 통역(무음) -->
+    <!-- 큰 자막 카드 — 한쪽 한국어: 외국어 통역(무음) / 한쪽 외국어: 한국어 통역(무음) -->
     <div class="ai-big" id="aiBig" data-mode="" aria-live="polite">
       <div class="ai-big-head">
-        <span class="ai-big-tag" id="aiBigTag">🔊 한쪽 출력 · 한글 자막</span>
-        <span class="ai-big-lang" id="aiBigLang">영어</span>
+        <span class="ai-big-tag" id="aiBigTag">🔊 한쪽 외국어 · 한글 자막</span>
+        <span class="ai-big-lang" id="aiBigLang">한국어</span>
         <button class="ai-big-listen" id="aiBigListen" type="button">🔊 크게 듣기</button>
       </div>
       <div class="ai-big-text" id="aiBigText"></div>
@@ -1990,7 +1998,7 @@ window.addEventListener('unhandledrejection', function (e) {
     realtimeVoice: 'marin',
     geminiLiveModel: 'gemini-live-1',
     geminiLiveVoice: 'Kore',
-    // 출력 모드 — 'off'(양쪽 출력) | 'oneway'(한쪽 출력: 한국어 통역 = 무음 + 큰 한글 자막) | 'split'(이어폰 좌우 분리)
+    // 출력 모드 — 'off'(양쪽 출력) | 'oneway_ko'(한쪽 한국어: 한국어 통역만 소리, 외국어 통역 = 무음 + 큰 외국어 자막) | 'oneway'(한쪽 외국어: 외국어 통역만 소리, 한국어 통역 = 무음 + 큰 한글 자막) | 'split'(🎧 이어폰 좌우 분리)
     aiEarphoneMode: 'off',
     // AI 직통 출력 음량(0~100 정수) — 0이면 완전 무음, 100이면 기존 최대(1.0). 기본 65(제곱 커브 0.4225 ≈ -7.5dB)
     aiVolume: AI_VOLUME_DEFAULT,
@@ -2013,7 +2021,7 @@ window.addEventListener('unhandledrejection', function (e) {
           if (typeof o[k] !== 'undefined') settings[k] = o[k];
         });
         // 예전 버전(이어폰 좌/우 분리 불리언) 저장값 이전
-        if (typeof o.aiEarphoneMode === 'undefined' && o.aiEarphoneSplit === true) settings.aiEarphoneMode = 'split';
+        if (typeof o.aiEarphoneMode === 'undefined' && o.aiEarphoneSplit === true) { settings.aiEarphoneMode = 'split'; saveSettings(); }
         // 없어진 '나만듣기'(private) 모드가 저장돼 있으면 양쪽 출력('off')으로 이전
         if (o.aiEarphoneMode === 'private') { settings.aiEarphoneMode = 'off'; saveSettings(); }
       }
@@ -2082,7 +2090,7 @@ window.addEventListener('unhandledrejection', function (e) {
       saveSettings();
     }
     // 출력 모드: 알 수 없는 값(없앤 'private' 포함)이면 양쪽 출력('off')
-    if (['off', 'oneway', 'split'].indexOf(String(settings.aiEarphoneMode || '')) < 0) {
+    if (['off', 'oneway_ko', 'oneway', 'split'].indexOf(String(settings.aiEarphoneMode || '')) < 0) {
       settings.aiEarphoneMode = 'off';
       saveSettings();
     }
@@ -5904,9 +5912,10 @@ window.addEventListener('unhandledrejection', function (e) {
   function rtHasKey(prov) { return !!rtKeyFor(prov || rtProvider()); }
 
   /* ═══ 출력 모드 — 스테레오 패닝 · 무음 · 큰 자막 규칙 ═══════════════════
-     · 'off'    → pan 0 · 항상 들림 (양쪽 출력)
-     · 'oneway' → 한쪽 출력: 한국어 통역(panDir -1) = 무음(Gain 0) + 큰 한글 자막 / 외국어 통역(panDir +1) = pan 0 · Gain 1 스피커 출력
-     · 'split'  → 이어폰 좌우: 한국어 통역 = -1 (왼쪽 L) · 외국어 통역 = +1 (오른쪽 R)
+     · 'off'       → pan 0 · 항상 들림 (양쪽 출력)
+     · 'oneway_ko' → 한쪽 한국어: 한국어 통역(panDir -1)만 소리로 / 외국어 통역(panDir +1) = 무음(Gain 0) + 큰 외국어 자막
+     · 'oneway'    → 한쪽 외국어: 외국어 통역(panDir +1)만 소리로 / 한국어 통역(panDir -1) = 무음(Gain 0) + 큰 한글 자막
+     · 'split'     → 이어폰 좌우: 한국어 통역 = -1 (왼쪽 L) · 외국어 통역 = +1 (오른쪽 R)
      · 사용자 발화 전사에 한글이 있으면(한국어 발화 → AI가 외국어로 통역) 즉시 panDir +1,
        한글 없는 외국어면(AI가 한국어로 통역) 즉시 panDir -1.
      · 이어서 AI 응답 자막이 들어오면 한글이면 -1, 다른 문자(알파벳·가나·한자 등)면 +1로 보정. */
@@ -5928,15 +5937,19 @@ window.addEventListener('unhandledrejection', function (e) {
   }
   function aiEarphoneMode() {
     var m = settings.aiEarphoneMode;
-    return (m === 'oneway' || m === 'split') ? m : 'off';
+    return (m === 'oneway_ko' || m === 'oneway' || m === 'split') ? m : 'off';
   }
-  /* 큰 자막 카드로 보여 주는 방향 — oneway: 한국어 통역(-1) / 그 외: 없음(0) */
+  /* 큰 자막 카드로 보여 주는 방향 — 한쪽 한국어: 외국어 통역(+1) / 한쪽 외국어: 한국어 통역(-1) / 양쪽 출력·이어폰 좌우: 없음(0) */
   function rtBigDir(mode) {
     mode = mode || aiEarphoneMode();
-    return mode === 'oneway' ? -1 : 0;
+    return mode === 'oneway_ko' ? 1 : mode === 'oneway' ? -1 : 0;
   }
+  /* 소리를 막아야 하는 방향인지 — 한쪽 한국어는 외국어 통역(+1), 한쪽 외국어는 한국어 통역(-1)이 무음 (이어폰 좌우는 무음 없음) */
   function rtOutputMuted() {
-    return aiEarphoneMode() === 'oneway' && RT.panDir === -1;  // 한쪽 출력 — 한국어 통역 무음(큰 한글 자막)
+    var mode = aiEarphoneMode();
+    if (mode === 'oneway_ko') return RT.panDir === 1;
+    if (mode === 'oneway') return RT.panDir === -1;
+    return false;
   }
   /* ── 🔊 AI 직통 출력 음량(0~100) ─────────────────────────────────────
      · 안드로이드 크롬은 마이크+실시간 음성 출력을 '통화(In-Communication)' 볼륨으로 보내
@@ -6100,28 +6113,36 @@ window.addEventListener('unhandledrejection', function (e) {
     return rtApplyPan();
   }
 
-  /* 큰 자막 카드에 올릴 지금의 한국어 통역문 (진행 중 응답 → 마지막 말풍선) — 한쪽 출력 전용 */
+  /* 큰 자막 카드에 올릴 지금의 통역문 — 한쪽 출력에서 소리로 나가지 않는 방향의 통역문
+     (진행 중인 응답 → 마지막 말풍선 순서로 찾는다) */
   function rtCurrentBigText(mode) {
-    if (rtBigDir(mode) !== -1) return '';
-    if (RT.curResp && RT.curResp.text && hasHangul(RT.curResp.text)) return cleanOut(RT.curResp.text);
+    var bd = rtBigDir(mode);
+    if (!bd) return '';
+    if (RT.curResp && RT.curResp.text) {
+      var d = rtReplyPanDir(RT.curResp.text);
+      if (d === bd) return cleanOut(RT.curResp.text);
+    }
     for (var i = RT.msgs.length - 1; i >= 0; i--) {
       var m = RT.msgs[i];
-      if (m && m.dst && m.to === 'ko') return m.dst;
+      if (!m || !m.dst) continue;
+      if (bd === 1 ? m.dir === 'out' : m.to === 'ko') return m.dst;
     }
     return '';
   }
   function rtPaintBig() {
     var box = $('aiBig'), txtEl = $('aiBigText'), langEl = $('aiBigLang'), tagEl = $('aiBigTag');
     if (!box) return;
-    var bd = rtBigDir();
+    var mode = aiEarphoneMode();
+    var bd = rtBigDir(mode);
     var show = !!bd && RT.state === 'live' && RT.panDir === bd && !!(RT.bigText || '').trim();
     box.classList.toggle('show', !!show);
-    box.setAttribute('data-mode', show ? 'oneway' : '');
+    box.setAttribute('data-mode', show ? mode : '');
     if (txtEl) txtEl.textContent = show ? RT.bigText : '';
-    if (langEl) langEl.textContent = '한국어';
-    if (tagEl) tagEl.textContent = '🔊 한쪽 출력 · 한글 자막';
+    if (langEl) langEl.textContent = bd === 1 ? langName(partnerKey()) : '한국어';
+    if (tagEl) tagEl.textContent = bd === 1 ? '🔊 한쪽 한국어 · 외국어 자막' : '🔊 한쪽 외국어 · 한글 자막';
   }
-  /* 🔉 크게 듣기 — 무음으로 막은 한국어 통역문을 ko-KR TTS로 읽어 준다 (한쪽 출력 전용) */
+  /* 🔉 크게 듣기 — 무음으로 막은 방향의 통역문을 그 언어 TTS로 읽어 준다
+     (한쪽 한국어: 상대 언어 TTS / 한쪽 외국어: 한국어 ko-KR TTS) */
   function rtBigListen() {
     var text = cleanOut(RT.bigText || '');
     if (!text) return;
@@ -6129,13 +6150,16 @@ window.addEventListener('unhandledrejection', function (e) {
       toast('이 브라우저는 음성 합성을 지원하지 않습니다. 화면의 큰 자막을 보여 주세요.', 3200);
       return;
     }
+    var bd = rtBigDir();
+    var key = bd === 1 ? partnerKey() : 'ko';
+    var ln = key === 'ko' ? '한국어' : langName(key);
     try {
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(text);
-      u.lang = bcp('ko');
+      u.lang = bcp(key);
       u.rate = 0.95; u.volume = 1;
       window.speechSynthesis.speak(u);
-      toast('🔊 한국어 통역을 소리로 읽어 줍니다.', 2000);
+      toast('🔊 ' + ln + ' 통역을 소리로 읽어 줍니다.', 2000);
     } catch (e) { toast('음성 재생을 시작하지 못했습니다. 자막을 보여 주세요.', 2600); }
   }
   /* 🎧 출력 모드 안내 배너 — 모드를 고른 순간에만 잠깐(2초) 보여 주고 자동으로 숨긴다.
@@ -6169,7 +6193,8 @@ window.addEventListener('unhandledrejection', function (e) {
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     if (guide) {
-      if (mode === 'oneway') guide.textContent = '🔊 한쪽 출력 ON — 한국어 통역은 소리 없이 큰 한글 자막으로, 외국어 통역은 스피커 소리로 나갑니다';
+      if (mode === 'oneway_ko') guide.textContent = '🔊 한쪽 한국어 ON — 한국어 통역만 소리로 들리고, 외국어 통역은 소리 없이 큰 자막으로 보여 줍니다';
+      else if (mode === 'oneway') guide.textContent = '🔊 한쪽 외국어 ON — 외국어 통역만 소리로 나가고, 한국어 통역은 소리 없이 큰 한글 자막으로 보여 줍니다';
       else if (mode === 'split') guide.textContent = rtMonoOut()
         ? ('🎧 ' + AI_EAR_MONO_MSG)
         : '🎧 이어폰 좌/우 분리 ON — 왼쪽(L): 한국어 통역 · 오른쪽(R): 외국어 통역 (이어폰 한쪽씩 나눠 끼세요)';
@@ -6188,7 +6213,7 @@ window.addEventListener('unhandledrejection', function (e) {
     return true;
   }
   function setAiEarphoneMode(mode) {
-    mode = (mode === 'oneway' || mode === 'split') ? mode : 'off';
+    mode = (mode === 'oneway_ko' || mode === 'oneway' || mode === 'split') ? mode : 'off';
     var mono = mode === 'split' && rtMonoOut();
     if (mode !== 'split') RT.monoNoticed = false;
     if (settings.aiEarphoneMode !== mode) {
@@ -6201,12 +6226,14 @@ window.addEventListener('unhandledrejection', function (e) {
       rtApplyPan();
       if (RT.state === 'live' || RT.state === 'connecting') {
         toast(mono ? ('🎧 ' + AI_EAR_MONO_MSG)
-          : mode === 'oneway' ? '🔊 한쪽 출력 — 한국어 통역은 소리 없이 큰 한글 자막, 외국어 통역은 스피커 소리로'
+          : mode === 'oneway_ko' ? '🔊 한쪽 한국어 — 한국어 통역만 소리로, 외국어 통역은 큰 자막으로'
+          : mode === 'oneway' ? '🔊 한쪽 외국어 — 외국어 통역만 소리로, 한국어 통역은 큰 한글 자막으로'
           : mode === 'split' ? '🎧 이어폰 좌/우 분리 — 왼쪽(L): 한국어 통역 · 오른쪽(R): 외국어 통역'
           : '🔊 양쪽 출력 — 한국어·외국어 통역을 양쪽에서 함께 재생합니다.', 2600);
       } else {
         toast(mono ? ('🎧 ' + AI_EAR_MONO_MSG)
-          : mode === 'oneway' ? '🔊 한쪽 출력 — 한국어 통역은 큰 한글 자막으로, 외국어 통역은 스피커 소리로 나갑니다.'
+          : mode === 'oneway_ko' ? '🔊 한쪽 한국어 — 한국어 통역만 소리로 들리고, 외국어 통역은 큰 자막으로 보여 줍니다.'
+          : mode === 'oneway' ? '🔊 한쪽 외국어 — 외국어 통역만 소리로 나가고, 한국어 통역은 큰 한글 자막으로 보여 줍니다.'
           : mode === 'split' ? '🎧 이어폰 좌/우 분리 — 이어폰 한쪽은 한국어(L), 다른 쪽은 외국어(R) 통역으로 들립니다.'
           : '🔊 양쪽 출력 — 양쪽에서 함께 재생합니다.', 2400);
       }
@@ -7051,7 +7078,7 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.gPanner = null; RT.gMerge = null; RT.gPanL = null; RT.gPanR = null; RT.gGain = null; RT.gMode = '';
     RT.gBridge = false; RT.gStreamDest = null;
     RT.monoOut = acIsMono(ac);
-    // 마스터 게인 — 🔊 앱 출력 음량(제곱 커브)을 적용하고, 한쪽 출력의 한국어 통역(무음) 구간에서는 0으로 막는다
+    // 마스터 게인 — 🔊 앱 출력 음량(제곱 커브)을 적용하고, 한쪽 출력에서 소리로 나가지 않는 방향(무음) 구간에서는 0으로 막는다
     var out = ac.destination;
     try {
       if (typeof ac.createGain === 'function') {
@@ -7682,7 +7709,7 @@ window.addEventListener('unhandledrejection', function (e) {
     // 🎧 AI 응답 자막 보정 — 한글이면 한국어 통역(-1), 다른 언어 글자면 외국어 통역(+1)
     var rpd = rtReplyPanDir(RT.curResp.text);
     if (rpd) rtSetPanDir(rpd);
-    // 큰 자막 카드 — 한쪽 출력(한국어 통역)이면 실시간 갱신
+    // 큰 자막 카드 — 한쪽 출력에서 무음으로 막은 방향의 통역이면 실시간 갱신
     var bdir = rtBigDir();
     if (bdir && RT.panDir === bdir) { RT.bigText = RT.curResp.text; rtPaintBig(); }
     if (!RT.curResp.msgId) rtAttachReply();
@@ -7895,7 +7922,7 @@ window.addEventListener('unhandledrejection', function (e) {
     }, 200);
   });
 
-  /* 출력 모드 선택 — 양쪽 출력 | 한쪽 출력 | 🎧 이어폰 좌우 (연결 중에도 실시간 전환) */
+  /* 출력 모드 선택 — 양쪽 출력 | 한쪽 한국어 | 한쪽 외국어 | 🎧 이어폰 좌우 (연결 중에도 실시간 전환) */
   Array.prototype.forEach.call(document.querySelectorAll('#aiEarSeg button'), function (b) {
     b.addEventListener('click', function () { setAiEarphoneMode(b.getAttribute('data-ear')); });
   });
@@ -8512,7 +8539,8 @@ window.addEventListener('unhandledrejection', function (e) {
             inBuf: RT.gIn || '', userMsgId: RT.gUserMsgId || 0
           },
           earphone: {
-            mode: aiEarphoneMode(), oneway: aiEarphoneMode() === 'oneway', split: aiEarphoneMode() === 'split',
+            mode: aiEarphoneMode(), onewayKo: aiEarphoneMode() === 'oneway_ko', onewayFg: aiEarphoneMode() === 'oneway', split: aiEarphoneMode() === 'split',
+            oneway: aiEarphoneMode() === 'oneway_ko' || aiEarphoneMode() === 'oneway', bigDir: rtBigDir(),
             pan: Number(RT.pan) || 0, dir: Number(RT.panDir) || 0, muted: !!RT.muted,
             selected: (function () { var on = document.querySelector('#aiEarSeg button.on'); return on ? on.getAttribute('data-ear') : ''; })(),
             buttons: Array.prototype.map.call(document.querySelectorAll('#aiEarSeg button'), function (b) {
@@ -8569,7 +8597,8 @@ window.addEventListener('unhandledrejection', function (e) {
         return {
           gOutCtx: RT.gOutCtx, gGain: RT.gGain, gMerge: RT.gMerge, gPanL: RT.gPanL, gPanR: RT.gPanR, gPanner: RT.gPanner, gSrcs: (RT.gOutSrcs || []).slice(),
           oaiAc: RT.oaiAc, oaiSrc: RT.oaiSrc, oaiGain: RT.oaiGain, oaiMerge: RT.oaiMerge, oaiPanL: RT.oaiPanL, oaiPanR: RT.oaiPanR, oaiPanner: RT.oaiPanner,
-          gStreamDest: RT.gStreamDest, gAudioEl: RT.gAudioEl
+          gStreamDest: RT.gStreamDest, gAudioEl: RT.gAudioEl,
+          audioEl: RT.audioEl, remoteStream: RT.remoteStream, oaiDirect: !!RT.oaiDirect
         };
       },
       tick: rtTick,
