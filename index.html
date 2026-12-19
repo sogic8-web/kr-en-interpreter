@@ -5874,7 +5874,14 @@ window.addEventListener('unhandledrejection', function (e) {
     gGain: null,            // Gemini 출력 마스터 게인(앱 음량·이어폰2 무음 처리)
     monoOut: false,         // 출력 AudioContext 목적지가 모노(maxChannelCount < 2 — 블루투스 HFP 통화 모드 등)
     monoNoticed: false,     // 모노 장치 안전 폴백 안내를 이미 띄웠는지
-    oaiAc: null, oaiSrc: null, oaiPanner: null, oaiMerge: null, oaiPanL: null, oaiPanR: null, oaiMode: '', oaiGain: null, oaiFallback: false, remoteStream: null  // OpenAI 원격 오디오 좌우 제어
+    oaiAc: null, oaiSrc: null, oaiPanner: null, oaiMerge: null, oaiPanL: null, oaiPanR: null, oaiMode: '', oaiGain: null, oaiFallback: false, remoteStream: null,  // OpenAI 원격 오디오 좌우 제어
+    // ── 턴 전환 방향 정합성 · 자기 발화 에코 방지 ──
+    turnText: '',           // 이번 사용자 발화의 입력 전사 (새 응답 시작 시 방향을 정하는 데 쓴다)
+    echoDrop: false,        // 이번 입력이 방금 AI가 읽은 자기 통역 음성(에코)으로 판정됨
+    dropResp: false,        // 에코에 대한 AI 응답을 버리는 중 (OpenAI response.cancel 요청 포함)
+    lastReply: '',          // 마지막 AI 통역문 (에코 판정 비교용)
+    lastAiAt: 0,            // 마지막 AI 통역문 갱신 시각
+    cancelLog: []           // QA 확인용 — response.cancel 요청 기록
   };
 
   function rtProvider() {
@@ -6014,7 +6021,7 @@ window.addEventListener('unhandledrejection', function (e) {
   function acDestInfo(ac) {
     try {
       if (!ac || !ac.destination) return null;
-      return { channelCount: Number(ac.destination.channelCount) || 0, maxChannelCount: Number(ac.destination.maxChannelCount) || 0, state: String(ac.state || '') };
+      return { channelCount: Number(ac.destination.channelCount) || 0, maxChannelCount: Number(ac.destination.maxChannelCount) || 0, state: String(ac.state || ''), interpretation: String(ac.destination.channelInterpretation || ''), mode: String(ac.destination.channelCountMode || '') };
     } catch (e) { return null; }
   }
   function rtMonoOut() { return acIsMono(RT.gOutCtx) || acIsMono(RT.oaiAc); }
@@ -6057,8 +6064,13 @@ window.addEventListener('unhandledrejection', function (e) {
     try { if (RT.oaiPanner && RT.oaiPanner.pan) RT.oaiPanner.pan.value = v; } catch (e) { }
     try { if (RT.gGain && RT.gGain.gain) RT.gGain.gain.value = gain; } catch (e) { }
     try { if (RT.oaiGain && RT.oaiGain.gain) RT.oaiGain.gain.value = gain; } catch (e) { }
-    // OpenAI 폴백(<audio> 직접 재생)에서도 무음 규칙과 앱 음량을 그대로 맞춘다
-    if (RT.oaiFallback && RT.audioEl) { try { RT.audioEl.muted = !!muted; RT.audioEl.volume = gain; } catch (e) { } }
+    // OpenAI 폴백(<audio> 직접 재생)에서도 무음 규칙과 앱 음량을 그대로 맞춘다 — muted 대신 volume 으로 막는다
+    if (RT.audioEl) {
+      try {
+        if (RT.oaiFallback) { RT.audioEl.muted = false; RT.audioEl.volume = muted ? 0 : gain; }
+        else { RT.audioEl.muted = false; RT.audioEl.volume = 0; }   // AudioContext 가 재생 — 요소는 살려 두되 소리 0
+      } catch (e) { }
+    }
     glApplyMergePan(v);
     oaiApplyMergePan(v);
     rtPaintBig();
@@ -6073,6 +6085,68 @@ window.addEventListener('unhandledrejection', function (e) {
       RT.panDir = dir;
     }
     return rtApplyPan();
+  }
+  /* 새 턴/새 응답이 시작될 때 방향을 '다시 정한다' — 0(미정)으로도 되돌릴 수 있다.
+     · 직전 턴 방향(예: 한국어→영어 +1)이 남아 있으면, 다음 턴(영어→한국어)의 전사가 도착하기 전
+       초반 오디오가 반대 귀로 고정되거나 나만듣기에서 잘못 무음으로 잘린다.
+     · 방향을 알 수 있으면(이번 턴 입력 전사가 이미 도착) 그 방향으로, 모르면 0(양쪽·무음 아님)으로 둔다. */
+  function rtResetPanDir(dir) {
+    dir = dir > 0 ? 1 : dir < 0 ? -1 : 0;
+    if (dir !== RT.panDir) {
+      var bd = rtBigDir();
+      if (dir === bd || RT.panDir === bd) RT.bigText = '';
+      RT.panDir = dir;
+    }
+    return rtApplyPan();
+  }
+
+  /* ── 자기 발화 에코(스피커로 나간 자기 통역 음성이 마이크로 다시 들어옴) 판정 ──
+     · 방금(최근 9초) AI가 읽은 통역문과 입력 전사가 사실상 같은 말이면 에코로 본다.
+     · 글자 2-gram Dice 유사도 0.72 이상 또는 한쪽이 다른 쪽을 통째로 포함(6자 이상)할 때만 에코로 판정 —
+       사람이 실제로 같은 인사말을 따라 말한 경우처럼 '비슷한' 말은 버리지 않는다. (인터럽트는 그대로 유지) */
+  function rtNormSpeech(s) {
+    return String(s || '').toLowerCase().replace(/[^0-9a-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u0E00-\u0E7F\uAC00-\uD7A3\u3040-\u30FF\u4E00-\u9FFF]+/g, '');
+  }
+  function rtDiceBigram(a, b) {
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    if (a.length < 2 || b.length < 2) return 0;
+    var m = {};
+    for (var i = 0; i < a.length - 1; i++) { var g = a.substr(i, 2); m[g] = (m[g] || 0) + 1; }
+    var hit = 0;
+    for (var j = 0; j < b.length - 1; j++) { var h = b.substr(j, 2); if (m[h] > 0) { m[h]--; hit++; } }
+    return (2 * hit) / ((a.length - 1) + (b.length - 1));
+  }
+  function rtIsSelfEcho(text) {
+    var t = rtNormSpeech(text);
+    if (t.length < 6) return false;
+    var now = Date.now();
+    var cands = [];
+    if (RT.curResp && RT.curResp.text) cands.push(RT.curResp.text);
+    if (RT.lastReply && RT.lastAiAt && now - RT.lastAiAt <= 9000) cands.push(RT.lastReply);
+    for (var i = 0; i < cands.length; i++) {
+      var c = rtNormSpeech(cands[i]);
+      if (c.length < 6) continue;
+      if (c.indexOf(t) >= 0 || t.indexOf(c) >= 0) return true;
+      if (rtDiceBigram(t, c) >= 0.72) return true;
+    }
+    return false;
+  }
+  function rtNoteAiText(text) {
+    var t = cleanOut(text || '');
+    if (!t) return;
+    RT.lastReply = t;
+    RT.lastAiAt = Date.now();
+  }
+  /* OpenAI Realtime — 에코로 판정한 입력에 서버가 만들기 시작한 응답을 즉시 취소 */
+  function rtCancelResponse(id) {
+    try {
+      if (RT.dc && RT.dc.readyState === 'open') {
+        var msg = id ? { type: 'response.cancel', response_id: id } : { type: 'response.cancel' };
+        RT.dc.send(JSON.stringify(msg));
+        RT.cancelLog.push({ id: id || '', at: Date.now() });
+      }
+    } catch (e) { }
   }
   /* 큰 자막 카드에 올릴 지금의 통역문 (진행 중 응답 → 마지막 말풍선) — 모드 별 방향에 맞는 언어만 */
   function rtCurrentBigText(mode) {
@@ -6202,15 +6276,25 @@ window.addEventListener('unhandledrejection', function (e) {
   }
   function setAiEarphoneSplit(on) { return setAiEarphoneMode(on ? 'split' : 'off') !== 'off'; }
 
-  /* 통역 전용 지시문 — 잡담·설명 없이 '통역문만' 말하게 한다 (한국어 ↔ 상대 언어 자동 왕복) */
+  /* 통역 전용 지시문 — 잡담·설명 없이 '통역문만' 말하게 한다 (한국어 ↔ 상대 언어 자동 왕복)
+     · 실시간 음성 모델은 지시가 약하면 입력과 같은 언어로 대꾸·따라 읽기(영어 입력 → 영어 출력)를 하므로,
+       대문자 절대 규칙 + 반대 언어 강제 + 짧은 인사/추임새 처리 + 구체적 입출력 예시(2쌍)를 명시한다. */
   function rtInstructions(pk) {
     var L = LANGS[pk] || LANGS.en;
     var en = LANG_EN[pk] || 'English';
     return 'You are a professional simultaneous interpreter working between Korean and ' + en + ' (' + L.name + '). ' +
       'Your ONLY job in this session is to interpret, in real time, what the people in the room say — both directions.\n' +
+      'LANGUAGE DIRECTION — ABSOLUTE RULES (these override everything else):\n' +
+      '- INPUT IS KOREAN -> OUTPUT MUST BE ONLY ' + en + '. NEVER output Korean.\n' +
+      '- INPUT IS ' + en + ' (OR ANY NON-KOREAN) -> OUTPUT MUST BE ONLY KOREAN (polite 해요체). NEVER output ' + en + '.\n' +
+      '- NEVER answer, agree, greet, repeat, echo or continue in the SAME language you heard. Your output language is ALWAYS the OPPOSITE language of the input.\n' +
+      '- Short greetings and fillers must also be translated — never repeated or answered in the same language: "Yes" -> "네", "Okay" -> "알겠습니다", "Hello" -> "안녕하세요", "Thank you" -> "감사합니다", "응" -> "Yeah", "네" -> "Yes".\n' +
+      'EXAMPLES (follow this pattern exactly):\n' +
+      '1) Input (Korean): "안녕하세요, 만나서 반갑습니다." -> Output (spoken in ' + en + '): "Hello, nice to meet you."\n' +
+      '2) Input (' + en + '): "Could you tell me more about the SDC?" -> Output (spoken in Korean): "SDC에 대해 더 설명해 주시겠어요?"\n' +
       'RULES\n' +
-      '1. Detect the language of every utterance. If it is Korean, speak the natural, colloquial ' + en + ' translation. ' +
-      'If it is ' + en + ' (or anything other than Korean), speak the natural, colloquial Korean translation (polite 해요체).\n' +
+      '1. Detect the language of every utterance. If it is Korean, speak ONLY the natural, colloquial ' + en + ' translation. ' +
+      'If it is ' + en + ' (or anything other than Korean), speak ONLY the natural, colloquial Korean translation (polite 해요체).\n' +
       '2. Speak ONLY the translation. Never chat, greet, explain, comment, answer questions, summarize, or add anything of your own. ' +
       'Never say things like "Translation:", "번역하면", "I am your interpreter" or repeat the original sentence.\n' +
       '3. Stay in the first person, as if you were the speaker. Keep the speaker\'s tone, level of politeness and intent.\n' +
@@ -6220,7 +6304,8 @@ window.addEventListener('unhandledrejection', function (e) {
       '기업통계등록부 = Statistical Business Register (SBR), 국가승인통계 = official national statistics. ' +
       'Keep product names (SAS Viya, Gemma, SQL, API) as they are.\n' +
       '5. If the utterance is a question, interpret the question — do not answer it. You are the interpreter, not a participant in the conversation.\n' +
-      '6. If a sentence is cut off or unclear, translate the most likely meaning concisely. Do not invent facts. Keep each interpretation short and immediately speakable.';
+      '6. If a sentence is cut off or unclear, translate the most likely meaning concisely. Do not invent facts. Keep each interpretation short and immediately speakable.\n' +
+      '7. Your own previous translations may be picked up by the microphone — never translate your own voice back; translate only what the people say, always into the opposite language.';
   }
 
   /* Realtime 세션 설정 — WebRTC는 SDP가 오디오 포맷을 협상하므로 audio.format 은 넣지 않는다 */
@@ -6733,6 +6818,7 @@ window.addEventListener('unhandledrejection', function (e) {
   /* 이번 턴에 쌓인 사용자 입력 전사를 말풍선으로 확정 */
   function glFlushUser() {
     clearTimeout(RT.gInTimer); RT.gInTimer = null;
+    if (RT.echoDrop) { RT.gIn = ''; return; }   // 자기 발화 에코 — 말풍선을 만들지 않는다
     var txt = cleanOut(RT.gIn || '');
     RT.gIn = '';
     if (!txt) return;
@@ -6760,33 +6846,41 @@ window.addEventListener('unhandledrejection', function (e) {
     if (sc.inputTranscription && sc.inputTranscription.text) {
       var frag = String(sc.inputTranscription.text);
       RT.gIn = glJoinText(RT.gIn, frag);
-      // 🎧 사용자 발화 전사로 이번 AI 응답의 채널을 즉시 결정 (한 한국어 → 외국어 R(+1) / 외국어 → 한국어 L(-1))
-      var gpd = rtUserPanDir(RT.gIn);
-      if (gpd) rtSetPanDir(gpd);
-      // 이번 턴 사용자 말풍선이 이미 있으면 늦게 온 조각을 그 말풍선 원문에 이어 붙인다
-      if (RT.gUserMsgId) {
-        var um = rtMsg(RT.gUserMsgId);
-        if (um) { um.src = glJoinText(um.src, frag); rtRenderSoon(); RT.live = um.src; }
-      } else if (RT.needUser.length && RT.curResp && RT.curResp.msgId) {
-        // 응답이 먼저 와 만든 자리표시자 — 원문이 도착했으면 지금 채운다
-        glFlushUser();
-      }
-      RT.liveKind = 'transcribe'; RT.live = RT.gIn;
-      rtPaintLive();
-      if (!RT.curResp && !RT.gUserMsgId) {
-        // 응답이 끝난 뒤 늦게 도착한 전사 — 잠시 기다렸다가 단독 말풍선으로 확정
-        clearTimeout(RT.gInTimer);
-        var idleSeq = ++RT.gInIdle;
-        RT.gInTimer = setTimeout(function () {
-          if (RT.state !== 'live' || RT.gInIdle !== idleSeq) return;
-          if (!RT.curResp && (RT.gIn || '').trim()) { glFlushUser(); RT.liveKind = ''; RT.live = ''; rtPaintLive(); }
-        }, 650);
+      // 🎙️ 자기 발화 에코 방지 — 방금 AI가 읽은 통역문과 사실상 같은 말이면 에코로 보고 버린다
+      if (!RT.echoDrop && rtIsSelfEcho(RT.gIn)) RT.echoDrop = true;
+      if (RT.echoDrop) {
+        RT.liveKind = ''; RT.live = ''; rtPaintLive();
+      } else {
+        // 🎧 사용자 발화 전사로 이번 AI 응답의 채널을 즉시 결정 (한 한국어 → 외국어 R(+1) / 외국어 → 한국어 L(-1))
+        var gpd = rtUserPanDir(RT.gIn);
+        if (gpd) rtSetPanDir(gpd);
+        // 이번 턴 사용자 말풍선이 이미 있으면 늦게 온 조각을 그 말풍선 원문에 이어 붙인다
+        if (RT.gUserMsgId) {
+          var um = rtMsg(RT.gUserMsgId);
+          if (um) { um.src = glJoinText(um.src, frag); rtRenderSoon(); RT.live = um.src; }
+        } else if (RT.needUser.length && RT.curResp && RT.curResp.msgId) {
+          // 응답이 먼저 와 만든 자리표시자 — 원문이 도착했으면 지금 채운다
+          glFlushUser();
+        }
+        RT.liveKind = 'transcribe'; RT.live = RT.gIn;
+        rtPaintLive();
+        if (!RT.curResp && !RT.gUserMsgId) {
+          // 응답이 끝난 뒤 늦게 도착한 전사 — 잠시 기다렸다가 단독 말풍선으로 확정
+          clearTimeout(RT.gInTimer);
+          var idleSeq = ++RT.gInIdle;
+          RT.gInTimer = setTimeout(function () {
+            if (RT.state !== 'live' || RT.gInIdle !== idleSeq) return;
+            if (!RT.echoDrop && !RT.curResp && (RT.gIn || '').trim()) { glFlushUser(); RT.liveKind = ''; RT.live = ''; rtPaintLive(); }
+          }, 650);
+        }
       }
     }
     // 2) AI 통역문 전사 (조각 누적) — 첫 조각이 오면 사용자 말풍선부터 확정
     if (sc.outputTranscription && sc.outputTranscription.text) {
-      glFlushUser();
-      rtOnReplyDelta(String(sc.outputTranscription.text));
+      if (!RT.echoDrop) {
+        glFlushUser();
+        rtOnReplyDelta(String(sc.outputTranscription.text));
+      }
     }
     // 3) AI 음성 오디오 24kHz PCM16 → 재생 큐
     if (sc.modelTurn && sc.modelTurn.parts) {
@@ -6795,8 +6889,14 @@ window.addEventListener('unhandledrejection', function (e) {
         if (!p || p.thought) continue;
         var inl = p.inlineData || p.inline_data;
         if (inl && inl.data) {
+          if (RT.echoDrop) continue;   // 에코에 대한 응답 — 재생하지 않는다
+          if (!RT.curResp) {
+            // 새 응답 시작 — 직전 턴 방향을 지우고 이번 턴 입력 전사로 방향을 정한다(없으면 0 = 양쪽 · 무음 아님)
+            RT.curResp = { id: '', msgId: 0, text: '' };
+            RT.bigText = '';
+            rtResetPanDir(rtUserPanDir(RT.gIn || ''));
+          }
           glPlayChunk(String(inl.data));
-          if (!RT.curResp) RT.curResp = { id: '', msgId: 0, text: '' };
           if (RT.liveKind !== 'ai') { RT.liveKind = 'ai'; rtPaintLive(); }
         }
       }
@@ -6804,6 +6904,7 @@ window.addEventListener('unhandledrejection', function (e) {
     // 4) 인터럽트 — 사용자가 말을 시작해 AI 응답이 끊김 → 재생 큐 즉시 비우기
     if (sc.interrupted) {
       glPlayStop();
+      RT.echoDrop = false; RT.dropResp = false;
       var cr = RT.curResp;
       if (cr) {
         var cut = cleanOut(cr.text || '');
@@ -6813,6 +6914,8 @@ window.addEventListener('unhandledrejection', function (e) {
         } else if (cut) {
           rtOnReplyDone(cut);
         }
+        // 큰 자막 카드도 지금까지의 문장으로 맞춘다
+        if (rtBigDir() === RT.panDir) { RT.bigText = cut; rtPaintBig(); }
       }
       RT.curResp = null;
       RT.liveKind = ''; RT.live = '';
@@ -6820,14 +6923,19 @@ window.addEventListener('unhandledrejection', function (e) {
     }
     // 5) 턴 종료 — 남은 말풍선 확정
     if (sc.turnComplete) {
-      if ((RT.gIn || '').trim() && !RT.gUserMsgId) glFlushUser();
-      if (RT.curResp) {
-        rtOnReplyDone(cleanOut(RT.curResp.text || ''));
-        RT.curResp = null;
+      if (RT.echoDrop) {
+        // 자기 발화 에코 턴 — 말풍선·통역 확정 없이 조용히 버린다
+        RT.echoDrop = false; RT.dropResp = false;
+      } else {
+        if ((RT.gIn || '').trim() && !RT.gUserMsgId) glFlushUser();
+        if (RT.curResp) {
+          rtOnReplyDone(cleanOut(RT.curResp.text || ''));
+          RT.curResp = null;
+        }
+        RT.waiting = RT.waiting.filter(function (id) {
+          var wm = rtMsg(id); if (wm) wm.pending = false; return false;
+        });
       }
-      RT.waiting = RT.waiting.filter(function (id) {
-        var wm = rtMsg(id); if (wm) wm.pending = false; return false;
-      });
       RT.gUserMsgId = 0; RT.gIn = '';
       RT.liveKind = ''; RT.live = '';
       rtPaintLive(); rtRenderSoon();
@@ -6921,6 +7029,8 @@ window.addEventListener('unhandledrejection', function (e) {
     // 출력이 2채널 스테레오임을 명시 — 안드로이드 크롬 통화 오디오 세션(블루투스 HFP 등)에서 1채널로 떨어지며 소리가 사라지는 것을 막는다 (모노 목적지면 건드리지 않는다)
     if (!RT.monoOut && ac.destination && Number(ac.destination.maxChannelCount) >= 2) {
       try { ac.destination.channelCount = 2; } catch (e) { }
+      // 🔈 목적지가 'speakers' 믹싱으로 좌우를 섞지 않게 discrete 로 둔다 (채널별 그대로 통과)
+      try { ac.destination.channelInterpretation = 'discrete'; } catch (e) { }
     }
     // 마스터 게인 — 🔊 앱 출력 음량(제곱 커브)을 적용하고, 이어폰2(나만 듣기)·한쪽 출력의 무음 구간에서는 0으로 막는다
     var out = ac.destination;
@@ -6937,6 +7047,11 @@ window.addEventListener('unhandledrejection', function (e) {
       if (typeof ac.createChannelMerger === 'function' && typeof ac.createGain === 'function') {
         var mg = ac.createChannelMerger(2);
         var gl = ac.createGain(), gr = ac.createGain();
+        // 채널 분리 엄격화 — merger/마스터를 discrete 2채널로 고정해 Web Audio 내부 speakers 믹싱으로 좌우가 섞이지 않게 한다
+        // (ChannelMergerNode 의 channelCount 는 고정 1이라 건드리지 않는다 — 설정하면 InvalidStateError)
+        try { mg.channelCountMode = 'explicit'; } catch (e) { }
+        try { mg.channelInterpretation = 'discrete'; } catch (e) { }
+        if (RT.gGain) { try { RT.gGain.channelCount = 2; RT.gGain.channelCountMode = 'explicit'; RT.gGain.channelInterpretation = 'discrete'; } catch (e) { } }
         // 모노 버퍼(glPlayChunk)는 그대로 두 입력에, 스테레오 입력은 각 게인 안에서 모노로 다운믹스되도록 채널 수를 명시
         try { gl.channelCount = 1; gl.channelCountMode = 'explicit'; gr.channelCount = 1; gr.channelCountMode = 'explicit'; } catch (e) { }
         gl.connect(mg, 0, 0); gr.connect(mg, 0, 1);
@@ -6950,6 +7065,7 @@ window.addEventListener('unhandledrejection', function (e) {
           var pan = ac.createStereoPanner();
           pan.pan.value = rtPanEffective();
           pan.connect(out);
+          if (RT.gGain) { try { RT.gGain.channelCount = 2; RT.gGain.channelCountMode = 'explicit'; RT.gGain.channelInterpretation = 'discrete'; } catch (e) { } }
           RT.gPanner = pan; RT.gMode = 'panner';
         }
       } catch (e) { RT.gPanner = null; RT.gMode = ''; }
@@ -7021,10 +7137,13 @@ window.addEventListener('unhandledrejection', function (e) {
   }
 
   /* 🎧 OpenAI Realtime 원격 오디오 → 좌/우 분리 파이프라인
-     · <audio> 는 srcObject=remoteStream · muted=true · play() 상태로 두어 Chrome 이 WebRTC 원격 오디오 스트림을 계속 활성 유지하게 하면서 이중 출력을 막는다
+     · <audio> 는 srcObject=remoteStream · muted=false · volume=0 · play() 상태로 둔다
+       (안드로이드 크롬은 <audio muted=true> 이면 WebRTC 원격 오디오 트랙 디코딩/라우팅을 멈추는 사례가 있어
+        muted 대신 volume=0 으로 소리만 0으로 막고 요소는 살려 둔다 — AudioContext 와 이중 출력은 없다)
      · AudioContext.createMediaStreamSource(remoteStream) → [ChannelMergerNode(2) + 좌/우 GainNode](기본) 또는 StereoPannerNode(폴백) → 마스터 GainNode → destination
+     · ChannelMergerNode · 마스터 GainNode · destination 은 discrete 2채널로 고정해 speakers 믹싱으로 좌우가 섞이지 않게 한다
      · 목적지가 모노(maxChannelCount < 2)면 split 에서도 양쪽 출력(L=1.0, R=1.0)으로 안전 폴백
-     · AudioContext 연결이 안 되는 브라우저 환경이면 <audio muted=false> 로 안전 폴백(가운데 출력) */
+     · AudioContext 연결이 안 되는 브라우저 환경이면 <audio muted=false · volume=앱 음량> 로 안전 폴백(가운데 출력) */
   function rtOaiRemoteAudio(stream) {
     rtOaiAudioStop();
     RT.remoteStream = stream;
@@ -7032,7 +7151,8 @@ window.addEventListener('unhandledrejection', function (e) {
     if (audioEl) {
       try {
         audioEl.srcObject = stream;
-        audioEl.muted = true;
+        audioEl.muted = false;   // 🔇 muted=true 대신 volume=0 — 안드로이드 크롬에서 음소리 스트림이 멈추지 않게
+        audioEl.volume = 0;
         var p0 = audioEl.play();
         if (p0 && p0.catch) p0.catch(function () { });
       } catch (e) { }
@@ -7051,6 +7171,7 @@ window.addEventListener('unhandledrejection', function (e) {
         // 2채널 스테레오 출력 명시 (모노 목적지면 건드리지 않는다)
         if (!mono && ac.destination && Number(ac.destination.maxChannelCount) >= 2) {
           try { ac.destination.channelCount = 2; } catch (e) { }
+          try { ac.destination.channelInterpretation = 'discrete'; } catch (e) { }
         }
         // 🔊 앱 출력 음량(제곱 커브) · 이어폰2(나만 듣기)·한쪽 출력의 무음 구간은 GainNode gain=0 으로 소리를 막는다
         var gn = null, outNode = ac.destination;
@@ -7066,6 +7187,10 @@ window.addEventListener('unhandledrejection', function (e) {
         if (typeof ac.createChannelMerger === 'function' && typeof ac.createGain === 'function') {
           var mg = ac.createChannelMerger(2);
           var gl = ac.createGain(), gr = ac.createGain();
+          // 채널 분리 엄격화 — merger/마스터를 discrete 2채널로 고정 (speakers 믹싱으로 좌우가 섞이지 않게)
+          try { mg.channelCountMode = 'explicit'; } catch (e) { }
+          try { mg.channelInterpretation = 'discrete'; } catch (e) { }
+          if (gn) { try { gn.channelCount = 2; gn.channelCountMode = 'explicit'; gn.channelInterpretation = 'discrete'; } catch (e) { } }
           // 스테레오 스트림도 각 게인 안에서 모노로 다운믹스되도록 채널 수를 명시
           try { gl.channelCount = 1; gl.channelCountMode = 'explicit'; gr.channelCount = 1; gr.channelCountMode = 'explicit'; } catch (e) { }
           gl.connect(mg, 0, 0); gr.connect(mg, 0, 1);
@@ -7080,6 +7205,7 @@ window.addEventListener('unhandledrejection', function (e) {
           var pan = ac.createStereoPanner();
           pan.pan.value = rtPanEffective();
           pan.connect(outNode);
+          if (gn) { try { gn.channelCount = 2; gn.channelCountMode = 'explicit'; gn.channelInterpretation = 'discrete'; } catch (e) { } }
           src.connect(pan);
           RT.oaiPanner = pan; RT.oaiMode = 'panner';
         }
@@ -7094,10 +7220,12 @@ window.addEventListener('unhandledrejection', function (e) {
     if (!ok && audioEl) {
       try {
         audioEl.muted = false;   // 폴백: 좌우 분리 없이 <audio>로 직접 재생
-        audioEl.volume = aiVolumeGain();   // 🔊 앱 출력 음량(0~1)
+        audioEl.volume = rtOutputMuted() ? 0 : aiVolumeGain();   // 🔊 앱 출력 음량(0~1)
         var p1 = audioEl.play();
         if (p1 && p1.catch) p1.catch(function () { });
       } catch (e) { }
+    } else if (audioEl && !RT.oaiFallback) {
+      try { audioEl.muted = false; audioEl.volume = 0; } catch (e) { }
     }
     RT.pan = rtApplyPan();
     if (rtMonoOut() && aiEarphoneMode() === 'split') aiEarMonoNotice();   // 모노 장치 — 양쪽 출력으로 안전 폴백 안내
@@ -7274,6 +7402,7 @@ window.addEventListener('unhandledrejection', function (e) {
       RT.audioEl = null;
     }
     RT.panDir = 0; RT.pan = 0; RT.muted = false; RT.bigText = '';
+    RT.turnText = ''; RT.echoDrop = false; RT.dropResp = false; RT.lastReply = ''; RT.lastAiAt = 0;
     RT.secret = '';
     RT.curResp = null; RT.partial = {}; RT.live = ''; RT.liveKind = '';
     RT.waiting = []; RT.needUser = [];
@@ -7309,6 +7438,7 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.gHandle = ''; RT.gGoAway = false; RT.gResumes = 0; RT.gResuming = false;
     RT.gIn = ''; RT.gUserMsgId = 0; RT.gSetupDone = false; RT.gModel = '';
     RT.panDir = 0; RT.pan = 0; RT.muted = false; RT.bigText = '';
+    RT.turnText = ''; RT.echoDrop = false; RT.dropResp = false; RT.lastReply = ''; RT.lastAiAt = 0; RT.cancelLog = [];
     RT.monoNoticed = false;
     clearTimeout(RT.gInTimer); RT.gInTimer = null;
     rtRender();
@@ -7329,6 +7459,9 @@ window.addEventListener('unhandledrejection', function (e) {
         break;
       case 'input_audio_buffer.speech_started':
         RT.liveKind = 'speech'; RT.live = '';
+        RT.turnText = '';        // 새 사용자 발화 시작 — 이번 턴 입력 전사를 새로 모은다
+        RT.echoDrop = false;
+        RT.dropResp = false;
         rtPaintLive(); break;
       case 'input_audio_buffer.speech_stopped':
         if (RT.liveKind === 'speech') { RT.liveKind = 'transcribe'; rtPaintLive(); }
@@ -7337,15 +7470,25 @@ window.addEventListener('unhandledrejection', function (e) {
         var id = ev.item_id || '_';
         RT.partial[id] = (RT.partial[id] || '') + (ev.delta || '');
         RT.liveKind = 'transcribe'; RT.live = RT.partial[id];
-        var dpd = rtUserPanDir(RT.partial[id]);   // 🎧 전사 조각에서도 바로 채널 결정
-        if (dpd) rtSetPanDir(dpd);
-        rtPaintLive(); break;
+        if (!RT.echoDrop && rtIsSelfEcho(RT.partial[id])) RT.echoDrop = true;   // 🎙️ 자기 통역 음성 재입력(에코) — 말풍선·방향에 반영하지 않는다
+        if (!RT.echoDrop) {
+          RT.turnText = RT.partial[id];
+          var dpd = rtUserPanDir(RT.partial[id]);   // 🎧 전사 조각에서도 바로 채널 결정
+          if (dpd && !(RT.curResp && RT.curResp.text)) rtSetPanDir(dpd);
+          rtPaintLive();
+        } else { RT.live = ''; rtPaintLive(); }
+        break;
       }
       case 'conversation.item.input_audio_transcription.completed': {
         var txt = cleanOut(ev.transcript || RT.partial[ev.item_id] || '');
         if (ev.item_id) delete RT.partial[ev.item_id];
         RT.live = ''; RT.liveKind = '';
-        if (txt) rtOnUserText(ev.item_id || '', txt);
+        if (txt && (RT.echoDrop || rtIsSelfEcho(txt))) {
+          RT.echoDrop = true;   // 에코 — 사용자 발화로 기록하지 않는다
+        } else if (txt) {
+          RT.turnText = txt;
+          rtOnUserText(ev.item_id || '', txt);
+        }
         rtPaintLive(); break;
       }
       case 'conversation.item.input_audio_transcription.failed':
@@ -7355,15 +7498,32 @@ window.addEventListener('unhandledrejection', function (e) {
       case 'response.created':
         RT.curResp = { id: (ev.response && ev.response.id) || '', msgId: 0, text: '' };
         RT.bigText = '';   // 🎧 새 응답 시작 — 이어폰2 큰 자막은 새 통역문이 도착하면 다시 채운다
+        if (RT.echoDrop) {
+          // 자기 발화 에코에 대한 응답 — 서버에 취소를 보내고 스트리밍/말풍선을 버린다
+          RT.dropResp = true;
+          rtCancelResponse(RT.curResp.id);
+        } else {
+          RT.dropResp = false;
+          // 🎧 새 응답 시작 — 직전 턴 방향을 지우고 이번 턴 입력 전사로 방향을 정한다(없으면 0 = 양쪽 · 무음 아님)
+          rtResetPanDir(rtUserPanDir(RT.turnText || ''));
+        }
         rtPaintBig();
         break;
       case 'response.output_audio_transcript.delta':
       case 'response.audio_transcript.delta':
+        if (RT.dropResp) break;
         rtOnReplyDelta(ev.delta || ''); break;
       case 'response.output_audio_transcript.done':
       case 'response.audio_transcript.done':
+        if (RT.dropResp) break;
         rtOnReplyDone(ev.transcript || ''); break;
       case 'response.done':
+        if (RT.dropResp) {
+          RT.dropResp = false; RT.echoDrop = false; RT.curResp = null;
+          RT.liveKind = ''; RT.live = '';
+          rtPaintLive(); rtRenderSoon();
+          break;
+        }
         rtOnResponseDone(ev); break;
       case 'error':
         rtOnServerError(ev.error || ev); break;
@@ -7381,8 +7541,9 @@ window.addEventListener('unhandledrejection', function (e) {
     var pk = partnerKey();
     var dir = hasHangul(text) ? 'out' : 'in';   // 한글이면 내가 한국어로 말한 것(out), 아니면 상대 발화(in)
     // 🎧 사용자 발화 전사 → 이번 AI 응답의 채널 즉시 결정 (한국어 발화 → 외국어 통역 R(+1), 외국어 발화 → 한국어 통역 L(-1))
+    //    (AI 응답 자막이 이미 흐르고 있으면 그 자막의 언어가 더 정확한 기준이므로 덮어쓰지 않는다)
     var upd = rtUserPanDir(text);
-    if (upd) rtSetPanDir(upd);
+    if (upd && !(RT.curResp && RT.curResp.text)) rtSetPanDir(upd);
     var m = null;
     if (RT.needUser.length) {
       var pid = RT.needUser.shift();
@@ -7424,6 +7585,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if (!delta) return;
     if (!RT.curResp) { RT.curResp = { id: '', msgId: 0, text: '' }; RT.bigText = ''; }   // 새 AI 응답 시작
     RT.curResp.text += delta;
+    rtNoteAiText(RT.curResp.text);   // 🎙️ 에코 판정용 — 방금 AI가 읽는 통역문
     // 🎧 AI 응답 자막 보정 — 한글이면 한국어 통역(-1), 다른 언어 글자면 외국어 통역(+1)
     var rpd = rtReplyPanDir(RT.curResp.text);
     if (rpd) rtSetPanDir(rpd);
@@ -7442,6 +7604,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if (!RT.curResp) RT.curResp = { id: '', msgId: 0, text: '' };
     var final = cleanOut(transcript || RT.curResp.text || '');
     if (final) RT.curResp.text = final;
+    rtNoteAiText(final || RT.curResp.text);   // 🎙️ 에코 판정용 — 마지막 통역문
     var rpdDone = rtReplyPanDir(final);
     if (rpdDone) rtSetPanDir(rpdDone);
     var bdirDone = rtBigDir();
@@ -7456,6 +7619,7 @@ window.addEventListener('unhandledrejection', function (e) {
 
   function rtOnResponseDone(ev) {
     var cr = RT.curResp;
+    var attached = !!(cr && cr.msgId);
     if (cr) {
       // transcript done 이벤트가 없이 끝난 경우 response.output 에서 문장을 찾아 보정
       var fb = '';
@@ -7481,6 +7645,13 @@ window.addEventListener('unhandledrejection', function (e) {
         cr.text = fb;
         rtAttachReply();
       }
+    }
+    // 응답이 통역문 없이 끝났다 — 이 응답을 기다리던 사용자 말풍선이 'AI 통역 중…'으로 남거나
+    // 다음 턴 응답이 엉뚱한 말풍선에 붙는 순서 꼬임을 막는다
+    if (!attached && RT.waiting.length) {
+      var wid = RT.waiting.shift();
+      var wm = rtMsg(wid);
+      if (wm && wm.pending) wm.pending = false;
     }
     RT.curResp = null;
     if (RT.liveKind === 'ai') { RT.liveKind = ''; RT.live = ''; }
@@ -8261,9 +8432,17 @@ window.addEventListener('unhandledrejection', function (e) {
             gMode: RT.gMode || '', gMerge: !!RT.gMerge, gL: RT.gPanL ? Number(RT.gPanL.gain.value) : null, gR: RT.gPanR ? Number(RT.gPanR.gain.value) : null,
             gGain: RT.gGain ? Number(RT.gGain.gain.value) : null, gLActive: RT.gPanL ? RT.gPanL.gain.value : null, gRActive: RT.gPanR ? RT.gPanR.gain.value : null,
             gDestCh: acDestInfo(RT.gOutCtx), gMono: acIsMono(RT.gOutCtx),
+            gMergeInterp: RT.gMerge ? String(RT.gMerge.channelInterpretation || '') : null,
+            gGainInterp: RT.gGain ? String(RT.gGain.channelInterpretation || '') : null,
+            gGainMode: RT.gGain ? String(RT.gGain.channelCountMode || '') : null,
+            gGainCount: RT.gGain ? Number(RT.gGain.channelCount) : null,
             oaiPanner: (RT.oaiPanner && RT.oaiPanner.pan) ? Number(RT.oaiPanner.pan.value) : null,
             oaiMode: RT.oaiMode || '', oaiMerge: !!RT.oaiMerge, oaiL: RT.oaiPanL ? Number(RT.oaiPanL.gain.value) : null, oaiR: RT.oaiPanR ? Number(RT.oaiPanR.gain.value) : null,
             oaiGain: RT.oaiGain ? Number(RT.oaiGain.gain.value) : null,
+            oaiMergeInterp: RT.oaiMerge ? String(RT.oaiMerge.channelInterpretation || '') : null,
+            oaiGainInterp: RT.oaiGain ? String(RT.oaiGain.channelInterpretation || '') : null,
+            oaiGainMode: RT.oaiGain ? String(RT.oaiGain.channelCountMode || '') : null,
+            oaiGainCount: RT.oaiGain ? Number(RT.oaiGain.channelCount) : null,
             oaiAudio: !!RT.oaiAc, oaiFallback: !!RT.oaiFallback,
             monoOut: rtMonoOut(), monoNoticed: !!RT.monoNoticed,
             oaiDestCh: acDestInfo(RT.oaiAc), oaiMono: acIsMono(RT.oaiAc),
@@ -8279,6 +8458,11 @@ window.addEventListener('unhandledrejection', function (e) {
               listenText: $('aiBigListen') ? $('aiBigListen').textContent.trim() : '',
               hasListen: !!$('aiBigListen')
             }
+          },
+          echo: {
+            echoDrop: !!RT.echoDrop, dropResp: !!RT.dropResp, turnText: RT.turnText || '',
+            lastReply: RT.lastReply || '', lastAiAt: RT.lastAiAt || 0,
+            cancelLog: (RT.cancelLog || []).slice()
           },
           volume: {
             value: aiVolumeClamp(settings.aiVolume), ratio: aiVolumeRatio(), gain: aiVolumeGain(),
