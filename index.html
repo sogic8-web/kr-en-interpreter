@@ -5999,12 +5999,18 @@ window.addEventListener('unhandledrejection', function (e) {
     }
   }
   /* ── 🎧 좌우 분리 출력 방식 ──────────────────────────────────────────────
-     · 1순위: ChannelMergerNode(2) + 좌(gPanL/oaiPanL)·우(gPanR/oaiPanR) GainNode — L/R 채널을 직접 제어
+     · '이어폰 좌우'(split)일 때만 좌우 분리 체인을 만든다 — '양쪽 출력'(off)·'한쪽 출력'(oneway)은
+       ChannelMergerNode·StereoPannerNode 를 거치지 않고 master GainNode(gGain/oaiGain) → destination 직결
+       (초기 5fb83e9 버전과 같은 단순 그래프 · 2채널 ChannelMerger 가 안드로이드·삼성 인터넷에서 무선 이어폰
+        라우팅을 폰 스피커로 되돌리던 문제 회피)
+     · split 1순위: ChannelMergerNode(2) + 좌(gPanL/oaiPanL)·우(gPanR/oaiPanR) GainNode — L/R 채널을 직접 제어
        v === 0 → L=1.0, R=1.0 · v < 0(한국어 통역 -1) → L=1.0, R=0 · v > 0(외국어 통역 +1) → L=0, R=1.0
        (StereoPannerNode pan ±1 은 안드로이드 크롬 통화 오디오 세션·블루투스 HFP 에서 소리가 아예 안 나오는 사례가 있어 기본에서 뺐다)
      · ChannelMergerNode 미지원 브라우저만 StereoPannerNode 폴백
      · 목적지가 모노(maxChannelCount < 2 — 블루투스 HFP 통화 모드 등)면 split 에서도 한쪽이 드롭돼 무음이 되지 않도록
-       양쪽 출력(L=1.0, R=1.0)으로 자동 안전 폴백하고 안내 배너·토스트로 알린다. */
+       양쪽 출력(L=1.0, R=1.0)으로 자동 안전 폴백하고 안내 배너·토스트로 알린다.
+     · 통역 도중 off/oneway ↔ split 로 바뀌면 rtApplyPan() 이 glSyncRoute()/oaiSyncRoute() 를 불러
+       재생 중인 소스까지 새 경로로 다시 연결한다(off/oneway 로 돌아가면 분리 노드를 해제·직결 복귀). */
   function acIsMono(ac) {
     try { return !!(ac && ac.destination && Number(ac.destination.maxChannelCount) < 2); } catch (e) { return false; }
   }
@@ -6024,6 +6030,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if (rtMonoOut()) return 0;              // 모노 장치(블루투스 통화 모드) — 좌우 분리 대신 양쪽 출력으로 안전 폴백
     // 좌우를 나눌 출력(ChannelMerger 2채널·StereoPanner)이 없는 환경·OpenAI <audio> 폴백은 가운데 재생 → 실제 pan 0
     if (RT.gOutCtx && RT.gMode === '') return 0;
+    if (RT.oaiAc && RT.oaiMode === '') return 0;   // OpenAI: split 인데 좌우 분리 노드를 만들지 못한 경우(가운데 출력)
     if (RT.oaiFallback) return 0;
     return RT.panDir || 0;
   }
@@ -6046,6 +6053,8 @@ window.addEventListener('unhandledrejection', function (e) {
   function rtApplyPan() {
     // AudioContext 가 suspended(사용자 제스처·통화 세션 전환 등)면 이 시점에도 다시 깨운다
     rtResumeCtx(RT.gOutCtx); rtResumeCtx(RT.oaiAc);
+    // 현재 출력 모드에 맞게 경로를 맞춘다 — split 만 ChannelMerger(좌우 분리), off/oneway 는 master Gain 직결
+    glSyncRoute(); oaiSyncRoute();
     var v = rtPanEffective();
     var muted = rtOutputMuted();
     var gain = muted ? 0 : aiVolumeGain();   // 🔊 앱 출력 음량(0~1) — 무음 구간이면 항상 0
@@ -6928,6 +6937,70 @@ window.addEventListener('unhandledrejection', function (e) {
     if (m.ac) { try { if (m.ac.state !== 'closed') m.ac.close(); } catch (e) { } }
   }
 
+  /* ── Gemini 출력 경로 동기화 ────────────────────────────────────────────
+     · off/oneway: src → master GainNode(gGain) → destination 직결 (ChannelMergerNode 없음)
+     · split:      src → gPanL/gPanR GainNode → ChannelMergerNode(2) → gGain → destination (또는 StereoPannerNode 폴백) */
+  function glDirectNode(ac) { return RT.gGain || (ac && ac.destination); }
+  function glApplyRouteToSources() {
+    var ac = RT.gOutCtx; if (!ac) return;
+    var arr = RT.gOutSrcs || [];
+    for (var i = 0; i < arr.length; i++) {
+      var s = arr[i];
+      try { s.disconnect(); } catch (e) { }
+      try {
+        if (RT.gPanL && RT.gPanR) { s.connect(RT.gPanL); s.connect(RT.gPanR); }
+        else if (RT.gPanner) s.connect(RT.gPanner);
+        else s.connect(glDirectNode(ac));
+      } catch (e) { }
+    }
+  }
+  function glSplitOff() {
+    if (!RT.gMerge && !RT.gPanner && RT.gMode === '') return false;
+    try { if (RT.gPanL) RT.gPanL.disconnect(); } catch (e) { }
+    try { if (RT.gPanR) RT.gPanR.disconnect(); } catch (e) { }
+    try { if (RT.gMerge) RT.gMerge.disconnect(); } catch (e) { }
+    try { if (RT.gPanner) RT.gPanner.disconnect(); } catch (e) { }
+    RT.gMerge = null; RT.gPanL = null; RT.gPanR = null; RT.gPanner = null; RT.gMode = '';
+    glApplyRouteToSources();   // 재생 중인 버퍼 소스도 master Gain 직결로 되돌린다
+    return true;
+  }
+  function glSplitOn() {
+    var ac = RT.gOutCtx; if (!ac) return false;
+    if (RT.gMode !== '') return false;
+    var out = glDirectNode(ac);
+    try {
+      if (typeof ac.createChannelMerger === 'function' && typeof ac.createGain === 'function') {
+        var mg = ac.createChannelMerger(2);
+        var gl = ac.createGain(), gr = ac.createGain();
+        gl.connect(mg, 0, 0); gr.connect(mg, 0, 1);
+        mg.connect(out);
+        RT.gMerge = mg; RT.gPanL = gl; RT.gPanR = gr; RT.gMode = 'merge';
+      }
+    } catch (e) {
+      try { if (RT.gMerge) RT.gMerge.disconnect(); } catch (x) { }
+      try { if (RT.gPanL) RT.gPanL.disconnect(); } catch (x) { }
+      try { if (RT.gPanR) RT.gPanR.disconnect(); } catch (x) { }
+      RT.gMerge = null; RT.gPanL = null; RT.gPanR = null; RT.gMode = '';
+    }
+    if (!RT.gMerge) {
+      try {
+        if (typeof ac.createStereoPanner === 'function') {
+          var pan = ac.createStereoPanner();
+          pan.connect(out);
+          RT.gPanner = pan; RT.gMode = 'panner';
+        }
+      } catch (e) { RT.gPanner = null; RT.gMode = ''; }
+    }
+    if (RT.gMode === '') return false;
+    glApplyRouteToSources();
+    return true;
+  }
+  function glSyncRoute() {
+    if (!RT.gOutCtx || RT.gOutCtx.state === 'closed') return;
+    if (aiEarphoneMode() === 'split') glSplitOn();
+    else glSplitOff();
+  }
+
   /* ── Gemini 오디오 재생: 24kHz PCM16 base64 → AudioBuffer 큐(끊김 없이 이어 재생) ── */
   function glOutCtx() {
     if (RT.gOutCtx && RT.gOutCtx.state !== 'closed') return RT.gOutCtx;
@@ -6951,28 +7024,10 @@ window.addEventListener('unhandledrejection', function (e) {
         RT.gGain = master; out = master;
       }
     } catch (e) { RT.gGain = null; out = ac.destination; }
-    // 🎧 좌/우 출력 체인 — 표준 ChannelMergerNode(2) + 좌/우 GainNode → ChannelMergerNode 미지원 환경만 StereoPannerNode 폴백
+    // 🎧 좌우 분리 체인(ChannelMergerNode/패너)은 '이어폰 좌우'(split)일 때만 만든다 —
+    // '양쪽 출력'(off)·'한쪽 출력'(oneway)은 위 master GainNode → destination 직결(ChannelMerger 미사용)
     // (destination.channelCount·channelInterpretation 같은 출력 장치 설정은 직접 건드리지 않는다 — 안드로이드·삼성 인터넷의 오디오 라우팅과 충돌할 수 있음)
-    try {
-      if (typeof ac.createChannelMerger === 'function' && typeof ac.createGain === 'function') {
-        var mg = ac.createChannelMerger(2);
-        var gl = ac.createGain(), gr = ac.createGain();
-        gl.connect(mg, 0, 0); gr.connect(mg, 0, 1);
-        mg.connect(out);
-        RT.gMerge = mg; RT.gPanL = gl; RT.gPanR = gr; RT.gMode = 'merge';
-      }
-    } catch (e) { RT.gMerge = null; RT.gPanL = null; RT.gPanR = null; RT.gMode = ''; }
-    if (!RT.gMerge) {
-      try {
-        if (typeof ac.createStereoPanner === 'function') {
-          var pan = ac.createStereoPanner();
-          pan.pan.value = rtPanEffective();
-          pan.connect(out);
-          RT.gPanner = pan; RT.gMode = 'panner';
-        }
-      } catch (e) { RT.gPanner = null; RT.gMode = ''; }
-    }
-    rtApplyPan();   // 새 출력 컨텍스트 기준으로 실제 pan·게인을 다시 계산 (모노 장치·분리 미지원이면 pan 0 · 양쪽 게인 1)
+    rtApplyPan();   // 현재 모드에 맞춰 경로(직결/좌우 분리)를 맞추고 실제 pan·게인을 다시 계산 (모노 장치면 pan 0 · 양쪽 게인 1)
     if (RT.monoOut && aiEarphoneMode() === 'split') aiEarMonoNotice();   // 모노 장치 — 양쪽 출력으로 안전 폴백 안내
     return ac;
   }
@@ -6999,10 +7054,10 @@ window.addEventListener('unhandledrejection', function (e) {
       }
       var src = ac.createBufferSource();
       src.buffer = buf;
-      // 🎧 좌우 분리 — 기본 ChannelMergerNode 2채널(좌/우 GainNode 각각) · 폴백 StereoPannerNode · 그 외 가운데 재생
+      // 🎧 이어폰 좌우(split)만 좌/우 분리 체인 — 양쪽 출력(off)·한쪽 출력(oneway)은 master Gain 직결
       if (RT.gPanL && RT.gPanR) { src.connect(RT.gPanL); src.connect(RT.gPanR); }
       else if (RT.gPanner) src.connect(RT.gPanner);
-      else src.connect(RT.gGain || ac.destination);
+      else src.connect(glDirectNode(ac));
       var now = ac.currentTime;
       if (!RT.gOutNext || RT.gOutNext < now + 0.04) RT.gOutNext = now + 0.04;
       src.start(RT.gOutNext);
@@ -7038,14 +7093,75 @@ window.addEventListener('unhandledrejection', function (e) {
     });
   }
 
+  /* ── OpenAI 출력 경로 동기화 ────────────────────────────────────────────
+     · off/oneway: MediaStreamSource → master GainNode(oaiGain) → destination 직결 (ChannelMergerNode 없음)
+     · split:      MediaStreamSource → 좌/우 GainNode → ChannelMergerNode(2) → oaiGain → destination (또는 StereoPannerNode 폴백) */
+  function oaiDirectNode(ac) { return RT.oaiGain || (ac && ac.destination); }
+  function oaiApplyRouteToSource() {
+    if (!RT.oaiSrc || !RT.oaiAc) return;
+    try { RT.oaiSrc.disconnect(); } catch (e) { }
+    try {
+      if (RT.oaiPanL && RT.oaiPanR) { RT.oaiSrc.connect(RT.oaiPanL); RT.oaiSrc.connect(RT.oaiPanR); }
+      else if (RT.oaiPanner) RT.oaiSrc.connect(RT.oaiPanner);
+      else RT.oaiSrc.connect(oaiDirectNode(RT.oaiAc));
+    } catch (e) { }
+  }
+  function oaiSplitOff() {
+    if (!RT.oaiMerge && !RT.oaiPanner && RT.oaiMode === '') return false;
+    try { if (RT.oaiPanL) RT.oaiPanL.disconnect(); } catch (e) { }
+    try { if (RT.oaiPanR) RT.oaiPanR.disconnect(); } catch (e) { }
+    try { if (RT.oaiMerge) RT.oaiMerge.disconnect(); } catch (e) { }
+    try { if (RT.oaiPanner) RT.oaiPanner.disconnect(); } catch (e) { }
+    RT.oaiMerge = null; RT.oaiPanL = null; RT.oaiPanR = null; RT.oaiPanner = null; RT.oaiMode = '';
+    oaiApplyRouteToSource();   // 원격 스트림 소스를 master Gain 직결로 되돌린다
+    return true;
+  }
+  function oaiSplitOn() {
+    var ac = RT.oaiAc; if (!ac || !RT.oaiSrc) return false;
+    if (RT.oaiMode !== '') return false;
+    var out = oaiDirectNode(ac);
+    try {
+      if (typeof ac.createChannelMerger === 'function' && typeof ac.createGain === 'function') {
+        var mg = ac.createChannelMerger(2);
+        var gl = ac.createGain(), gr = ac.createGain();
+        gl.connect(mg, 0, 0); gr.connect(mg, 0, 1);
+        mg.connect(out);
+        RT.oaiMerge = mg; RT.oaiPanL = gl; RT.oaiPanR = gr; RT.oaiMode = 'merge';
+      }
+    } catch (e) {
+      try { if (RT.oaiMerge) RT.oaiMerge.disconnect(); } catch (x) { }
+      try { if (RT.oaiPanL) RT.oaiPanL.disconnect(); } catch (x) { }
+      try { if (RT.oaiPanR) RT.oaiPanR.disconnect(); } catch (x) { }
+      RT.oaiMerge = null; RT.oaiPanL = null; RT.oaiPanR = null; RT.oaiMode = '';
+    }
+    if (!RT.oaiMerge) {
+      try {
+        if (typeof ac.createStereoPanner === 'function') {
+          var pan = ac.createStereoPanner();
+          pan.connect(out);
+          RT.oaiPanner = pan; RT.oaiMode = 'panner';
+        }
+      } catch (e) { RT.oaiPanner = null; RT.oaiMode = ''; }
+    }
+    if (RT.oaiMode === '') return false;
+    oaiApplyRouteToSource();
+    return true;
+  }
+  function oaiSyncRoute() {
+    if (!RT.oaiAc || RT.oaiAc.state === 'closed' || RT.oaiFallback) return;
+    if (aiEarphoneMode() === 'split') oaiSplitOn();
+    else oaiSplitOff();
+  }
+
   /* 🎧 OpenAI Realtime 원격 오디오 → 좌/우 분리 파이프라인
      · <audio> 는 srcObject=remoteStream · muted=false · volume=0 · play() 상태로 둔다
        (안드로이드 크롬은 <audio muted=true> 이면 WebRTC 원격 오디오 트랙 디코딩/라우팅을 멈추는 사례가 있어
         muted 대신 volume=0 으로 소리만 0으로 막고 요소는 살려 둔다 — AudioContext 와 이중 출력은 없다)
-     · AudioContext.createMediaStreamSource(remoteStream) → [ChannelMergerNode(2) + 좌/우 GainNode](기본) 또는 StereoPannerNode(폴백) → 마스터 GainNode → destination
+     · off/oneway: MediaStreamSource → master GainNode(oaiGain) → destination 직결 (ChannelMerger 미사용 · 초기 5fb83e9 버전과 같은 단순 그래프)
+     · split:      MediaStreamSource → [ChannelMergerNode(2) + 좌/우 GainNode](기본) 또는 StereoPannerNode(폴백) → master GainNode → destination
      · 출력 장치(destination)의 channelCount·channelInterpretation 은 건드리지 않는다 — 안드로이드·삼성 인터넷의 오디오 라우팅과 충돌할 수 있음
      · 목적지가 모노(maxChannelCount < 2)면 split 에서도 양쪽 출력(L=1.0, R=1.0)으로 안전 폴백
-     · AudioContext 연결이 안 되는 브라우저 환경이면 <audio muted=false · volume=앱 음량> 로 안전 폴백(가운데 출력) */
+     · split 인데 좌우 분리 노드를 만들 수 없는 브라우저 환경이면 <audio muted=false · volume=앱 음량> 로 안전 폴백(가운데 출력) */
   function rtOaiRemoteAudio(stream) {
     rtOaiAudioStop();
     RT.remoteStream = stream;
@@ -7079,27 +7195,16 @@ window.addEventListener('unhandledrejection', function (e) {
           outNode = gn;
           RT.oaiGain = gn;
         }
-        // 🎧 표준: ChannelMergerNode(2) + 좌/우 GainNode — L/R 채널을 직접 제어 (StereoPannerNode pan ±1 무음 현상 회피)
-        var madeMerge = false;
-        if (typeof ac.createChannelMerger === 'function' && typeof ac.createGain === 'function') {
-          var mg = ac.createChannelMerger(2);
-          var gl = ac.createGain(), gr = ac.createGain();
-          gl.connect(mg, 0, 0); gr.connect(mg, 0, 1);
-          mg.connect(outNode);
-          src.connect(gl); src.connect(gr);
-          RT.oaiMerge = mg; RT.oaiPanL = gl; RT.oaiPanR = gr; RT.oaiMode = 'merge';
-          madeMerge = true;
-        }
-        // ChannelMergerNode 미지원 환경만 StereoPannerNode 폴백
-        if (!madeMerge) {
-          if (typeof ac.createStereoPanner !== 'function') throw new Error('panner unavailable');
-          var pan = ac.createStereoPanner();
-          pan.pan.value = rtPanEffective();
-          pan.connect(outNode);
-          src.connect(pan);
-          RT.oaiPanner = pan; RT.oaiMode = 'panner';
-        }
         RT.oaiAc = ac; RT.oaiSrc = src;
+        RT.oaiMerge = null; RT.oaiPanL = null; RT.oaiPanR = null; RT.oaiPanner = null; RT.oaiMode = '';
+        if (aiEarphoneMode() === 'split') {
+          // 🎧 이어폰 좌우일 때만 ChannelMergerNode(2) + 좌/우 GainNode — L/R 채널을 직접 제어 (StereoPannerNode pan ±1 무음 현상 회피)
+          oaiSplitOn();
+          if (!RT.oaiMode) throw new Error('panner unavailable');   // 좌우 분리 노드를 만들 수 없으면 <audio> 안전 폴백
+        } else {
+          // 🔊 양쪽 출력(off)·한쪽 출력(oneway)은 ChannelMergerNode 를 거치지 않고 master GainNode 직결
+          src.connect(outNode);
+        }
         ok = true;
       } catch (e) {
         try { if (ac && ac.state !== 'closed') ac.close(); } catch (x) { }
@@ -8342,6 +8447,13 @@ window.addEventListener('unhandledrejection', function (e) {
       event: function (ev) { rtOnEvent(ev); },
       config: function () { return rtSessionCfg(rtModel(), rtVoice(), partnerKey(), AI_RT_TRANSCRIBE[0]); },
       instructions: function (k) { return rtInstructions(k || partnerKey()); },
+      // 🔬 출력 그래프(직결/좌우 분리) 연결 확인용 — 노드 자체는 테스트에서 연결 경로를 추적할 때만 쓴다
+      graph: function () {
+        return {
+          gOutCtx: RT.gOutCtx, gGain: RT.gGain, gMerge: RT.gMerge, gPanL: RT.gPanL, gPanR: RT.gPanR, gPanner: RT.gPanner, gSrcs: (RT.gOutSrcs || []).slice(),
+          oaiAc: RT.oaiAc, oaiSrc: RT.oaiSrc, oaiGain: RT.oaiGain, oaiMerge: RT.oaiMerge, oaiPanL: RT.oaiPanL, oaiPanR: RT.oaiPanR, oaiPanner: RT.oaiPanner
+        };
+      },
       tick: rtTick,
       setIdle: function (ms) { RT.lastActivity = Date.now() - (Number(ms) || 0); rtTick(); },
       toastLog: function () { return TOAST_LOG.slice(); },
