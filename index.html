@@ -879,6 +879,33 @@
   .lang-chip.on{background:#1d4ed8;border-color:#3b82f6;color:#fff;box-shadow:0 2px 8px rgba(29,78,216,.35);}
   .lang-chip:active{transform:scale(.97);}
 
+  /* 🌐 언어 추가·관리 시트 */
+  .lang-add-chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .lang-add-chip{
+    display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 10px;
+    border-radius:10px;background:#f4f7fc;border:1px solid #dbe5f2;
+    font-size:12px;font-weight:700;color:var(--brand-d);white-space:nowrap;
+    transition:background .15s,transform .1s;
+  }
+  .lang-add-chip:active{background:#e9f1fb;transform:scale(.98);}
+  .lang-add-chip .la-code{font-size:9.5px;font-weight:800;color:var(--ink-3);letter-spacing:.2px;}
+  .lang-add-empty{font-size:11.5px;color:var(--ink-3);line-height:1.55;padding:4px 0;}
+  .lang-row{
+    display:flex;align-items:center;gap:8px;
+    padding:9px 10px;margin-bottom:6px;border-radius:11px;
+    background:#fbfcfe;border:1px solid var(--line);
+  }
+  .lang-row .lr-flag{font-size:16px;line-height:1;flex:0 0 auto;}
+  .lang-row .lr-main{flex:1;min-width:0;}
+  .lang-row .lr-name{display:block;font-size:12.5px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .lang-row .lr-sub{display:block;font-size:10.5px;color:var(--ink-3);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .lang-row .lr-del{
+    flex:0 0 auto;height:30px;padding:0 10px;border-radius:8px;
+    background:#fdf4f4;border:1px solid #f2cfcf;color:var(--danger);
+    font-size:11px;font-weight:800;white-space:nowrap;
+  }
+  .lang-row .lr-del:active{background:#fbe8e8;}
+
   .sub-stage{
     position:relative;flex:1 1 auto;min-height:0;
     overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
@@ -1758,6 +1785,12 @@
         </div>
       </div>
 
+      <div class="sect" id="sectLang">
+        <h3>🌐 상대 언어</h3>
+        <button class="btn-line" id="btnLangManage" type="button">🌐 언어 추가·관리</button>
+        <p class="hint" id="langManageSummary">기본 8개 언어 외에 인기 언어 20개를 원클릭으로 추가하거나 언어 이름·코드로 직접 추가·삭제할 수 있습니다. 추가한 언어는 상단 <b>상대</b> 드롭다운·1:1 대화·자막·AI 통역에 바로 적용됩니다.</p>
+      </div>
+
       <div class="sect">
         <h3>🎙 1:1 말하기 끝 판단</h3>
         <div class="seg" id="endSeg">
@@ -1795,6 +1828,42 @@
   </div>
 </div>
 
+<!-- 🌐 언어 추가·관리 -->
+<div class="modal" id="langModal">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>🌐 언어 추가·관리</h2>
+      <button class="x" data-close="langModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="sect">
+        <h3>빠른 추가 · 인기 언어</h3>
+        <div class="lang-add-chips" id="langPresetChips"></div>
+        <p class="hint">언어를 탭하면 바로 추가되고 상대 언어로 선택됩니다. 상단 <b>상대</b> 드롭다운과 <b>🎬 자막</b> 언어 칩에도 함께 나타납니다.</p>
+      </div>
+      <div class="sect">
+        <h3>직접 추가</h3>
+        <div class="field">
+          <label for="langNewName">언어 이름 (한글 또는 영문)</label>
+          <input type="text" id="langNewName" placeholder="예: 스와힐리어 / Swahili" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="langNewCode">언어 코드 (선택 — 모르면 비워 두세요)</label>
+          <input type="text" id="langNewCode" placeholder="예: sw, pt-BR" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <button class="btn-line primary" id="btnLangAdd" type="button">➕ 언어 추가</button>
+        <div class="status-inline" id="langAddMsg"></div>
+        <p class="hint">이름만 적으면 <b>이탈리아어 · Swahili</b>처럼 한글·영문 이름을 자동으로 찾아 코드를 맞춥니다. 목록에 없는 언어는 <b>언어 코드</b>(ISO 코드, 예: <code>it</code>, <code>sw</code>, <code>pt-BR</code>)를 함께 적어 주세요.</p>
+      </div>
+      <div class="sect">
+        <h3>내가 추가한 언어</h3>
+        <div class="lang-manage-list" id="langCustomList"></div>
+        <p class="hint" id="langManageHint">기본 제공 언어 9개는 삭제할 수 없습니다. 추가한 언어는 이 기기 브라우저(localStorage)에 저장되어 새로고침해도 유지되며, 🗑 삭제로 언제든 뺄 수 있습니다.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- 도움말 -->
 <div class="modal" id="helpModal">
   <div class="sheet">
@@ -1810,6 +1879,7 @@
             <li><span class="a-flag">🇰🇷</span> <b>한국어로 말하기</b> — 탭하고 한국어로 말하면 상대 언어 번역 + 상대 언어 음성</li>
             <li><span class="a-flag">🇺🇸</span> <b>상대 언어로 듣기</b> — 탭하고 상대에게 말을 걸면 상대 언어 인식 + 한국어 번역</li>
             <li><b>상대</b> 언어를 먼저 고르세요 — 영어·일본어·중국어·스페인어·프랑스어·독일어·베트남어·태국어 (기본 영어)</li>
+            <li><b>🌐 언어 추가</b> — 상단 <b>상대</b> 드롭다운 맨 아래 <b>➕ 언어 추가...</b> 또는 <b>⚙ 설정 → 🌐 상대 언어 → 🌐 언어 추가·관리</b>에서 이탈리아어·포르투갈어·러시아어·아랍어 등 인기 언어 20개를 원클릭으로 추가하거나, 언어 이름(한글·영문) · 코드로 직접 추가할 수 있습니다. 추가한 언어는 1:1 대화·자막·AI 통역에 바로 적용되고, 🗑 삭제로 언제든 뺄 수 있습니다.</li>
             <li>말풍선 <b>🔊 다시 듣기</b> · <b>🔍 확대</b> · <b>📋 복사</b>로 상대에게 화면을 보여 주거나 문장을 복사할 수 있습니다</li>
             <li><b>천천히 말해도 됩니다</b> — 말이 끝나기 전에는 통역하지 않습니다. 말을 멈춘 뒤 설정한 시간(기본 2.2초)이 지나면 지금까지 한 문장을 한 번에 통역하고, 빨리 끝내려면 마이크 버튼을 한 번 더 누르세요. <b>1:1 음성인식 방식</b>이 <b>자동(Groq Whisper 우선)</b>이고 Groq 키가 있으면 녹음해 Whisper로 받아쓰고, 말을 멈추면 자동으로 통역합니다.</li>
             <li>헤더의 <b>연속</b>을 켜면 내 말 → 상대 말 → 내 말 순서로 자동 전환됩니다</li>
@@ -1823,7 +1893,7 @@
           <ol>
             <li>상단 <b>실시간 자막</b> 탭을 누르면 자막 화면으로 바뀝니다(다시 누르면 1:1 대화로).</li>
             <li>듣기 언어를 고르고(기본 <b>영어</b>) <b>▶ 자막 시작</b>을 누르면 들리는 말이 한 문장씩 번역되어 아래로 쌓입니다.</li>
-            <li>듣기 언어는 <b>영어·일본어·중국어·한국어·스페인어·프랑스어·독일어·베트남어·태국어</b> 9개와 <b>🤖 자동</b>이 있습니다. 한국어를 고르면 영어로 번역합니다.</li>
+            <li>듣기 언어는 <b>영어·일본어·중국어·한국어·스페인어·프랑스어·독일어·베트남어·태국어</b> 9개와 <b>🤖 자동</b>, 그리고 직접 추가한 언어가 있습니다. 한국어를 고르면 영어로 번역합니다.</li>
             <li>설정에 <b>Groq 키</b>가 있으면 모든 언어(자동 포함)가 <b>Whisper</b>로 녹음해 받아쓰므로 TV·PC 스피커 소리도 잘 잡힙니다. 키가 없을 때만 기기 음성 인식으로 대신합니다.</li>
             <li>아직 문장이 끝나지 않은 말은 화면 아래 <b>인식 중</b> 줄에 머물렀다가, 문장 부호( . ? ! )가 나오면 완결된 문장만 번역되어 쌓입니다.</li>
             <li>번역할 때 <b>직전 자막 2문장</b>이 문맥으로 함께 전달되어, 음성인식이 잘못 들은 단어·고유명사를 문맥으로 바로잡습니다.</li>
@@ -1840,7 +1910,7 @@
             <li><b>OpenAI Realtime</b>은 유료 실시간 API입니다 — OpenAI 계정의 API 크레딧에서 사용한 만큼 차감되며 ChatGPT 구독과는 별도입니다.</li>
             <li><b>Gemini Live</b>는 번역 엔진의 Gemini API 키를 그대로 씁니다. 무료 티어는 분당·일일 호출 한도와 동시 세션 제한이 있으니, 한도를 넘으면 유료 결제를 연결하거나 OpenAI로 바꾸세요.</li>
             <li><b>통역 종료</b> 버튼을 누르거나, <b>3분 동안 말이 없으면 자동 종료</b>됩니다. 다른 탭으로 이동하거나 앱을 벗어나도 바로 종료됩니다.</li>
-            <li>듣는 말과 통역문은 대화창 말풍선으로 실시간 표시됩니다. 상대 언어는 상단 <b>상대</b> 드롭다운, 모델·목소리는 설정의 AI 통역에서 바꿉니다.</li>
+            <li>듣는 말과 통역문은 대화창 말풍선으로 실시간 표시됩니다. 상대 언어는 상단 <b>상대</b> 드롭다운, 모델·목소리는 설정의 AI 통역에서 바꿉니다. AI 통역은 AI가 직접 음성으로 말하므로 <b>기기 TTS(음성 합성) 음성이 없어도</b> 그대로 동작합니다.</li>
           </ol>
         </div>
       </div>
@@ -1980,6 +2050,269 @@ window.addEventListener('unhandledrejection', function (e) {
   function langFlag(k) { return langOf(k).flag; }
   function bcp(k) { return langOf(k).code; }
   function mmCode(k) { return langOf(k).mm; }
+
+  /* ───────── 🌐 언어 추가 (사용자 확장 언어) ─────────
+     기본 9개(LANGS) 밖의 언어를 기준님이 직접 추가·삭제한다.
+     · localStorage 'kim_sdc_custom_langs_v1' 에 저장 → 새로고침·재실행 뒤에도 유지
+     · 인기 언어 프리셋(원클릭) + 언어 이름/코드 직접 입력(Intl.DisplayNames 로 자동 매핑)
+     · 추가한 언어는 상대 드롭다운 · 1:1 대화 · 자막 · AI 통역 지시문 전 영역에 바로 반영 */
+  var BASE_LANG_KEYS = ['en', 'ja', 'zh', 'es', 'fr', 'de', 'vi', 'th', 'ko'];
+  var CUSTOM_LANG_KEY = 'kim_sdc_custom_langs_v1';
+  var PRESET_ORDER = ['it', 'pt', 'ru', 'ar', 'id', 'mn', 'tr', 'hi', 'uz', 'kk', 'ms', 'tl', 'nl', 'pl', 'sv', 'el', 'km', 'ne', 'my', 'uk'];
+  // 코드별 메타 — 국기·지역(BCP-47)·문자권. 이름은 Intl.DisplayNames 로도 자동 생성한다
+  var LANG_META = {
+    it: { ko: '이탈리아어', en: 'Italian', flag: '🇮🇹', region: 'IT', script: 'latin', alias: ['이태리어', '이탈리아', 'italiano'] },
+    pt: { ko: '포르투갈어', en: 'Portuguese', flag: '🇵🇹', region: 'PT', script: 'latin', alias: ['포르투갈'] },
+    ru: { ko: '러시아어', en: 'Russian', flag: '🇷🇺', region: 'RU', script: 'cyrillic', alias: ['러시아'] },
+    ar: { ko: '아랍어', en: 'Arabic', flag: '🇸🇦', region: 'SA', script: 'arabic', alias: ['아라비아어'] },
+    id: { ko: '인도네시아어', en: 'Indonesian', flag: '🇮🇩', region: 'ID', script: 'latin', alias: ['인도네시아'] },
+    mn: { ko: '몽골어', en: 'Mongolian', flag: '🇲🇳', region: 'MN', script: 'cyrillic', alias: ['몽고어'] },
+    tr: { ko: '튀르키예어', en: 'Turkish', flag: '🇹🇷', region: 'TR', script: 'latin', alias: ['터키어', '튀르키예', '터키'] },
+    hi: { ko: '힌디어', en: 'Hindi', flag: '🇮🇳', region: 'IN', script: 'devanagari', alias: ['힌디'] },
+    uz: { ko: '우즈베크어', en: 'Uzbek', flag: '🇺🇿', region: 'UZ', script: 'latin', alias: ['우즈벡어'] },
+    kk: { ko: '카자흐어', en: 'Kazakh', flag: '🇰🇿', region: 'KZ', script: 'cyrillic', alias: ['카자흐스탄어'] },
+    ms: { ko: '말레이어', en: 'Malay', flag: '🇲🇾', region: 'MY', script: 'latin', alias: ['말레이시아어'] },
+    tl: { ko: '필리핀어', en: 'Filipino', flag: '🇵🇭', region: 'PH', script: 'latin', alias: ['타갈로그어', 'tagalog', '필리핀'] },
+    nl: { ko: '네덜란드어', en: 'Dutch', flag: '🇳🇱', region: 'NL', script: 'latin', alias: ['네덜란드'] },
+    pl: { ko: '폴란드어', en: 'Polish', flag: '🇵🇱', region: 'PL', script: 'latin', alias: ['폴란드'] },
+    sv: { ko: '스웨덴어', en: 'Swedish', flag: '🇸🇪', region: 'SE', script: 'latin', alias: ['스웨덴'] },
+    el: { ko: '그리스어', en: 'Greek', flag: '🇬🇷', region: 'GR', script: 'greek', alias: ['그리스'] },
+    km: { ko: '캄보디아어', en: 'Khmer', flag: '🇰🇭', region: 'KH', script: 'khmer', alias: ['크메르어', '캄보디아'] },
+    ne: { ko: '네팔어', en: 'Nepali', flag: '🇳🇵', region: 'NP', script: 'devanagari', alias: ['네팔'] },
+    my: { ko: '미얀마어', en: 'Burmese', flag: '🇲🇲', region: 'MM', script: 'myanmar', alias: ['버마어', '미얀마'] },
+    uk: { ko: '우크라이나어', en: 'Ukrainian', flag: '🇺🇦', region: 'UA', script: 'cyrillic', alias: ['우크라이나'] },
+    // 프리셋에는 없지만 이름으로 바로 추가할 수 있는 언어
+    he: { ko: '히브리어', en: 'Hebrew', flag: '🇮🇱', region: 'IL', script: 'hebrew', alias: ['히브리'] },
+    fa: { ko: '페르시아어', en: 'Persian', flag: '🇮🇷', region: 'IR', script: 'arabic', alias: ['이란어', '페르시아', 'farsi'] },
+    fi: { ko: '핀란드어', en: 'Finnish', flag: '🇫🇮', region: 'FI', script: 'latin' },
+    da: { ko: '덴마크어', en: 'Danish', flag: '🇩🇰', region: 'DK', script: 'latin' },
+    no: { ko: '노르웨이어', en: 'Norwegian', flag: '🇳🇴', region: 'NO', script: 'latin' },
+    cs: { ko: '체코어', en: 'Czech', flag: '🇨🇿', region: 'CZ', script: 'latin' },
+    hu: { ko: '헝가리어', en: 'Hungarian', flag: '🇭🇺', region: 'HU', script: 'latin' },
+    ro: { ko: '루마니아어', en: 'Romanian', flag: '🇷🇴', region: 'RO', script: 'latin' },
+    sw: { ko: '스와힐리어', en: 'Swahili', flag: '🇰🇪', region: 'KE', script: 'latin' },
+    bn: { ko: '벵골어', en: 'Bengali', flag: '🇧🇩', region: 'BD', script: 'bengali' },
+    ur: { ko: '우르두어', en: 'Urdu', flag: '🇵🇰', region: 'PK', script: 'arabic' },
+    sr: { ko: '세르비아어', en: 'Serbian', flag: '🇷🇸', region: 'RS', script: 'cyrillic' },
+    bg: { ko: '불가리아어', en: 'Bulgarian', flag: '🇧🇬', region: 'BG', script: 'cyrillic' },
+    hr: { ko: '크로아티아어', en: 'Croatian', flag: '🇭🇷', region: 'HR', script: 'latin' },
+    sk: { ko: '슬로바키아어', en: 'Slovak', flag: '🇸🇰', region: 'SK', script: 'latin' },
+    sl: { ko: '슬로베니아어', en: 'Slovenian', flag: '🇸🇮', region: 'SI', script: 'latin' },
+    lt: { ko: '리투아니아어', en: 'Lithuanian', flag: '🇱🇹', region: 'LT', script: 'latin' },
+    lv: { ko: '라트비아어', en: 'Latvian', flag: '🇱🇻', region: 'LV', script: 'latin' },
+    et: { ko: '에스토니아어', en: 'Estonian', flag: '🇪🇪', region: 'EE', script: 'latin' },
+    ka: { ko: '조지아어', en: 'Georgian', flag: '🇬🇪', region: 'GE', script: 'georgian' },
+    az: { ko: '아제르바이잔어', en: 'Azerbaijani', flag: '🇦🇿', region: 'AZ', script: 'latin' },
+    be: { ko: '벨라루스어', en: 'Belarusian', flag: '🇧🇾', region: 'BY', script: 'cyrillic' },
+    is: { ko: '아이슬란드어', en: 'Icelandic', flag: '🇮🇸', region: 'IS', script: 'latin' },
+    af: { ko: '아프리칸스어', en: 'Afrikaans', flag: '🇿🇦', region: 'ZA', script: 'latin' },
+    am: { ko: '암하라어', en: 'Amharic', flag: '🇪🇹', region: 'ET', script: 'ethiopic' },
+    eo: { ko: '에스페란토어', en: 'Esperanto', flag: '🌐', region: '', script: 'latin' }
+  };
+  var ISO_CODES = ('af am ar az be bg bn bs ca cs cy da de el en eo es et eu fa fi fr ga gl gu he hi hr hu hy id is it ja jv ka kk km kn ko ku ky la lo lt lv mk ml mn mr ms mt my ne nl no pa pl ps pt ro ru si sk sl so sq sr sv sw ta te tg th tk tl tr uk ur uz vi yi yo zh zu').split(' ');
+  var CUSTOM_LANGS = [];
+
+  function langNormName(s) { return String(s || '').toLowerCase().replace(/[\s\-_,.]/g, ''); }
+  function intlLangName(code, locale) {
+    try {
+      if (typeof Intl !== 'undefined' && Intl.DisplayNames) {
+        var dn = new Intl.DisplayNames([locale], { type: 'language' });
+        var n = dn.of(code);
+        if (n && n !== code) return String(n);
+      }
+    } catch (e) { }
+    return '';
+  }
+  // 언어 코드 정리 — 소문자, '_'→'-', 지역 부분은 대문자(pt-BR)·스크립트 부분은 첫 글자만 대문자(zh-Hant)
+  function normalizeLangCode(raw) {
+    var s = String(raw || '').trim().toLowerCase().replace(/_/g, '-');
+    if (!s) return '';
+    if (!/^[a-z]{2,3}(?:-[a-z0-9]{2,4})?$/.test(s)) return '';
+    var p = s.split('-');
+    if (p.length === 2) p[1] = (p[1].length === 4 && !/^[0-9]/.test(p[1])) ? (p[1].charAt(0).toUpperCase() + p[1].slice(1)) : p[1].toUpperCase();
+    return p.join('-');
+  }
+  function regionFlag(reg) {
+    reg = String(reg || '').toUpperCase();
+    if (!/^[A-Z]{2}$/.test(reg)) return '';
+    return String.fromCodePoint(0x1F1E6 + reg.charCodeAt(0) - 65, 0x1F1E6 + reg.charCodeAt(1) - 65);
+  }
+  // 언어 이름(한글/영문) → 코드 자동 매핑 (카탈로그 별칭 → 기본 언어 → Intl.DisplayNames 전체 ISO 코드)
+  function findLangCodeByName(name) {
+    var q = langNormName(name);
+    if (!q) return '';
+    var c, i, j;
+    for (c in LANG_META) {
+      var m = LANG_META[c];
+      var names = [m.ko, m.en].concat(m.alias || []);
+      for (i = 0; i < names.length; i++) if (langNormName(names[i]) === q) return c;
+    }
+    for (c in LANGS) {
+      var nm = [LANGS[c].name, LANG_EN[c] || ''];
+      for (j = 0; j < nm.length; j++) if (langNormName(nm[j]) === q) return c;
+    }
+    for (var k = 0; k < ISO_CODES.length; k++) {
+      var code = ISO_CODES[k];
+      if (langNormName(intlLangName(code, 'ko')) === q || langNormName(intlLangName(code, 'en')) === q) return code;
+    }
+    return '';
+  }
+  // 코드 → 앱 언어 정의 (이름·국기·BCP-47·MyMemory·Whisper·문자권)
+  function langDefFromCode(rawCode, nameOverride) {
+    var key = normalizeLangCode(rawCode);
+    if (!key) return null;
+    var ps = key.split('-'), base = ps[0], part = ps[1] || '';
+    var meta = LANG_META[base] || {};
+    var nameGiven = String(nameOverride || '').trim();
+    var ko = nameGiven || meta.ko || intlLangName(base, 'ko') || intlLangName(base, 'en') || base.toUpperCase();
+    var en = meta.en || intlLangName(base, 'en') || (/^[\x20-\x7E]+$/.test(ko) ? ko : base);
+    return {
+      key: key, name: ko, en: en,
+      flag: regionFlag(part) || meta.flag || '🌐',
+      short: base.toUpperCase(),
+      code: key.length > 2 ? key : (meta.region ? base + '-' + meta.region : base),
+      mm: base === 'zh' ? 'zh-CN' : base,
+      whisper: base,
+      script: meta.script || ''
+    };
+  }
+  function applyLangDef(d) {
+    if (!d || !d.key) return;
+    LANGS[d.key] = {
+      key: d.key, name: d.name, flag: d.flag, short: d.short, code: d.code, mm: d.mm,
+      custom: true, script: d.script || '', whisper: d.whisper || d.key.split('-')[0]
+    };
+    LANG_EN[d.key] = d.en || d.name;
+    if (LANG_ORDER.indexOf(d.key) < 0) LANG_ORDER.push(d.key);
+    if (d.key !== 'ko' && PARTNER_ORDER.indexOf(d.key) < 0) PARTNER_ORDER.push(d.key);
+  }
+  function loadCustomLangs() {
+    var arr = [];
+    try { arr = JSON.parse(lsGet(CUSTOM_LANG_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) arr = [];
+    arr.forEach(function (d) {
+      if (!d || typeof d !== 'object') return;
+      var key = normalizeLangCode(d.key || d.code || '');
+      if (!key || BASE_LANG_KEYS.indexOf(key) >= 0 || LANGS[key]) return;
+      var def = langDefFromCode(key, d.name);
+      if (!def) return;
+      if (d.flag && /\S/.test(String(d.flag))) def.flag = String(d.flag).slice(0, 8);
+      if (d.en && /\S/.test(String(d.en))) def.en = String(d.en).slice(0, 40);
+      if (d.script) def.script = String(d.script).slice(0, 20);
+      applyLangDef(def);
+      CUSTOM_LANGS.push(def);
+    });
+  }
+  function saveCustomLangs() {
+    try {
+      lsSet(CUSTOM_LANG_KEY, JSON.stringify(CUSTOM_LANGS.map(function (d) {
+        return { key: d.key, name: d.name, en: d.en, flag: d.flag, code: d.code, mm: d.mm, whisper: d.whisper, script: d.script };
+      })));
+    } catch (e) { }
+  }
+  function addCustomLangByCode(code, nameOverride) {
+    var def = langDefFromCode(code, nameOverride);
+    if (!def) return null;
+    if (LANGS[def.key]) return LANGS[def.key];
+    applyLangDef(def);
+    CUSTOM_LANGS.push(def);
+    saveCustomLangs();
+    afterCustomLangsChanged();
+    return LANGS[def.key];
+  }
+  function removeCustomLang(key) {
+    var idx = -1;
+    for (var i = 0; i < CUSTOM_LANGS.length; i++) if (CUSTOM_LANGS[i].key === key) { idx = i; break; }
+    if (idx < 0) return false;
+    CUSTOM_LANGS.splice(idx, 1);
+    delete LANGS[key];
+    delete LANG_EN[key];
+    var li = LANG_ORDER.indexOf(key); if (li >= 0) LANG_ORDER.splice(li, 1);
+    var pi = PARTNER_ORDER.indexOf(key); if (pi >= 0) PARTNER_ORDER.splice(pi, 1);
+    if (settings.partnerLang === key) { settings.partnerLang = 'en'; saveSettings(); }
+    if (settings.subLang === key) { settings.subLang = 'en'; saveSettings(); }
+    saveCustomLangs();
+    afterCustomLangsChanged();
+    return true;
+  }
+  function afterCustomLangsChanged() {
+    rebuildSubLangs();
+    fillPartnerSelect();
+    paintPartner();
+    paintSubLangs();
+    paintSubHint();
+    renderLangModal();
+    if (typeof rtPaint === 'function' && $('viewAI')) rtPaint();
+  }
+  function renderLangModal() {
+    var chips = $('langPresetChips');
+    if (chips) {
+      var html = '';
+      PRESET_ORDER.forEach(function (code) {
+        if (LANGS[code]) return;
+        var m = LANG_META[code];
+        if (!m) return;
+        html += '<button type="button" class="lang-add-chip" data-add-preset="' + code + '" aria-label="' + esc(m.ko) + ' 추가">' +
+          '<span>' + m.flag + '</span>' + esc(m.ko) + '<span class="la-code">' + code.toUpperCase() + '</span></button>';
+      });
+      chips.innerHTML = html || '<div class="lang-add-empty">인기 추가 언어를 모두 사용 중입니다 — 아래에서 이름이나 코드로 다른 언어를 추가할 수 있습니다.</div>';
+    }
+    var list = $('langCustomList');
+    if (list) {
+      if (!CUSTOM_LANGS.length) {
+        list.innerHTML = '<div class="lang-add-empty">아직 추가한 언어가 없습니다 — 위에서 인기 언어를 탭하거나 이름으로 직접 추가해 보세요.</div>';
+      } else {
+        list.innerHTML = CUSTOM_LANGS.map(function (d) {
+          var L = LANGS[d.key] || d;
+          return '<div class="lang-row" data-lang-row="' + esc(d.key) + '">' +
+            '<span class="lr-flag">' + esc(L.flag) + '</span>' +
+            '<span class="lr-main"><span class="lr-name">' + esc(L.name) + (settings.partnerLang === d.key ? ' · 사용 중' : '') + '</span>' +
+            '<span class="lr-sub">' + esc(d.key) + ' · ' + esc(L.code) + (LANG_EN[d.key] ? ' · ' + esc(LANG_EN[d.key]) : '') + '</span></span>' +
+            '<button type="button" class="lr-del" data-del-lang="' + esc(d.key) + '" aria-label="' + esc(L.name) + ' 삭제">🗑 삭제</button></div>';
+        }).join('');
+      }
+    }
+  }
+  function openLangModal() {
+    renderLangModal();
+    var msg = $('langAddMsg');
+    if (msg) { msg.textContent = ''; msg.className = 'status-inline'; }
+    openModal('langModal');
+  }
+  function manualAddLang() {
+    var nameEl = $('langNewName'), codeEl = $('langNewCode'), msg = $('langAddMsg');
+    if (!nameEl || !codeEl) return;
+    var name = (nameEl.value || '').trim();
+    var codeRaw = (codeEl.value || '').trim();
+    function showMsg(text, ok) {
+      if (msg) { msg.className = 'status-inline ' + (ok ? 'ok' : 'ng'); msg.textContent = text; }
+      toast(text, ok ? 2600 : 3800);
+    }
+    if (!name && !codeRaw) { showMsg('언어 이름이나 언어 코드를 입력하세요.', false); nameEl.focus(); return; }
+    var code = '';
+    if (codeRaw) {
+      code = normalizeLangCode(codeRaw);
+      if (!code) { showMsg('언어 코드가 올바르지 않습니다 — it, sw, pt-BR 처럼 2~3글자 언어 코드를 적어 주세요.', false); codeEl.focus(); return; }
+    } else {
+      code = findLangCodeByName(name);
+      if (!code) { showMsg('"' + name + '" 언어를 찾지 못했습니다. 한국어·영어 이름으로 다시 적거나 언어 코드(예: it)를 함께 입력해 주세요.', false); nameEl.focus(); return; }
+    }
+    if (LANGS[code]) {
+      setPartner(code, true);
+      renderLangModal();
+      showMsg(langFlag(code) + ' ' + langName(code) + ' — 이미 사용 중인 언어라 상대 언어로 선택했습니다.', true);
+      nameEl.value = ''; codeEl.value = '';
+      return;
+    }
+    var L = addCustomLangByCode(code, codeRaw ? name : '');   // 이름만 적어 자동 매핑된 경우에는 언어의 기본 한글 이름(예: Arabic → 아랍어)을 쓴다
+    if (!L) { showMsg('언어를 추가하지 못했습니다 — 이름과 코드를 확인해 주세요.', false); return; }
+    setPartner(L.key, true);
+    renderLangModal();
+    nameEl.value = ''; codeEl.value = '';
+    showMsg(L.flag + ' ' + L.name + ' (' + L.key + ') 추가 — 상대 언어로 선택했습니다.', true);
+  }
+  // 저장된 사용자 언어를 LANGS 에 등록(화면 갱신 전) — loadSettings 보다 먼저 실행된다
+  loadCustomLangs();
 
   // 🎙️ AI 통역 출력 음량 기본값(%) — 기기 통화 볼륨 최소에서도 부담 없는 수준
   var AI_VOLUME_DEFAULT = 65;
@@ -2132,10 +2465,11 @@ window.addEventListener('unhandledrejection', function (e) {
   function fillPartnerSelect() {
     var sel = $('partnerSel');
     if (!sel) return;
-    sel.innerHTML = PARTNER_ORDER.map(function (k) {
+    // 기본 8개 + 사용자가 추가한 언어 + 맨 아래 '➕ 언어 추가...' (선택하면 언어 관리 시트가 열린다)
+    sel.innerHTML = PARTNER_ORDER.filter(function (k) { return LANGS[k] && k !== 'ko'; }).map(function (k) {
       var L = LANGS[k];
-      return '<option value="' + k + '">' + L.flag + ' ' + L.name + ' (' + L.short + ')</option>';
-    }).join('');
+      return '<option value="' + esc(k) + '">' + esc(L.flag) + ' ' + esc(L.name) + ' (' + esc(L.short) + ')</option>';
+    }).join('') + '<option value="__add_lang__">➕ 언어 추가...</option>';
     sel.value = partnerKey();
   }
 
@@ -2168,13 +2502,44 @@ window.addEventListener('unhandledrejection', function (e) {
     paintPartner();
     if (quiet) return;
     var L = LANGS[k];
-    toast('상대 언어 · ' + L.name + ' — 버튼·번역·음성이 ' + L.name + '로 바뀝니다.', 2600);
-    loadVoices();
-    if (!hasVoiceFor(k)) {
-      setTimeout(function () {
-        toast('이 기기에 ' + L.name + ' 음성이 없습니다. 번역은 정상 동작하고, 음성까지 들으려면 휴대폰 설정 → TTS(음성 합성)에서 ' + L.name + ' 음성을 설치하세요.', 6200);
-      }, 2800);
+    toast(state.view === 'ai'
+      ? ('상대 언어 · ' + L.name + ' — AI 통역이 한국어 ↔ ' + L.name + '로 바로 통역합니다.')
+      : ('상대 언어 · ' + L.name + ' — 버튼·번역·음성이 ' + L.name + '로 바뀝니다.'), 2600);
+    scheduleVoiceWarn(k);
+  }
+
+  /* ───────── TTS 음성 미설치 안내 — 정말 브라우저 TTS를 쓸 때만 ─────────
+     · 🎙️ AI 통역(state.view==='ai'): AI가 직접 말하므로 브라우저 TTS를 쓰지 않는다 → 안내 없음
+     · 💬 1:1 대화: 번역음 자동 재생(settings.ttsAuto)이 켜져 있을 때만 상대 언어 TTS를 쓴다
+     · 🎬 자막: 🎧 듣기(settings.subTTS)가 켜져 있고, 그 TTS가 읽는 언어가 상대 언어일 때만
+     탭 전환·TTS 끄기·언어 변경 시 예약된 안내를 취소하고, 울리는 순간에도 조건을 다시 확인한다. */
+  var partnerVoiceWarnTimer = null;
+  function ttsUsesVoice(k) {
+    if (state.view === 'ai') return false;
+    if (state.view === 'chat') return settings.ttsAuto !== false;
+    if (state.view === 'sub') {
+      if (!settings.subTTS) return false;
+      var to = (settings.subLang === 'ko') ? 'en' : 'ko';   // 자막 듣기는 번역문 언어(외국어→한국어, 한국어→영어)로 읽는다
+      return k === to;
     }
+    return false;
+  }
+  function cancelVoiceWarn() {
+    if (partnerVoiceWarnTimer) { clearTimeout(partnerVoiceWarnTimer); partnerVoiceWarnTimer = null; }
+  }
+  function scheduleVoiceWarn(k) {
+    cancelVoiceWarn();
+    if (!ttsUsesVoice(k)) return;
+    loadVoices();
+    if (hasVoiceFor(k)) return;
+    partnerVoiceWarnTimer = setTimeout(function () {
+      partnerVoiceWarnTimer = null;
+      if (!ttsUsesVoice(k) || !LANGS[k]) return;   // 기다리는 동안 AI 통역 탭·TTS 끄기 등으로 바뀌었으면 띄우지 않는다
+      loadVoices();
+      if (hasVoiceFor(k)) return;
+      var L = LANGS[k];
+      toast('이 기기에 ' + L.name + ' 음성이 없습니다. 번역은 정상 동작하고, 음성까지 들으려면 휴대폰 설정 → TTS(음성 합성)에서 ' + L.name + ' 음성을 설치하세요.', 6200);
+    }, 2800);
   }
 
   /* ───────── 토스트 / 상태 표시 ───────── */
@@ -2386,12 +2751,30 @@ window.addEventListener('unhandledrejection', function (e) {
     });
   }
 
-  // 목표 언어의 문자(스크립트)가 번역문에 있는지 — 일본어·중국어·태국어·한국어·라틴 계열
+  // 목표 언어의 문자(스크립트)가 번역문에 있는지 — 한국어·일본어·중국어·태국어 + 추가 언어(키릴·아랍·그리스·크메르 등)
+  var LANG_SCRIPT_RE = {
+    latin: /[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]/,
+    cyrillic: /[\u0400-\u04FF]/,
+    arabic: /[\u0600-\u06FF\u0750-\u077F]/,
+    devanagari: /[\u0900-\u097F]/,
+    greek: /[\u0370-\u03FF]/,
+    khmer: /[\u1780-\u17FF]/,
+    myanmar: /[\u1000-\u109F]/,
+    bengali: /[\u0980-\u09FF]/,
+    hebrew: /[\u0590-\u05FF]/,
+    georgian: /[\u10A0-\u10FF]/,
+    ethiopic: /[\u1200-\u137F]/
+  };
   function hasTargetScript(key, s) {
     if (key === 'ko') return /[\uAC00-\uD7A3]/.test(s);
     if (key === 'ja') return /[\u3040-\u30FF\u4E00-\u9FFF]/.test(s);
     if (key === 'zh') return /[\u4E00-\u9FFF]/.test(s);
     if (key === 'th') return /[\u0E00-\u0E7F]/.test(s);
+    var L = LANGS[key];
+    if (L && L.custom) {
+      var re = LANG_SCRIPT_RE[L.script || ''];
+      return re ? re.test(s) : /\S/.test(s);   // 문자권을 모르는 언어는 오탐 방지용으로 통과
+    }
     return /[A-Za-z]/.test(s);            /* en · es · fr · de · vi */
   }
 
@@ -4414,10 +4797,51 @@ window.addEventListener('unhandledrejection', function (e) {
     if (dictActive()) finishListening('tap');
   });
 
-  /* 상대 언어 선택 — 이 기기(localStorage)에 저장해 다음 실행에도 유지 */
+  /* 상대 언어 선택 — 이 기기(localStorage)에 저장해 다음 실행에도 유지
+     맨 아래 '➕ 언어 추가...' 를 고르면 드롭다운을 원래 언어로 되돌리고 언어 추가·관리 시트를 연다 */
   $('partnerSel').addEventListener('change', function () {
+    if (this.value === '__add_lang__') {
+      this.value = partnerKey();
+      openLangModal();
+      return;
+    }
     setPartner(this.value);
   });
+
+  /* 🌐 언어 추가·관리 시트 — 프리셋 원클릭 추가 · 직접 추가 · 삭제 */
+  if ($('langPresetChips')) $('langPresetChips').addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-add-preset]') : null;
+    if (!b) return;
+    var code = b.getAttribute('data-add-preset');
+    if (!code || !LANG_META[code]) return;
+    var existed = !!LANGS[code];
+    var L = existed ? LANGS[code] : addCustomLangByCode(code);
+    if (!L) return;
+    setPartner(L.key, true);
+    renderLangModal();
+    toast(existed ? L.flag + ' ' + L.name + ' — 이미 추가된 언어라 상대 언어로 선택했습니다.' : L.flag + ' ' + L.name + ' 추가 — 상대 언어로 선택했습니다.', 2600);
+  });
+  if ($('btnLangAdd')) $('btnLangAdd').addEventListener('click', manualAddLang);
+  ['langNewName', 'langNewCode'].forEach(function (id) {
+    var el = $(id);
+    if (!el) return;
+    el.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter') return;
+      if (ev.isComposing || ev.keyCode === 229) return;
+      ev.preventDefault(); manualAddLang();
+    });
+  });
+  if ($('langCustomList')) $('langCustomList').addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-del-lang]') : null;
+    if (!b) return;
+    var key = b.getAttribute('data-del-lang');
+    var L = LANGS[key];
+    if (!L) return;
+    var wasPartner = (settings.partnerLang === key), wasSub = (settings.subLang === key);
+    removeCustomLang(key);
+    toast(L.flag + ' ' + L.name + ' 삭제' + (wasPartner ? ' — 상대 언어를 기본(영어)으로 바꿨습니다.' : (wasSub ? ' — 자막 듣기 언어를 기본(영어)으로 바꿨습니다.' : '했습니다.')), 2800);
+  });
+  if ($('btnLangManage')) $('btnLangManage').addEventListener('click', openLangModal);
 
   /* ───────── 토글 ───────── */
   function paintToggles() {
@@ -4487,7 +4911,7 @@ window.addEventListener('unhandledrejection', function (e) {
   });
   $('tgTTS').addEventListener('click', function () {
     settings.ttsAuto = !settings.ttsAuto; saveSettings(); paintToggles();
-    if (!settings.ttsAuto) stopSpeaking();
+    if (!settings.ttsAuto) { cancelVoiceWarn(); stopSpeaking(); }
     toast(settings.ttsAuto ? '음성 자동 재생 켜짐' : '음성 자동 재생 꺼짐', 1800);
   });
   $('swTTS').addEventListener('click', function () { $('tgTTS').click(); });
@@ -4536,15 +4960,18 @@ window.addEventListener('unhandledrejection', function (e) {
        · 자동 감지 → Groq Whisper(whisper-large-v3-turbo) 4.5초 녹음 청크
        · 확정된 문장마다 현재 번역 엔진(기본/Groq/Gemini/OpenAI)으로 번역해 자막 누적
      ═════════════════════════════════════════════════════ */
-  // 자막 모드 언어 설정 — 공통 LANGS에서 만들고 'auto'(자동 감지)만 더한다
-  var SUB_LANGS = (function () {
-    var o = {};
+  // 자막 모드 언어 설정 — 공통 LANGS(기본 9개 + 사용자가 추가한 언어)에서 만들고 'auto'(자동 감지)만 더한다
+  // 언어가 추가·삭제되면 rebuildSubLangs() 로 같은 객체를 다시 채운다(기존 참조 유지)
+  var SUB_LANGS = {};
+  function rebuildSubLangs() {
+    Object.keys(SUB_LANGS).forEach(function (k) { delete SUB_LANGS[k]; });
     LANG_ORDER.forEach(function (k) {
-      o[k] = { key: k, name: LANGS[k].name, code: LANGS[k].code, tr: k };
+      if (!LANGS[k]) return;
+      SUB_LANGS[k] = { key: k, name: LANGS[k].name, code: LANGS[k].code, tr: k };
     });
-    o.auto = { key: 'auto', name: '자동 감지', code: '', tr: 'auto' };
-    return o;
-  })();
+    SUB_LANGS.auto = { key: 'auto', name: '자동 감지', code: '', tr: 'auto' };
+  }
+  rebuildSubLangs();
   var SUB_SIZES = { normal: '보통', large: '크게', xlarge: '특대' };
   var SUB_SIZE_ORDER = ['normal', 'large', 'xlarge'];
   var WHISPER_CHUNK_MS = 4500;       // 청크 길이
@@ -4738,8 +5165,27 @@ window.addEventListener('unhandledrejection', function (e) {
   }
 
   function paintSubLangs() {
+    var box = $('subLangs');
+    if (!box) return;
     var lang = SUB_LANGS[settings.subLang] ? settings.subLang : 'en';
-    Array.prototype.forEach.call($('subLangs').children, function (b) {
+    // 사용자가 추가한 언어 칩 — 기본 10개 칩 뒤에 붙인다(추가·삭제 때마다 다시 그림)
+    Array.prototype.slice.call(box.querySelectorAll('[data-custom-lang]')).forEach(function (b) {
+      if (b.parentNode) b.parentNode.removeChild(b);
+    });
+    CUSTOM_LANGS.forEach(function (d) {
+      var L = LANGS[d.key];
+      if (!L) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lang-chip';
+      b.setAttribute('data-lang', d.key);
+      b.setAttribute('data-custom-lang', '1');
+      b.setAttribute('title', L.name);
+      b.setAttribute('aria-label', L.name + ' 인식');
+      b.innerHTML = '<span class="lc-flag">' + esc(L.flag) + '</span>' + esc(L.name);
+      box.appendChild(b);
+    });
+    Array.prototype.forEach.call(box.children, function (b) {
       b.classList.toggle('on', b.getAttribute('data-lang') === lang);
     });
   }
@@ -5490,7 +5936,10 @@ window.addEventListener('unhandledrejection', function (e) {
   function subWhisperLangCode() {
     var key = settings.subLang;
     if (!key || key === 'auto') return '';
-    return SUB_LANGS[key] ? key : '';
+    if (!SUB_LANGS[key] || !LANGS[key]) return '';
+    // 추가 언어(pt-BR 등)는 Whisper가 아는 2글자 기본 코드(pt)를 넘긴다
+    var L = LANGS[key];
+    return L.whisper || String(key).split('-')[0];
   }
 
   function subStartWhisper() {
@@ -5636,6 +6085,13 @@ window.addEventListener('unhandledrejection', function (e) {
       var text = cleanOut(data.text || '');
       var detected = String(data.language || '').toLowerCase();
       var info = WHISPER_LANGS[detected] || null;
+      // 추가한 언어도 자동 감지로 인식되면 그 언어로 받아쓴다 (Whisper 언어명 = 영어 이름 소문자)
+      if (!info) {
+        for (var lk in LANGS) {
+          if (!LANGS[lk].custom) continue;
+          if (String(LANG_EN[lk] || '').toLowerCase() === detected) { info = { tr: lk, name: LANGS[lk].name }; break; }
+        }
+      }
       // 소리 없는 구간의 잡음·환각 응답은 버린다
       if (!text || !/[0-9A-Za-z\uAC00-\uD7A3\u3040-\u30FF\u4E00-\u9FFF]/.test(text)) { subPaintStatus(); return; }
       // 개별 언어는 지정한 언어로, 자동 감지는 Whisper가 알려 준 언어로 받아쓴다
@@ -8032,6 +8488,7 @@ window.addEventListener('unhandledrejection', function (e) {
   /* ── 모드 전환 ── */
   function setView(v) {
     if (v !== 'chat' && v !== 'sub' && v !== 'ai') v = 'ai';   // 알 수 없는 값이면 기본 탭(AI 통역)
+    cancelVoiceWarn();   // 탭을 옮기면 예약된 TTS 음성 미설치 안내를 취소 (AI 통역 탭에서는 절대 뜨지 않는다)
     state.view = v;
     var appEl = document.querySelector('.app');
     if (appEl) {
@@ -8088,6 +8545,7 @@ window.addEventListener('unhandledrejection', function (e) {
     saveSettings();
     paintSubTTS();
     if (!settings.subTTS) {
+      cancelVoiceWarn();
       subTtsStop();
       toast('🎧 음성 듣기를 껐습니다.', 1800);
       return;
@@ -8393,6 +8851,27 @@ window.addEventListener('unhandledrejection', function (e) {
     get settings() { return settings; },
     langs: function () {
       return { order: LANG_ORDER.slice(), partners: PARTNER_ORDER.slice(), table: LANGS };
+    },
+    // 🌐 언어 추가·관리 · TTS 설치 안내 조건 확인용
+    langManage: {
+      presets: function () { return PRESET_ORDER.slice(); },
+      custom: function () {
+        return CUSTOM_LANGS.map(function (d) {
+          var L = LANGS[d.key] || d;
+          return { key: d.key, name: L.name, en: LANG_EN[d.key] || '', flag: L.flag, code: L.code, mm: L.mm, short: L.short, whisper: L.whisper || '' };
+        });
+      },
+      options: function () {
+        return $('partnerSel') ? Array.prototype.map.call($('partnerSel').options, function (o) { return o.value; }) : [];
+      },
+      find: function (name) { return findLangCodeByName(name); },
+      add: function (code, name) { var L = addCustomLangByCode(code, name); return L ? L.key : ''; },
+      remove: function (key) { return removeCustomLang(key); },
+      store: function () { return lsGet(CUSTOM_LANG_KEY) || ''; }
+    },
+    voiceWarn: {
+      pending: function () { return !!partnerVoiceWarnTimer; },
+      inUse: function (k) { return ttsUsesVoice(k || partnerKey()); }
     },
     // 1:1 대화 — 상대 언어·방향·TTS·번역 확인용
     partner: function () {

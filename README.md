@@ -279,9 +279,23 @@ SAS Innovate 2027 현장용 **다국어** 동시통역 모바일 웹앱입니다
 - **검증** — `qa/kr-en-interpreter-upgrade-test.py`에 초기 로드 기본 탭 검증 4항목을 추가했습니다: ① 모바일 390×844 초기 로드 = `#viewAI` 표시·`#tabAI` 활성(나머지 탭 비활성) ② `#tabChat` 전환 시 1:1 대화 화면 정상 표시 ③ 데스크톱 1280×800 초기 로드 = AI 통역 ④ 설정·키를 저장한 뒤 새로고침해도 첫 화면 = AI 통역. 기존 1:1 대화 테스트는 먼저 `#tabChat`을 누르도록 조정 — 로컬 전체 **336/336 PASS**.
 - **스크린샷** — `downloads/kr-en-interpreter/mobile_initial_ai_390x844.png`(초기 로드·키 없음) · `mobile_ai_reload_default_390x844.png`(설정 저장 후 새로고침).
 
+## 🌐 언어 추가·관리 + AI 통역 TTS 설치 안내 제거 (2026-12-20)
+
+사용자 요청("언어 추가 기능을 만둘어줘. Ai통역에 tts를 사용하지 않으면 tts 설치하라는 안내 나오지 않게 해줘")으로 상대 언어를 직접 추가·삭제할 수 있게 하고, TTS 음성 미설치 안내를 TTS를 실제로 쓸 때만 띄우게 정리했습니다.
+
+- **어디서 추가하나** — ① 상단 **상대** 드롭다운 맨 아래 **➕ 언어 추가...** (고르면 드롭다운은 원래 언어로 돌아가고 언어 관리 시트가 열림) ② **⚙ 설정 → 🌐 상대 언어 → 🌐 언어 추가·관리**.
+- **원클릭 인기 프리셋 20개** — 이탈리아어 `it` · 포르투갈어 `pt` · 러시아어 `ru` · 아랍어 `ar` · 인도네시아어 `id` · 몽골어 `mn` · 튀르키예어 `tr` · 힌디어 `hi` · 우즈베크어 `uz` · 카자흐어 `kk` · 말레이어 `ms` · 필리핀어 `tl` · 네덜란드어 `nl` · 폴란드어 `pl` · 스웨덴어 `sv` · 그리스어 `el` · 캄보디아어 `km` · 네팔어 `ne` · 미얀마어 `my` · 우크라이나어 `uk`. 탭하면 바로 추가되고 상대 언어로 선택됩니다.
+- **직접 추가** — 언어 이름(한글/영문)만 적으면 `Intl.DisplayNames`와 내장 별칭으로 코드를 자동 매핑(예: `스와힐리어`→`sw`, `Arabic`→`ar`, `라틴어`→`la`)하고, 목록에 없는 언어는 선택 입력인 **언어 코드**(`it`, `sw`, `pt-BR` 등)로 추가합니다. 추가 언어는 코드별 메타(국기·BCP-47·MyMemory·Whisper language·문자권)를 자동으로 채웁니다.
+- **전 영역 반영** — 추가 언어는 상대 드롭다운 · 1:1 대화 버튼·안내·방향 표시 · 🎬 자막 언어 칩(기본 10개 칩 뒤에 추가)·Whisper `language`·자막 자동 감지 매핑 · 🎙️ AI 통역 지시문(`rtInstructions`, OpenAI Realtime·Gemini Live)에 바로 적용됩니다.
+- **삭제** — 시트의 **내가 추가한 언어** 목록에서 **🗑 삭제**로 언제든 뺄 수 있습니다(기본 제공 9개 언어는 삭제 불가). 사용 중이던 상대/자막 언어를 삭제하면 기본 영어(`en`)로 돌아갑니다.
+- **저장** — 별도 키 `kim_sdc_custom_langs_v1`에 저장되어 새로고침·재실행 뒤에도 유지됩니다.
+- **TTS 설치 안내 조건** — `이 기기에 ○○ 음성이 없습니다 … TTS에서 ○○ 음성을 설치하세요` 안내는 이제 **브라우저 TTS를 실제로 쓸 때만** 뜹니다. 🎙️ AI 통역 탭(AI가 직접 말함)에서는 언어를 바꿀 때·탭을 옮길 때·앱을 처음 열 때 모두 절대 뜨지 않고, 1:1 대화에서 번역음 자동 재생(TTS)이 꺼져 있거나 자막에서 🎧 듣기가 꺼져 있으면 뜨지 않습니다. 예약된 안내는 탭 전환·TTS 끄기 시 취소되고, 표시 직전에 조건을 다시 확인합니다.
+- **검증** — `qa/kr-en-interpreter-upgrade-test.py` 29구간 추가: 프리셋 추가 · 이름만/이름+코드 직접 추가 · 새로고침 유지 · 전 영역 동작(자막 it|ko·1:1 ko|it 번역·AI 지시문) · 삭제 및 기본 영어 복귀 · AI 통역 탭/초기 로드/TTS 끈 상태에서 설치 안내 없음(대조군: 1:1 TTS 켜짐에서는 정상 표시) · 데스크톱 1280×800. 로컬·라이브 전체 **362/362 PASS**.
+- **스크린샷** — `downloads/kr-en-interpreter/mobile_lang_modal_390x844.png` · `mobile_lang_added_ai_390x844.png` · `mobile_lang_sub_390x844.png` · `desktop_lang_modal_1280x800.png` · `desktop_lang_added_ai_1280x800.png`.
+
 ## 호환성
 
-- 저장 키(`kim_sdc_interpreter_v1`)와 퀵문구 키(`kim_sdc_quick_phrases_v1`)는 그대로라, 예전에 저장한 설정·퀵문구가 그대로 이어집니다. 새 항목은 `partnerLang`(상대 언어, 기본 `en`), `talkAsr`(1:1 음성인식 방식, 기본 `auto`), `realtimeProvider`(`openai` 기본 / `gemini`), `realtimeModel`(`gpt-realtime-2.1`), `realtimeVoice`(`marin`), `geminiLiveModel`(`gemini-live-1`), `geminiLiveVoice`(`Kore`), `aiEarphoneMode`(`off` 기본 / `live_sub` / `oneway_ko` / `oneway` — 예전 `split`·`private` 는 `off` 로 이전), `aiVolume`(AI 직통 출력 음량 %, 기본 `65`)입니다.
+- 저장 키(`kim_sdc_interpreter_v1`)와 퀵문구 키(`kim_sdc_quick_phrases_v1`), 사용자 추가 언어 키(`kim_sdc_custom_langs_v1`)는 그대로라, 예전에 저장한 설정·퀵문구가 그대로 이어집니다. 새 항목은 `partnerLang`(상대 언어, 기본 `en`), `talkAsr`(1:1 음성인식 방식, 기본 `auto`), `realtimeProvider`(`openai` 기본 / `gemini`), `realtimeModel`(`gpt-realtime-2.1`), `realtimeVoice`(`marin`), `geminiLiveModel`(`gemini-live-1`), `geminiLiveVoice`(`Kore`), `aiEarphoneMode`(`off` 기본 / `live_sub` / `oneway_ko` / `oneway` — 예전 `split`·`private` 는 `off` 로 이전), `aiVolume`(AI 직통 출력 음량 %, 기본 `65`)입니다.
 - 예전 자막 언어 값(`en`/`ja`/`zh`/`ko`/`auto`)도 그대로 유효합니다.
 
 ## 사용
