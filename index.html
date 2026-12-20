@@ -6267,6 +6267,22 @@ window.addEventListener('unhandledrejection', function (e) {
     if (document.visibilityState === 'visible' && SUB.active) requestSubWake();
   });
 
+  /* ── 화면 꺼짐 방지 (AI 통역) — settings.keepAwake 와 상관없이 통역 세션 동안 항상 화면을 켜 둔다 ── */
+  function requestAIWake() {
+    if (!('wakeLock' in navigator)) return;
+    if (RT.wake && !RT.wake.released) return;          // 이미 켜짐 유지 중
+    try {
+      navigator.wakeLock.request('screen').then(function (l) {
+        if (!RT.active) { try { l.release(); } catch (e) { } return; }   // 요청 직후 세션이 끝났으면 즉시 해제
+        RT.wake = l;
+      }).catch(function () { });
+    } catch (e) { }
+  }
+  function releaseAIWake() {
+    var l = RT.wake; RT.wake = null;
+    if (l) { try { l.release(); } catch (e) { } }
+  }
+
   /* ═════════════════════════════════════════════════════
      🎙️ AI 통역 — 공급자 선택: OpenAI Realtime(WebRTC) · Google Gemini Live(WebSocket)
        · OpenAI Realtime (유료 · 크레딧):
@@ -6323,6 +6339,8 @@ window.addEventListener('unhandledrejection', function (e) {
 
   var RT = {
     state: 'idle',          // idle | connecting | live
+    active: false,          // AI 통역 세션 활성(연결 중~종료 전) — 화면 꺼짐 방지(requestAIWake) 유지 기준
+    wake: null,             // AI 통역 전용 WakeLockSentinel — 자막 모드 SUB.wake 와 별도
     provider: 'openai',     // 이번 연결이 쓰는 공급자
     error: '',
     pc: null, dc: null, mic: null, audioEl: null,
@@ -7178,6 +7196,8 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.provider = prov;
     RT.state = 'connecting';
     RT.error = '';
+    RT.active = true;                 // 📱 화면 꺼짐 방지 — keepAwake 설정과 상관없이 AI 통역 세션 동안 유지
+    requestAIWake();
     rtPaint();
     if (prov === 'gemini') glConnect(key);
     else rtConnectOpenAI(key);
@@ -7983,6 +8003,8 @@ window.addEventListener('unhandledrejection', function (e) {
   }
 
   function rtTeardown() {
+    RT.active = false;
+    releaseAIWake();                 // 📱 AI 통역 전용 화면 꺼짐 방지 해제 (수동 종료·3분 무음·탭 이탈·오류·pagehide)
     clearInterval(RT.timer); RT.timer = null;
     clearTimeout(RT.connectTimer); RT.connectTimer = null;
     clearTimeout(RT.gConnTimer); RT.gConnTimer = null;
@@ -8480,6 +8502,7 @@ window.addEventListener('unhandledrejection', function (e) {
   // 앱을 벗어나거나 화면이 숨겨지면 유료 세션을 즉시 끊는다 (모바일 백그라운드 과금 누수 방지)
   document.addEventListener('visibilitychange', function () {
     if (document.hidden && RT.state === 'live') rtEnd(RT.provider === 'gemini' ? '앱을 벗어나 Gemini Live 연결을 종료했습니다.' : '앱을 벗어나 유료 AI 통역 연결을 종료했습니다.', true);
+    else if (document.visibilityState === 'visible' && RT.active) requestAIWake();   // 백그라운드 복귀 시 화면 꺼짐 방지 재요청
   });
   window.addEventListener('pagehide', function () {
     if (RT.state === 'live' || RT.state === 'connecting') { rtTeardown(); RT.state = 'idle'; }
@@ -9059,7 +9082,7 @@ window.addEventListener('unhandledrejection', function (e) {
       state: function () {
         return {
           provider: RT.provider, configuredProvider: rtProvider(),
-          state: RT.state, error: RT.error, live: RT.live, liveKind: RT.liveKind, model: RT.model || RT.gModel, transcribe: RT.transcribe,
+          state: RT.state, error: RT.error, active: !!RT.active, wake: RT.wake ? { released: !!RT.wake.released } : null, live: RT.live, liveKind: RT.liveKind, model: RT.model || RT.gModel, transcribe: RT.transcribe,
           sessionId: RT.sessionId, hasSecret: !!RT.secret, startedAt: RT.startedAt, lastActivity: RT.lastActivity,
           timer: $('aiTimer') ? $('aiTimer').textContent : '', idle: $('aiIdle') ? $('aiIdle').textContent : '',
           btn: $('aiToggle') ? $('aiToggle').textContent : '', viewClass: $('viewAI') ? $('viewAI').className : '',

@@ -293,6 +293,17 @@ SAS Innovate 2027 현장용 **다국어** 동시통역 모바일 웹앱입니다
 - **검증** — `qa/kr-en-interpreter-upgrade-test.py` 29구간 추가: 프리셋 추가 · 이름만/이름+코드 직접 추가 · 새로고침 유지 · 전 영역 동작(자막 it|ko·1:1 ko|it 번역·AI 지시문) · 삭제 및 기본 영어 복귀 · AI 통역 탭/초기 로드/TTS 끈 상태에서 설치 안내 없음(대조군: 1:1 TTS 켜짐에서는 정상 표시) · 데스크톱 1280×800. 로컬·라이브 전체 **362/362 PASS**.
 - **스크린샷** — `downloads/kr-en-interpreter/mobile_lang_modal_390x844.png` · `mobile_lang_added_ai_390x844.png` · `mobile_lang_sub_390x844.png` · `desktop_lang_modal_1280x800.png` · `desktop_lang_added_ai_1280x800.png`.
 
+## 📱 AI 통역 화면 꺼짐 방지(Wake Lock) 보강 (2026-12-20)
+
+`🎙️ AI 통역` 실행 중에도 화면이 꺼지지 않도록 AI 통역 전용 Wake Lock을 보강했습니다(영어 회화 앱의 화면 켜짐 유지 보강과 함께 진행).
+
+- **AI 통역 전용 Wake Lock** — `🎬 자막` 모드의 `requestSubWake()` / `releaseSubWake()`(`SUB.wake`)와 별도로 **`requestAIWake()` / `releaseAIWake()`**(`RT.wake`)를 추가했습니다. `AI 통역` 세션의 활성 상태는 `RT.active`로 관리합니다.
+- **세션 시작** — `🎙️ 통역 시작`(`rtConnect`, `RT.active = true`)에서 설정의 **`화면 꺼짐 방지`(`settings.keepAwake`) 값과 상관없이** `navigator.wakeLock.request('screen')`을 요청합니다. 이미 잠금이 살아 있으면 중복 요청하지 않고, 요청 직후 세션이 끝나면 늦게 도착한 잠금을 즉시 해제합니다.
+- **세션 종료** — `⏹ 통역 종료` · 3분 무음 자동 종료 · 다른 탭 이동 · 앱 이탈(hidden) · 오류 · `pagehide` 등 세션이 끝나는 모든 경로(`rtTeardown`)에서 `release()`로 해제하고 `RT.active = false`로 되돌립니다.
+- **백그라운드 복귀** — `visibilitychange`에서 `document.visibilityState === 'visible' && RT.active`이면 `requestAIWake()`를 다시 요청해 화면 꺼짐 방지를 유지합니다. (통역 중 앱을 벗어나면 기존처럼 유료 세션을 즉시 종료하므로 그때는 재요청하지 않습니다.)
+- **검증** — `qa/kr-en-interpreter-upgrade-test.py` 30구간 추가: keepAwake OFF 상태에서 시작 시 `wakeLock.request('screen')` 1회 호출 · live 전환 뒤 유지 · `⏹ 통역 종료` 시 `release()` · connecting 중 hidden→visible 복귀 시 재요청 · live 중 잠금 자동 해제 뒤 visible 재요청 · live 중 hidden 시 세션 종료·해제(복귀 후 재요청 0) · 탭 이동 종료 시 해제 · 모바일 390×844 콘솔 오류 0·가로 넘침 0. 로컬·라이브 전체 **372/372 PASS**.
+- **스크린샷** — `downloads/kr-en-interpreter/mobile_ai_wake_390x844.png`.
+
 ## 호환성
 
 - 저장 키(`kim_sdc_interpreter_v1`)와 퀵문구 키(`kim_sdc_quick_phrases_v1`), 사용자 추가 언어 키(`kim_sdc_custom_langs_v1`)는 그대로라, 예전에 저장한 설정·퀵문구가 그대로 이어집니다. 새 항목은 `partnerLang`(상대 언어, 기본 `en`), `talkAsr`(1:1 음성인식 방식, 기본 `auto`), `realtimeProvider`(`openai` 기본 / `gemini`), `realtimeModel`(`gpt-realtime-2.1`), `realtimeVoice`(`marin`), `geminiLiveModel`(`gemini-live-1`), `geminiLiveVoice`(`Kore`), `aiEarphoneMode`(`off` 기본 / `live_sub` / `oneway_ko` / `oneway` — 예전 `split`·`private` 는 `off` 로 이전), `aiVolume`(AI 직통 출력 음량 %, 기본 `65`)입니다.
