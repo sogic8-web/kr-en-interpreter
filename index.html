@@ -5892,7 +5892,7 @@ window.addEventListener('unhandledrejection', function (e) {
     gBridge: false, gStreamDest: null, gAudioEl: null,   // 🎧 Gemini 출력 MediaStreamDestination → <audio id="glAudioEl"> 브릿지(블루투스 라우팅)
     // ── 🎧 이어폰 좌/우 분리(패닝) ──
     panDir: 0,              // 이번 AI 응답의 방향: -1 한국어 통역 | +1 외국어 통역 | 0 미정
-    pan: 0,                 // 실제 적용된 pan 값 (이어폰 좌우가 아니면 항상 0)
+    pan: 0,                 // 좌우 패닝 없음(ChannelMergerNode 제거) — 항상 0
     muted: false,           // 한쪽 출력에서 한국어 통역 음성을 무음 처리 중인지
     bigText: '',            // 한쪽 출력 — 화면에 크게 보여 주는 한국어 통역 자막
     gGain: null,            // Gemini 출력 마스터 게인(앱 음량·무음 처리 — 실시간 통역·한쪽 출력 무음 방향)
@@ -7977,7 +7977,7 @@ window.addEventListener('unhandledrejection', function (e) {
     }, 200);
   });
 
-  /* 출력 모드 선택 — 양쪽 출력 | 한쪽 한국어 | 한쪽 외국어 | 🎧 이어폰 좌우 (연결 중에도 실시간 전환) */
+  /* 출력 모드 선택 — 양쪽 출력 | 📺 실시간 통역 | 한쪽 한국어 | 한쪽 외국어 (연결 중에도 실시간 전환) */
   Array.prototype.forEach.call(document.querySelectorAll('#aiEarSeg button'), function (b) {
     b.addEventListener('click', function () { setAiEarphoneMode(b.getAttribute('data-ear')); });
   });
