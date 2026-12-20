@@ -242,9 +242,27 @@ SAS Innovate 2027 현장용 **다국어** 동시통역 모바일 웹앱입니다
 - **⑥ 4가지 출력 모드·음량 바·2초 안내 배너·기존 UI 그대로 유지**.
 - **검증** — `qa/kr-en-interpreter-upgrade-test.py` 에 27)·27B)·28) 구간을 추가: VAD 설정·`interrupt_response:false`·`temperature` 없음·지시문/언어별 방향, OpenAI·Gemini 에코 게이트 ON/유지/꼬리/자동 해제/무음 방향 미게이트/안전 상한 15초/오류·종료 복구, 같은 `item_id` 중복·빈 전사 방어, 그리고 ⚙️ 설정(엔진 4종 연결 테스트 · 모델/목소리 선택 · 토글/속도/끝 판단 · 자막 설정 · 새로고침 유지 · 대화·설정 초기화) · 1:1 대화(Whisper→번역→TTS · 연속 대화 자동 전환 · 텍스트/재시도 · 확대/다시 듣기/복사/지우기) · 퀵문구(실행·추가·복원) · 도움말 · 실시간 자막(번역·듣기 TTS·전체 복사) — 로컬·라이브 전 항목 PASS.
 
+## 📺 실시간 통역 모드 · 실시간 통역사처럼 짧게 끊어 통역 · 한국어 음성 늘어짐 수정 (2026-12-20)
+
+사용자 피드백("계속 이어져서 이야기 하는것은 모두 듣고 통역을 하니 시간이 오래 걸림. 실시간 통역사 처럼 알아서 끊어서 통역해줘. 이어폰 좌우를 빼고 양쪽 통역 옆에 '실시간 통역' 기능을 넣어 cnn등의 뉴스를 자막으로 볼수 있도록 만들어줘. 양쪽 출력 등에서 한국어 번역시 목소리가 정상적으로 안나오고 늘어지는 경향이 있는데 수정해줘")로 3가지를 고쳤습니다.
+
+- **① 출력 모드 4버튼: `양쪽 출력` | `📺 실시간 통역` | `한쪽 한국어` | `한쪽 외국어` (1행 4칸 · 390×844에서 잘림 0)**
+  - `🎧 이어폰 좌우`(split) 버튼·`ChannelMergerNode` 좌우 분리 경로·모노 안내·안내 배너를 제거했습니다. 저장값 `split`/`private`/예전 `aiEarphoneSplit=true` 는 로드 시 `off`(양쪽 출력)로 안전 이전합니다.
+  - **`📺 실시간 통역`(`live_sub`)**: CNN 뉴스·방송·긴 강연을 자막으로 보기 위한 모드입니다. **AI 음성을 완전히 재생하지 않아(무음)** 에코 게이트가 동작하지 않고 마이크를 잠그지 않고 계속 청취합니다. 번역 결과는 대화 카드 + 하단 **큰 자막 카드**(26px · 언어·`📺 실시간 통역 · 자막` 태그 · 크게 듣기 버튼 숨김)로 방향과 관계없이 즉시 표시됩니다. 선택 시 2초 안내 배너가 새 모드 문구로 표시됩니다.
+- **② 실시간 통역사처럼 짧게 끊어 통역 (지연 최소화)**
+  - 일반 모드(off·한쪽 출력): OpenAI `server_vad.silence_duration_ms` 1150 → **680ms**(650~700), Gemini Live `silenceDurationMs` 1100 → **600ms** + **`END_SENSITIVITY_HIGH`**.
+  - `📺 실시간 통역`: OpenAI `silence_duration_ms` **450ms** · `interrupt_response: true`(소리 없음 → 에코 없음) · 말이 **4.5초** 넘게 이어지면 `input_audio_buffer.commit` + `response.create`로 강제 청크 분할.
+    Gemini 는 세션 setup 에서 **`automaticActivityDetection.disabled: true`**(수동 VAD — 공식 스펙상 `activityStart`/`activityEnd` 는 자동 VAD 가 꺼져 있을 때만 허용) + **`activityHandling: NO_INTERRUPTION`**(강제 청크 응답이 다음 청크 활동에 끊기지 않게)으로 열고, 클라이언트 VAD 가 말소리 시작 시 `realtimeInput.activityStart`, **500ms 무음** 또는 **연속 발화 4.5초**마다 `realtimeInput.activityEnd`(+이어지면 `activityStart`)를 보내 턴을 끊습니다.
+  - 모드 전환 시: OpenAI 는 `session.update`로 `turn_detection` 을 즉시 갱신하고, Gemini 는 SessionResumption 핸들로 같은 세션을 이어받아 새 VAD 설정으로 다시 연결합니다(핸들 없으면 현재 설정 유지).
+- **③ 한국어 통역 목소리 늘어짐 수정 — `glPlayChunk` gapless 스케줄링**
+  - 원인: 재생 큐가 비지 않았는데도 매 청크마다 `RT.gOutNext = now + 0.04` 로 밀어, 20~30ms PCM 청크 사이에 공백이 끼어 목소리가 늘어지고 부자연스러웠습니다.
+  - 수정: **재생 큐가 비었을 때(첫 청크·끊긴 뒤)만 `now + 0.06`(60ms 지터 버퍼)**으로 시작하고, 이어지는 청크는 직전 끝 시각(`RT.gOutNext`)에 그대로 이어 붙입니다. 브릿지 `<audio id="glAudioEl">` 가 멈춰 있으면 재생 시점에 다시 `play()` 하고, Gemini 직결 경로(master GainNode → MediaStreamDestination → `<audio>`)는 그대로 유지합니다(안드로이드·삼성 인터넷 블루투스 라우팅).
+  - `rtInstructions`: *Speak clearly at a natural, steady pace — never slow down or drag syllables.* 추가, 원문 복사·따라 말하기 금지 문구 보강.
+- **검증** — `qa/kr-en-interpreter-upgrade-test.py` 25구간(실시간 통역 24항목): 4버튼 순서·1행 4칸·안내 배너·색상, `split`/`private` 안전 이전, Gemini 수동 VAD `activityStart`/`activityEnd`/4.5초 강제 청크, OpenAI 450ms/4.5초 `commit`+`response.create`·`session.update`, 무음·에코 게이트 없음(마이크 안 잠금), 큰 자막 표시, **gapless 스케줄링(20ms 청크 3개 무간격·underrun 60ms)**, 390×844 콘솔 오류 0·가로 넘침 0 — **로컬·라이브 전 항목 PASS(332/332)**.
+
 ## 호환성
 
-- 저장 키(`kim_sdc_interpreter_v1`)와 퀵문구 키(`kim_sdc_quick_phrases_v1`)는 그대로라, 예전에 저장한 설정·퀵문구가 그대로 이어집니다. 새 항목은 `partnerLang`(상대 언어, 기본 `en`), `talkAsr`(1:1 음성인식 방식, 기본 `auto`), `realtimeProvider`(`openai` 기본 / `gemini`), `realtimeModel`(`gpt-realtime-2.1`), `realtimeVoice`(`marin`), `geminiLiveModel`(`gemini-live-1`), `geminiLiveVoice`(`Kore`), `aiEarphoneMode`(`off` 기본 / `oneway` / `split` / `private`), `aiVolume`(AI 직통 출력 음량 %, 기본 `65`)입니다.
+- 저장 키(`kim_sdc_interpreter_v1`)와 퀵문구 키(`kim_sdc_quick_phrases_v1`)는 그대로라, 예전에 저장한 설정·퀵문구가 그대로 이어집니다. 새 항목은 `partnerLang`(상대 언어, 기본 `en`), `talkAsr`(1:1 음성인식 방식, 기본 `auto`), `realtimeProvider`(`openai` 기본 / `gemini`), `realtimeModel`(`gpt-realtime-2.1`), `realtimeVoice`(`marin`), `geminiLiveModel`(`gemini-live-1`), `geminiLiveVoice`(`Kore`), `aiEarphoneMode`(`off` 기본 / `live_sub` / `oneway_ko` / `oneway` — 예전 `split`·`private` 는 `off` 로 이전), `aiVolume`(AI 직통 출력 음량 %, 기본 `65`)입니다.
 - 예전 자막 언어 값(`en`/`ja`/`zh`/`ko`/`auto`)도 그대로 유효합니다.
 
 ## 사용

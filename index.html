@@ -1035,10 +1035,10 @@
   .ai-prov button.on{background:#fff;color:var(--brand-d);box-shadow:0 1px 3px rgba(16,26,43,.14);}
   .ai-prov button:disabled{opacity:.55;}
 
-  /* 출력 모드 선택 — 양쪽 출력 | 한쪽 한국어 | 한쪽 외국어 | 🎧 이어폰 좌우 (1행 4칸 · 컬러 세그먼트)
+  /* 출력 모드 선택 — 양쪽 출력 | 📺 실시간 통역 | 한쪽 한국어 | 한쪽 외국어 (1행 4칸 · 컬러 세그먼트)
      · 위 엔진 선택(.ai-prov): 회색 트랙(#edf1f7) + 흰색 선택 알약 → '엔진 설정' 느낌
      · 아래 출력 모드(.ai-ear-seg): 모드별 컬러 트랙(틴트 배경+컬러 테두리) + 진한 컬러 솔리드 알약(흰 글씨)
-       off(양쪽 출력)=인디고 / oneway_ko(한쪽 한국어)=에메랄드 그린 / oneway(한쪽 외국어)=보라 / split(이어폰 좌우)=청록 */
+       off(양쪽 출력)=인디고 / live_sub(📺 실시간 통역)=청록 / oneway_ko(한쪽 한국어)=에메랄드 그린 / oneway(한쪽 외국어)=보라 */
   .ai-ear{
     flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;
     padding:6px 12px 0;min-width:0;
@@ -1046,7 +1046,7 @@
   }
   .ai-ear[data-mode="oneway_ko"]{--ear-bg:#d1fae5;--ear-bd:#6ee7b7;--ear-fg:#065f46;--ear-on:#059669;--ear-on-sh:rgba(5,150,105,.30);}
   .ai-ear[data-mode="oneway"]{--ear-bg:#ede9fe;--ear-bd:#c4b5fd;--ear-fg:#5b21b6;--ear-on:#6d28d9;--ear-on-sh:rgba(109,40,217,.30);}
-  .ai-ear[data-mode="split"]{--ear-bg:#d9f4fb;--ear-bd:#7dd3fc;--ear-fg:#155e75;--ear-on:#0e7490;--ear-on-sh:rgba(14,116,144,.30);}
+  .ai-ear[data-mode="live_sub"]{--ear-bg:#d9f4fb;--ear-bd:#7dd3fc;--ear-fg:#155e75;--ear-on:#0e7490;--ear-on-sh:rgba(14,116,144,.30);}
   .ai-ear-seg{
     flex:1 1 100%;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;
     padding:3px;background:var(--ear-bg);border:1px solid var(--ear-bd);border-radius:10px;
@@ -1069,6 +1069,7 @@
   .ai-ear.guide-on .ai-ear-guide{display:block;}
   .ai-ear[data-mode="oneway_ko"] .ai-ear-guide{color:#065f46;background:#ecfdf5;border-color:#a7f3d0;}
   .ai-ear[data-mode="oneway"] .ai-ear-guide{color:#5b21b6;background:#f5f3ff;border-color:#ddd6fe;}
+  .ai-ear[data-mode="live_sub"] .ai-ear-guide{color:#155e75;background:#ecfeff;border-color:#a5f3fc;}
 
   /* 🔊 AI 직통 출력 음량(0~100%) — 안드로이드 '통화 볼륨'이 최소여도 클 때 앱에서 게인을 더 줄인다 */
   .ai-vol{
@@ -1143,6 +1144,11 @@
   .ai-big[data-mode="oneway_ko"] .ai-big-tag{color:#065f46;background:#ecfdf5;border-color:#a7f3d0;}
   .ai-big[data-mode="oneway_ko"] .ai-big-listen{background:#059669;box-shadow:0 2px 8px rgba(5,150,105,.22);}
   .ai-big[data-mode="oneway_ko"] .ai-big-text{font-size:24px;line-height:1.3;}
+  /* 📺 실시간 통역 — 소리 없이 번역 자막을 크게 보여 주는 자막 카드 (청록 · 크게 듣기 버튼 숨김) */
+  .ai-big[data-mode="live_sub"]{border-color:#0e7490;box-shadow:0 6px 18px rgba(14,116,144,.18);}
+  .ai-big[data-mode="live_sub"] .ai-big-tag{color:#155e75;background:#ecfeff;border-color:#a5f3fc;}
+  .ai-big[data-mode="live_sub"] .ai-big-listen{display:none;}
+  .ai-big[data-mode="live_sub"] .ai-big-text{font-size:26px;line-height:1.32;}
 
   /* 키 없음 */
   .ai-gate{display:none;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px;}
@@ -1486,13 +1492,13 @@
       <button type="button" data-prov="gemini" role="tab" aria-selected="false">Gemini Live</button>
     </div>
 
-    <!-- 출력 모드(1행 4칸 · 컬러 세그먼트): 양쪽 출력 | 한쪽 한국어(외국어 통역 = 무음 + 큰 외국어 자막) | 한쪽 외국어(한국어 통역 = 무음 + 큰 한글 자막) | 🎧 이어폰 좌우 -->
+    <!-- 출력 모드(1행 4칸 · 컬러 세그먼트): 양쪽 출력 | 📺 실시간 통역(무음 자막) | 한쪽 한국어(외국어 통역 = 무음 + 큰 외국어 자막) | 한쪽 외국어(한국어 통역 = 무음 + 큰 한글 자막) -->
     <div class="ai-ear" id="aiEar" data-mode="off">
       <div class="ai-ear-seg" id="aiEarSeg" role="radiogroup" aria-label="출력 모드">
         <button type="button" data-ear="off" role="radio" aria-checked="true" aria-pressed="false" title="양쪽 출력 — 한국어·외국어 통역을 모두 소리로">양쪽 출력</button>
+        <button type="button" data-ear="live_sub" role="radio" aria-checked="false" aria-pressed="false" title="실시간 통역 — 소리 없이 번역 자막만 크게 (CNN·방송·강연 자막용)">📺 실시간 통역</button>
         <button type="button" data-ear="oneway_ko" role="radio" aria-checked="false" aria-pressed="false" title="한쪽 한국어 — 한국어 통역만 소리로, 외국어 통역은 소리 없이 큰 외국어 자막으로">한쪽 한국어</button>
         <button type="button" data-ear="oneway" role="radio" aria-checked="false" aria-pressed="false" title="한쪽 외국어 — 외국어 통역만 소리로, 한국어 통역은 소리 없이 큰 한글 자막으로">한쪽 외국어</button>
-        <button type="button" data-ear="split" role="radio" aria-checked="false" aria-pressed="false" title="이어폰 좌우 — 왼쪽(L): 한국어 통역 · 오른쪽(R): 외국어 통역">🎧 이어폰 좌우</button>
       </div>
       <!-- 🔊 출력 음량(0~100%) — 기기 통화 볼륨이 최소여도 클 때 앱에서 더 줄인다 -->
       <div class="ai-vol" id="aiVol" data-level="mid" data-muted="false" role="group" aria-label="AI 직통 출력 음량">
@@ -1998,7 +2004,7 @@ window.addEventListener('unhandledrejection', function (e) {
     realtimeVoice: 'marin',
     geminiLiveModel: 'gemini-live-1',
     geminiLiveVoice: 'Kore',
-    // 출력 모드 — 'off'(양쪽 출력) | 'oneway_ko'(한쪽 한국어: 한국어 통역만 소리, 외국어 통역 = 무음 + 큰 외국어 자막) | 'oneway'(한쪽 외국어: 외국어 통역만 소리, 한국어 통역 = 무음 + 큰 한글 자막) | 'split'(🎧 이어폰 좌우 분리)
+    // 출력 모드 — 'off'(양쪽 출력) | 'live_sub'(📺 실시간 통역: 완전 무음 + 번역 자막만 크게 · CNN·방송·강연용) | 'oneway_ko'(한쪽 한국어: 한국어 통역만 소리, 외국어 통역 = 무음 + 큰 외국어 자막) | 'oneway'(한쪽 외국어: 외국어 통역만 소리, 한국어 통역 = 무음 + 큰 한글 자막)
     aiEarphoneMode: 'off',
     // AI 직통 출력 음량(0~100 정수) — 0이면 완전 무음, 100이면 기존 최대(1.0). 기본 65(제곱 커브 0.4225 ≈ -7.5dB)
     aiVolume: AI_VOLUME_DEFAULT,
@@ -2020,10 +2026,10 @@ window.addEventListener('unhandledrejection', function (e) {
         Object.keys(DEFAULTS).forEach(function (k) {
           if (typeof o[k] !== 'undefined') settings[k] = o[k];
         });
-        // 예전 버전(이어폰 좌/우 분리 불리언) 저장값 이전
-        if (typeof o.aiEarphoneMode === 'undefined' && o.aiEarphoneSplit === true) { settings.aiEarphoneMode = 'split'; saveSettings(); }
-        // 없어진 '나만듣기'(private) 모드가 저장돼 있으면 양쪽 출력('off')으로 이전
-        if (o.aiEarphoneMode === 'private') { settings.aiEarphoneMode = 'off'; saveSettings(); }
+        // 없어진 모드 이전 — 'split'(이어폰 좌우)·'private'(나만듣기)·예전 불리언 aiEarphoneSplit 는 모두 양쪽 출력('off')으로
+        if (String(o.aiEarphoneMode || '') === 'split' || String(o.aiEarphoneMode || '') === 'private' || (typeof o.aiEarphoneMode === 'undefined' && o.aiEarphoneSplit === true)) {
+          settings.aiEarphoneMode = 'off'; saveSettings();
+        }
       }
     } catch (e) { /* 손상된 값은 무시 */ }
     // 저장값이 비었거나 gemini-2.5-*·gemini-flash-latest(예전 기본값)면 Gemini 4.0 기본값으로 이전.
@@ -2089,8 +2095,8 @@ window.addEventListener('unhandledrejection', function (e) {
       settings.geminiLiveVoice = GL_VOICE_DEFAULT;
       saveSettings();
     }
-    // 출력 모드: 알 수 없는 값(없앤 'private' 포함)이면 양쪽 출력('off')
-    if (['off', 'oneway_ko', 'oneway', 'split'].indexOf(String(settings.aiEarphoneMode || '')) < 0) {
+    // 출력 모드: 알 수 없는 값(없앤 'split'·'private' 포함)이면 양쪽 출력('off')으로 안전 마이그레이션
+    if (['off', 'live_sub', 'oneway_ko', 'oneway'].indexOf(String(settings.aiEarphoneMode || '')) < 0) {
       settings.aiEarphoneMode = 'off';
       saveSettings();
     }
@@ -5848,6 +5854,14 @@ window.addEventListener('unhandledrejection', function (e) {
   var GL_VOICE_DEFAULT = 'Kore';
   var GL_IN_RATE = 16000;              // 입력: PCM16 little-endian 16kHz
   var GL_OUT_RATE = 24000;             // 출력: PCM16 little-endian 24kHz (고정)
+  // 📺 실시간 통역·저지연 VAD 상수
+  var AI_LIVE_SILENCE_MS = 450;        // 실시간 통역 — 무음 대기(짧게 끊어 실시간 통역사처럼 바로바로 자막)
+  var AI_VAD_SILENCE_MS = 680;         // 일반 모드 OpenAI server_vad 무음 대기(650~700ms — 반응성과 문장 완결의 균형)
+  var GL_VAD_SILENCE_MS = 600;         // 일반 모드 Gemini 자동 VAD silenceDurationMs
+  var GL_CLIENT_VAD_SILENCE_MS = 500;  // 실시간 통역 Gemini 수동 VAD — 활동 종료 무음(공식 권장 ≥500ms)
+  var AI_LIVE_CHUNK_MS = 4500;         // 실시간 통역 — 쉼 없이 이어지는 발화도 4.5초마다 강제로 끊어 다음 자막을 바로
+  var GL_OUT_LEAD = 0.06;              // Gemini PCM 재생 — 첫 청크·끊긴 뒤 재시작에만 60ms 지터 버퍼, 이어지는 청크는 gapless
+  var GL_VAD_SPEECH_RMS = 0.015;       // Gemini 실시간 통역 클라이언트 VAD — 말소리 판정 최소 RMS
   var GL_DISCOVERED = [];              // 이 키에서 자동 발견된 bidiGenerateContent 모델
   var GL_DISC = { key: '', at: 0, models: [] };
 
@@ -5881,12 +5895,14 @@ window.addEventListener('unhandledrejection', function (e) {
     pan: 0,                 // 실제 적용된 pan 값 (이어폰 좌우가 아니면 항상 0)
     muted: false,           // 한쪽 출력에서 한국어 통역 음성을 무음 처리 중인지
     bigText: '',            // 한쪽 출력 — 화면에 크게 보여 주는 한국어 통역 자막
-    gPanner: null, gMerge: null, gPanL: null, gPanR: null,   // Gemini 출력 좌우 제어 — 기본 ChannelMergerNode(2)+좌/우 GainNode · 폴백 StereoPannerNode
-    gMode: '',              // Gemini 출력 좌우 방식: 'merge'(ChannelMerger 2채널) | 'panner'(StereoPanner 폴백) | ''
-    gGain: null,            // Gemini 출력 마스터 게인(앱 음량·한쪽 출력 무음 처리)
+    gGain: null,            // Gemini 출력 마스터 게인(앱 음량·무음 처리 — 실시간 통역·한쪽 출력 무음 방향)
     monoOut: false,         // 출력 AudioContext 목적지가 모노(maxChannelCount < 2 — 블루투스 HFP 통화 모드 등)
-    monoNoticed: false,     // 모노 장치 안전 폴백 안내를 이미 띄웠는지
-    oaiAc: null, oaiSrc: null, oaiPanner: null, oaiMerge: null, oaiPanL: null, oaiPanR: null, oaiMode: '', oaiGain: null, oaiFallback: false, oaiDirect: false, remoteStream: null,  // OpenAI 원격 오디오 좌우 제어(oaiDirect: off/oneway 에서 AudioContext 없이 <audio> 직접 재생)
+    oaiAc: null, oaiSrc: null, oaiGain: null, oaiFallback: false, oaiDirect: false, remoteStream: null,  // OpenAI 원격 오디오 — <audio> 직접 재생(oaiDirect)
+    // ── 📺 실시간 통역 강제 청크(연속 발화 4.5초마다 끊어 통역) · Gemini 클라이언트 VAD ──
+    speechOpen: false, speechAt: 0, chunkTimer: null, forceChunks: 0,   // OpenAI: speech_started 후 경과 감시
+    gVadManual: false,      // Gemini 세션을 수동 VAD(automaticActivityDetection.disabled:true)로 열었는지
+    gVadMicOff: false,      // QA 전용 — 마이크 프레임이 VAD 를 흔들지 않게 잠시 끈다(실사용에서는 항상 false)
+    gVad: { speaking: false, speechAt: 0, lastVoiceAt: 0, noise: 0.004, starts: 0, ends: 0, forceEnds: 0 },
     // ── 턴 전환 방향 정합성 ──
     turnText: '',           // 이번 사용자 발화의 입력 전사 (새 응답 시작 시 방향을 정하는 데 쓴다)
     // ── 🔇 에코 게이트(자기 음성 되먹임 차단) — rtEchoGate* 함수 참고 ──
@@ -6013,11 +6029,12 @@ window.addEventListener('unhandledrejection', function (e) {
     return true;
   }
 
-  /* ═══ 출력 모드 — 스테레오 패닝 · 무음 · 큰 자막 규칙 ═══════════════════
-     · 'off'       → pan 0 · 항상 들림 (양쪽 출력)
+  /* ═══ 출력 모드 — 무음 · 큰 자막 규칙 (2026-12-20: 이어폰 좌우 제거 → 📺 실시간 통역) ═══════════
+     · 'off'       → 항상 들림 (양쪽 출력)
+     · 'live_sub'  → 📺 실시간 통역: AI 음성 완전 무음(에코 게이트 미동작 · 마이크를 잠그지 않음)
+                     + 번역 결과를 대화 카드와 하단 큰 자막으로 즉시 표시 (CNN·방송·강연 자막용)
      · 'oneway_ko' → 한쪽 한국어: 한국어 통역(panDir -1)만 소리로 / 외국어 통역(panDir +1) = 무음(Gain 0) + 큰 외국어 자막
      · 'oneway'    → 한쪽 외국어: 외국어 통역(panDir +1)만 소리로 / 한국어 통역(panDir -1) = 무음(Gain 0) + 큰 한글 자막
-     · 'split'     → 이어폰 좌우: 한국어 통역 = -1 (왼쪽 L) · 외국어 통역 = +1 (오른쪽 R)
      · 사용자 발화 전사에 한글이 있으면(한국어 발화 → AI가 외국어로 통역) 즉시 panDir +1,
        한글 없는 외국어면(AI가 한국어로 통역) 즉시 panDir -1.
      · 이어서 AI 응답 자막이 들어오면 한글이면 -1, 다른 문자(알파벳·가나·한자 등)면 +1로 보정. */
@@ -6039,16 +6056,18 @@ window.addEventListener('unhandledrejection', function (e) {
   }
   function aiEarphoneMode() {
     var m = settings.aiEarphoneMode;
-    return (m === 'oneway_ko' || m === 'oneway' || m === 'split') ? m : 'off';
+    return (m === 'live_sub' || m === 'oneway_ko' || m === 'oneway') ? m : 'off';
   }
-  /* 큰 자막 카드로 보여 주는 방향 — 한쪽 한국어: 외국어 통역(+1) / 한쪽 외국어: 한국어 통역(-1) / 양쪽 출력·이어폰 좌우: 없음(0) */
+  function rtLiveSub() { return aiEarphoneMode() === 'live_sub'; }
+  /* 큰 자막 카드로 보여 주는 방향 — 한쪽 한국어: 외국어 통역(+1) / 한쪽 외국어: 한국어 통역(-1) / 양쪽 출력·실시간 통역: 없음(0) */
   function rtBigDir(mode) {
     mode = mode || aiEarphoneMode();
     return mode === 'oneway_ko' ? 1 : mode === 'oneway' ? -1 : 0;
   }
-  /* 소리를 막아야 하는 방향인지 — 한쪽 한국어는 외국어 통역(+1), 한쪽 외국어는 한국어 통역(-1)이 무음 (이어폰 좌우는 무음 없음) */
+  /* 소리로 나가지 않는지 — 실시간 통역은 항상 완전 무음, 한쪽 한국어는 외국어 통역(+1), 한쪽 외국어는 한국어 통역(-1)이 무음 */
   function rtOutputMuted() {
     var mode = aiEarphoneMode();
+    if (mode === 'live_sub') return true;
     if (mode === 'oneway_ko') return RT.panDir === 1;
     if (mode === 'oneway') return RT.panDir === -1;
     return false;
@@ -6114,19 +6133,11 @@ window.addEventListener('unhandledrejection', function (e) {
       toast('🔊 AI 직통 출력 음량 ' + back + '%', 1500);
     }
   }
-  /* ── 🎧 좌우 분리 출력 방식 ──────────────────────────────────────────────
-     · '이어폰 좌우'(split)일 때만 좌우 분리 체인을 만든다 — '양쪽 출력'(off)·'한쪽 출력'(oneway)은
-       ChannelMergerNode·StereoPannerNode 를 거치지 않고 master GainNode(gGain/oaiGain) → destination 직결
-       (초기 5fb83e9 버전과 같은 단순 그래프 · 2채널 ChannelMerger 가 안드로이드·삼성 인터넷에서 무선 이어폰
-        라우팅을 폰 스피커로 되돌리던 문제 회피)
-     · split 1순위: ChannelMergerNode(2) + 좌(gPanL/oaiPanL)·우(gPanR/oaiPanR) GainNode — L/R 채널을 직접 제어
-       v === 0 → L=1.0, R=1.0 · v < 0(한국어 통역 -1) → L=1.0, R=0 · v > 0(외국어 통역 +1) → L=0, R=1.0
-       (StereoPannerNode pan ±1 은 안드로이드 크롬 통화 오디오 세션·블루투스 HFP 에서 소리가 아예 안 나오는 사례가 있어 기본에서 뺐다)
-     · ChannelMergerNode 미지원 브라우저만 StereoPannerNode 폴백
-     · 목적지가 모노(maxChannelCount < 2 — 블루투스 HFP 통화 모드 등)면 split 에서도 한쪽이 드롭돼 무음이 되지 않도록
-       양쪽 출력(L=1.0, R=1.0)으로 자동 안전 폴백하고 안내 배너·토스트로 알린다.
-     · 통역 도중 off/oneway ↔ split 로 바뀌면 rtApplyPan() 이 glSyncRoute()/oaiSyncRoute() 를 불러
-       재생 중인 소스까지 새 경로로 다시 연결한다(off/oneway 로 돌아가면 분리 노드를 해제·직결 복귀). */
+  /* ── 출력 게인·무음 규칙 (좌우 분리 없음 — ChannelMergerNode·StereoPannerNode 미사용) ──────────────
+     · '양쪽 출력'(off)·'한쪽 출력'(oneway)·'실시간 통역'(live_sub) 모두 master GainNode → destination(또는 브릿지 <audio>)
+       또는 OpenAI <audio> 직접 재생 — 단순 직결 그래프 하나만 쓴다.
+     · '실시간 통역'은 빈도와 방향과 관계없이 항상 무음(rtOutputMuted() === true)이라 소리가 나가지 않는다.
+     · 🔊 앱 출력 음량(aiVolumeGain)과 무음 방향(rtOutputMuted)을 GainNode(gGain)·<audio> volume 에 즉시 반영한다. */
   function acIsMono(ac) {
     try { return !!(ac && ac.destination && Number(ac.destination.maxChannelCount) < 2); } catch (e) { return false; }
   }
@@ -6141,62 +6152,30 @@ window.addEventListener('unhandledrejection', function (e) {
     if (!ac || ac.state !== 'suspended' || typeof ac.resume !== 'function') return;
     try { var p = ac.resume(); if (p && p.catch) p.catch(function () { }); } catch (e) { }
   }
-  function rtPanEffective() {
-    if (aiEarphoneMode() !== 'split') return 0;
-    if (rtMonoOut()) return 0;              // 모노 장치(블루투스 통화 모드) — 좌우 분리 대신 양쪽 출력으로 안전 폴백
-    // 좌우를 나눌 출력(ChannelMerger 2채널·StereoPanner)이 없는 환경·OpenAI <audio> 폴백은 가운데 재생 → 실제 pan 0
-    if (RT.gOutCtx && RT.gMode === '') return 0;
-    if (RT.oaiAc && RT.oaiMode === '') return 0;   // OpenAI: split 인데 좌우 분리 노드를 만들지 못한 경우(가운데 출력)
-    if (RT.oaiFallback) return 0;
-    return RT.panDir || 0;
-  }
-  /* v: -1 왼쪽만(L=1.0, R=0) · 0 양쪽(L=1.0, R=1.0) · +1 오른쪽만(L=0, R=1.0) — 어느 값이든 양쪽이 동시에 0이 되지 않는다 */
-  function glApplyMergePan(v) {
-    if (!RT.gPanL || !RT.gPanR) return;
-    try {
-      RT.gPanL.gain.value = v > 0 ? 0 : 1;   // +1(오른쪽)이면 왼쪽 채널 끔
-      RT.gPanR.gain.value = v < 0 ? 0 : 1;   // -1(왼쪽)이면 오른쪽 채널 끔
-    } catch (e) { }
-  }
-  function oaiApplyMergePan(v) {
-    if (!RT.oaiPanL || !RT.oaiPanR) return;
-    try {
-      RT.oaiPanL.gain.value = v > 0 ? 0 : 1;
-      RT.oaiPanR.gain.value = v < 0 ? 0 : 1;
-    } catch (e) { }
-  }
-  /* 현재 방향·이어폰 모드를 살아 있는 모든 출력 파이프라인에 즉시 반영 */
+  /* 현재 모드·방향을 살아 있는 모든 출력 파이프라인에 즉시 반영 (좌우 패닝 없음) */
   function rtApplyPan() {
     // AudioContext 가 suspended(사용자 제스처·통화 세션 전환 등)면 이 시점에도 다시 깨운다
     rtResumeCtx(RT.gOutCtx); rtResumeCtx(RT.oaiAc);
-    // 현재 출력 모드에 맞게 경로를 맞춘다 — split 만 ChannelMerger(좌우 분리), off/oneway 는 master Gain 직결
-    glSyncRoute(); oaiSyncRoute();
-    var v = rtPanEffective();
     var muted = rtOutputMuted();
-    var gain = muted ? 0 : aiVolumeGain();   // 🔊 앱 출력 음량(0~1) — 무음 구간이면 항상 0
-    RT.pan = v; RT.muted = muted;
-    try { if (RT.gPanner && RT.gPanner.pan) RT.gPanner.pan.value = v; } catch (e) { }
-    try { if (RT.oaiPanner && RT.oaiPanner.pan) RT.oaiPanner.pan.value = v; } catch (e) { }
+    var gain = muted ? 0 : aiVolumeGain();   // 🔊 앱 출력 음량(0~1) — 무음 모드·무음 방향이면 항상 0
+    RT.pan = 0; RT.muted = muted;
     try { if (RT.gGain && RT.gGain.gain) RT.gGain.gain.value = gain; } catch (e) { }
-    try { if (RT.oaiGain && RT.oaiGain.gain) RT.oaiGain.gain.value = gain; } catch (e) { }
-    // OpenAI <audio> 직접 재생(off/oneway: oaiDirect · split 폴백: oaiFallback)에서도 무음 규칙과 앱 음량을 그대로 맞춘다 — muted 대신 volume 으로 막는다
+    // OpenAI <audio> 직접 재생: 무음(실시간 통역·한쪽 출력 무음 방향)이면 volume 0, 아니면 앱 음량 — muted 대신 volume 으로 막는다
     if (RT.audioEl) {
       try {
         if (RT.oaiFallback || RT.oaiDirect) { RT.audioEl.muted = false; RT.audioEl.volume = muted ? 0 : gain; }
-        else { RT.audioEl.muted = false; RT.audioEl.volume = 0; }   // split 의 AudioContext(ChannelMerger) 가 재생 — 요소는 살려 두되 소리 0
+        else { RT.audioEl.muted = false; RT.audioEl.volume = 0; }
       } catch (e) { }
     }
-    glApplyMergePan(v);
-    oaiApplyMergePan(v);
     rtPaintBig();
-    return v;
+    return 0;
   }
   function rtSetPanDir(dir) {
     dir = dir > 0 ? 1 : dir < 0 ? -1 : 0;
     if (dir) {
       var bd = rtBigDir();
-      // 큰 자막 카드 방향을 넘나들 때 지난 큰 자막은 비운다 (새 자막이 도착하면 채워짐)
-      if (dir !== RT.panDir && (dir === bd || RT.panDir === bd)) RT.bigText = '';
+      // 큰 자막 카드 방향을 넘나들 때 지난 큰 자막은 비운다 (새 자막이 도착하면 채워짐) — 실시간 통역은 양방향 자막이라 유지
+      if (aiEarphoneMode() !== 'live_sub' && dir !== RT.panDir && (dir === bd || RT.panDir === bd)) RT.bigText = '';
       RT.panDir = dir;
     }
     return rtApplyPan();
@@ -6209,15 +6188,25 @@ window.addEventListener('unhandledrejection', function (e) {
     dir = dir > 0 ? 1 : dir < 0 ? -1 : 0;
     if (dir !== RT.panDir) {
       var bd = rtBigDir();
-      if (dir === bd || RT.panDir === bd) RT.bigText = '';
+      if (aiEarphoneMode() !== 'live_sub' && (dir === bd || RT.panDir === bd)) RT.bigText = '';
       RT.panDir = dir;
     }
     return rtApplyPan();
   }
 
-  /* 큰 자막 카드에 올릴 지금의 통역문 — 한쪽 출력에서 소리로 나가지 않는 방향의 통역문
-     (진행 중인 응답 → 마지막 말풍선 순서로 찾는다) */
+  /* 큰 자막 카드에 올릴 지금의 통역문
+     · 📺 실시간 통역(live_sub): 방향과 관계없이 진행 중인 응답 → 마지막 말풍선 통역문 (CNN 뉴스 한→한 자막 포함)
+     · 한쪽 출력: 소리로 나가지 않는 방향의 통역문 (진행 중인 응답 → 마지막 말풍선) */
   function rtCurrentBigText(mode) {
+    mode = mode || aiEarphoneMode();
+    if (mode === 'live_sub') {
+      if (RT.curResp && RT.curResp.text) return cleanOut(RT.curResp.text);
+      for (var j = RT.msgs.length - 1; j >= 0; j--) {
+        var mm = RT.msgs[j];
+        if (mm && mm.dst) return mm.dst;
+      }
+      return '';
+    }
     var bd = rtBigDir(mode);
     if (!bd) return '';
     if (RT.curResp && RT.curResp.text) {
@@ -6235,6 +6224,16 @@ window.addEventListener('unhandledrejection', function (e) {
     var box = $('aiBig'), txtEl = $('aiBigText'), langEl = $('aiBigLang'), tagEl = $('aiBigTag');
     if (!box) return;
     var mode = aiEarphoneMode();
+    if (mode === 'live_sub') {
+      var ltxt = RT.state === 'live' ? String(RT.bigText || '') : '';
+      var showL = !!(RT.state === 'live' && ltxt.trim());
+      box.classList.toggle('show', showL);
+      box.setAttribute('data-mode', showL ? 'live_sub' : '');
+      if (txtEl) txtEl.textContent = showL ? ltxt : '';
+      if (langEl) langEl.textContent = hasHangul(ltxt) ? '한국어' : langName(partnerKey());
+      if (tagEl) tagEl.textContent = '📺 실시간 통역 · 자막';
+      return;
+    }
     var bd = rtBigDir(mode);
     var show = !!bd && RT.state === 'live' && RT.panDir === bd && !!(RT.bigText || '').trim();
     box.classList.toggle('show', !!show);
@@ -6244,8 +6243,9 @@ window.addEventListener('unhandledrejection', function (e) {
     if (tagEl) tagEl.textContent = bd === 1 ? '🔊 한쪽 한국어 · 외국어 자막' : '🔊 한쪽 외국어 · 한글 자막';
   }
   /* 🔉 크게 듣기 — 무음으로 막은 방향의 통역문을 그 언어 TTS로 읽어 준다
-     (한쪽 한국어: 상대 언어 TTS / 한쪽 외국어: 한국어 ko-KR TTS) */
+     (한쪽 한국어: 상대 언어 TTS / 한쪽 외국어: 한국어 ko-KR TTS · 실시간 통역은 소리 없이 자막 전용) */
   function rtBigListen() {
+    if (rtLiveSub()) { toast('📺 실시간 통역에서는 소리 없이 자막으로만 보여 줍니다.', 2200); return; }
     var text = cleanOut(RT.bigText || '');
     if (!text) return;
     if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
@@ -6264,11 +6264,11 @@ window.addEventListener('unhandledrejection', function (e) {
       toast('🔊 ' + ln + ' 통역을 소리로 읽어 줍니다.', 2000);
     } catch (e) { toast('음성 재생을 시작하지 못했습니다. 자막을 보여 주세요.', 2600); }
   }
-  /* 🎧 출력 모드 안내 배너 — 모드를 고른 순간에만 잠깐(2초) 보여 주고 자동으로 숨긴다.
+  /* 📺 출력 모드 안내 배너 — 모드를 고른 순간에만 잠깐(2초) 보여 주고 자동으로 숨긴다.
      · 다른 모드를 연달아 누르면 이전 타이머를 취소하고 새로 2초를 센다.
      · 양쪽 출력(off)을 누르면 즉시 숨김. 새로고침 뒤에는 저장된 모드가 있어도 숨김 상태로 시작한다. */
   var AI_EAR_GUIDE_MS = 2000;
-  var AI_EAR_MONO_MSG = '현재 기기 오디오가 모노(블루투스 통화 모드)라 좌우 분리 대신 양쪽으로 출력합니다 (유선 이어폰에서 좌우 분리 지원)';
+  var AI_EAR_LIVE_GUIDE = '📺 실시간 통역 ON — 소리 없이 번역 자막만 크게 보여 줍니다 (CNN·방송·강연 자막용)';
   var aiEarGuideTimer = null;
   function aiEarGuideHide() {
     if (aiEarGuideTimer) { clearTimeout(aiEarGuideTimer); aiEarGuideTimer = null; }
@@ -6295,58 +6295,43 @@ window.addEventListener('unhandledrejection', function (e) {
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     if (guide) {
-      if (mode === 'oneway_ko') guide.textContent = '🔊 한쪽 한국어 ON — 한국어 통역만 소리로 들리고, 외국어 통역은 소리 없이 큰 자막으로 보여 줍니다';
+      if (mode === 'live_sub') guide.textContent = AI_EAR_LIVE_GUIDE;
+      else if (mode === 'oneway_ko') guide.textContent = '🔊 한쪽 한국어 ON — 한국어 통역만 소리로 들리고, 외국어 통역은 소리 없이 큰 자막으로 보여 줍니다';
       else if (mode === 'oneway') guide.textContent = '🔊 한쪽 외국어 ON — 외국어 통역만 소리로 나가고, 한국어 통역은 소리 없이 큰 한글 자막으로 보여 줍니다';
-      else if (mode === 'split') guide.textContent = rtMonoOut()
-        ? ('🎧 ' + AI_EAR_MONO_MSG)
-        : '🎧 이어폰 좌/우 분리 ON — 왼쪽(L): 한국어 통역 · 오른쪽(R): 외국어 통역 (이어폰 한쪽씩 나눠 끼세요)';
       else guide.textContent = '';
     }
   }
-  /* 모노 장치(블루투스 HFP 등) 안전 폴백 안내 — 이어폰 좌우를 골랐는데 목적지가 모노면 양쪽 출력으로 내보내고 배너(2초)·토스트로 알린다 */
-  function aiEarMonoNotice(force) {
-    if (aiEarphoneMode() !== 'split' || !rtMonoOut()) return false;
-    if (RT.monoNoticed && !force) return false;
-    RT.monoNoticed = true;
-    var guide = $('aiEarGuide');
-    if (guide) guide.textContent = '🎧 ' + AI_EAR_MONO_MSG;
-    aiEarGuideShow();
-    toast('🎧 ' + AI_EAR_MONO_MSG, 3600);
-    return true;
-  }
   function setAiEarphoneMode(mode) {
-    mode = (mode === 'oneway_ko' || mode === 'oneway' || mode === 'split') ? mode : 'off';
-    var mono = mode === 'split' && rtMonoOut();
-    if (mode !== 'split') RT.monoNoticed = false;
+    mode = (mode === 'live_sub' || mode === 'oneway_ko' || mode === 'oneway') ? mode : 'off';
     if (settings.aiEarphoneMode !== mode) {
       settings.aiEarphoneMode = mode;
       saveSettings();
       paintAiEarphone();
+      // 📺 실시간 통역·한쪽 출력 무음 — 모드를 바꾸면 소리가 안 나가므로 남아 있는 에코 게이트를 즉시 풀어 마이크를 잠그지 않는다
+      if (rtOutputMuted()) rtEchoGateClear('mode-muted');
       var bd = rtBigDir(mode);
-      if (bd && RT.panDir === bd) RT.bigText = rtCurrentBigText(mode) || RT.bigText || '';
+      if (mode === 'live_sub') RT.bigText = rtCurrentBigText(mode) || RT.bigText || '';
+      else if (bd && RT.panDir === bd) RT.bigText = rtCurrentBigText(mode) || RT.bigText || '';
       else RT.bigText = '';
       rtApplyPan();
+      rtApplyLiveMode();   // VAD(turn_detection)·강제 청크 타이머·Gemini VAD 설정을 새 모드에 맞춘다
       if (RT.state === 'live' || RT.state === 'connecting') {
-        toast(mono ? ('🎧 ' + AI_EAR_MONO_MSG)
+        toast(mode === 'live_sub' ? '📺 실시간 통역 — 소리 없이 번역 자막만 크게 보여 줍니다.'
           : mode === 'oneway_ko' ? '🔊 한쪽 한국어 — 한국어 통역만 소리로, 외국어 통역은 큰 자막으로'
           : mode === 'oneway' ? '🔊 한쪽 외국어 — 외국어 통역만 소리로, 한국어 통역은 큰 한글 자막으로'
-          : mode === 'split' ? '🎧 이어폰 좌/우 분리 — 왼쪽(L): 한국어 통역 · 오른쪽(R): 외국어 통역'
           : '🔊 양쪽 출력 — 한국어·외국어 통역을 양쪽에서 함께 재생합니다.', 2600);
       } else {
-        toast(mono ? ('🎧 ' + AI_EAR_MONO_MSG)
+        toast(mode === 'live_sub' ? '📺 실시간 통역 — 소리 없이 번역 자막만 크게 보여 줍니다 (CNN·방송·강연 자막용)'
           : mode === 'oneway_ko' ? '🔊 한쪽 한국어 — 한국어 통역만 소리로 들리고, 외국어 통역은 큰 자막으로 보여 줍니다.'
           : mode === 'oneway' ? '🔊 한쪽 외국어 — 외국어 통역만 소리로 나가고, 한국어 통역은 큰 한글 자막으로 보여 줍니다.'
-          : mode === 'split' ? '🎧 이어폰 좌/우 분리 — 이어폰 한쪽은 한국어(L), 다른 쪽은 외국어(R) 통역으로 들립니다.'
           : '🔊 양쪽 출력 — 양쪽에서 함께 재생합니다.', 2400);
       }
     }
     /* 안내 배너는 사용자가 모드를 고른 순간에만 2초간 (같은 버튼을 다시 눌러도 다시 2초) */
-    if (mode === 'off') { aiEarGuideHide(); RT.monoNoticed = false; }
-    else if (mono) { RT.monoNoticed = true; paintAiEarphone(); aiEarGuideShow(); }
+    if (mode === 'off') aiEarGuideHide();
     else aiEarGuideShow();
     return mode;
   }
-  function setAiEarphoneSplit(on) { return setAiEarphoneMode(on ? 'split' : 'off') !== 'off'; }
 
   /* 통역 전용 지시문 — 실시간 음성 모델이 역할을 벗어나지 않도록 단호하고 구조적으로 정리(2026-12-19)
      · 핵심 규칙: ① 언어 방향(한국어 입력 → 오직 상대 언어 / 상대 언어·비한국어 입력 → 오직 한국어)
@@ -6364,7 +6349,7 @@ window.addEventListener('unhandledrejection', function (e) {
       '1. Detect the language of every utterance. Korean input -> say ONLY its natural, colloquial ' + en + ' translation. ' +
       en + ' or any non-Korean input -> say ONLY its natural, colloquial Korean translation (polite 해요체).\n' +
       '2. Speak ONLY the translation. Never chat, greet, explain, comment, answer questions, summarize, or add anything of your own. ' +
-      'Never say things like "Translation:", "번역하면", "I am your interpreter", and never repeat the original sentence.\n' +
+      'Never say things like "Translation:", "번역하면", "I am your interpreter", and never repeat or copy the input words.\n' +
       '3. If the input is a question, a greeting, an exclamation or an order, do not answer it or react to it — interpret it. ' +
       'Never reply in the speaker\'s own language.\n' +
       '4. Stay in the first person, as if you were the speaker. Keep the speaker\'s tone, level of politeness and intent.\n' +
@@ -6372,16 +6357,27 @@ window.addEventListener('unhandledrejection', function (e) {
       '통계데이터센터 = Statistics Data Center (SDC), 에이전틱 AI = agentic AI, 폐쇄망 = air-gapped environment/network, ' +
       '비식별화 = de-identification, 가명처리 = pseudonymization, 마이크로데이터 = microdata, ' +
       '기업통계등록부 = Statistical Business Register (SBR), 국가승인통계 = official national statistics. Keep product names (SAS Viya, Gemma, SQL, API) as they are.\n' +
-      '6. If a sentence is cut off or unclear, translate the most likely meaning concisely. Do not invent facts. Keep each interpretation short and immediately speakable.';
+      '6. If a sentence is cut off or unclear, translate the most likely meaning concisely. Do not invent facts. ' +
+      'Keep each interpretation short and immediately speakable. Speak clearly at a natural, steady pace — never slow down or drag syllables.';
   }
 
-  /* Realtime 세션 설정 — WebRTC는 SDP가 오디오 포맷을 협상하므로 audio.format 은 넣지 않는다
-     · silence_duration_ms 1150: 800ms 는 말 사이 호흡·잔향에도 턴이 끊겨 "Wow, why do they give" / "me so much food?"
-       처럼 한 문장이 두 말풍선으로 쪼개졌다. 1.15초로 늘려 문장이 끝날 때까지 기다린다.
-     · interrupt_response: false — AI 발화 중 마이크 에코·주변 소리에 응답이 중간에 끊기지 않게 한다
-       (에코 게이트와 함께 이중 방어). create_response: true 로 VAD 종료 시 응답은 그대로 만든다.
-     · temperature 는 넣지 않는다 — GA Realtime 인터페이스에서 제거되어 보내면 unknown_parameter(400)로
-       세션 설정 전체가 거부된다. 역할 고정은 지시문으로만 한다. */
+  /* 턴 감지(turn_detection) — 모드별로 다르다 (2026-12-20: 실시간 통역사처럼 짧게 끊어 바로 통역)
+     · 일반 모드(off·oneway_ko·oneway): silence_duration_ms 680 (650~700) — 반응성을 살리면서 문장 호흡에서 덜 쪼개진다
+       · interrupt_response: false — AI 발화 중 마이크 에코·주변 소리에 응답이 중간에 끊기지 않게 한다(에코 게이트와 이중 방어)
+     · 📺 실시간 통역(live_sub): silence_duration_ms 450 — CNN 뉴스처럼 이어지는 말도 짧은 절 단위로 바로 끊어 자막
+       · interrupt_response: true — 소리를 내지 않아(에코 없음) 새 청크 응답이 이전 응답에 막히지 않는다
+     · create_response: true — VAD 종료 시 응답을 만든다. temperature 는 넣지 않는다(GA Realtime 에서 제거된 파라미터) */
+  function rtTurnDetection() {
+    var live = aiEarphoneMode() === 'live_sub';
+    return {
+      type: 'server_vad',
+      threshold: 0.5,
+      prefix_padding_ms: 300,
+      silence_duration_ms: live ? AI_LIVE_SILENCE_MS : AI_VAD_SILENCE_MS,
+      create_response: true,
+      interrupt_response: live
+    };
+  }
   function rtSessionCfg(model, voice, pk, transcribe) {
     var s = {
       type: 'realtime',
@@ -6391,14 +6387,7 @@ window.addEventListener('unhandledrejection', function (e) {
       audio: {
         input: {
           noise_reduction: { type: 'near_field' },
-          turn_detection: {
-            type: 'server_vad',
-            threshold: 0.5,
-            prefix_padding_ms: 300,
-            silence_duration_ms: 1150,
-            create_response: true,
-            interrupt_response: false
-          }
+          turn_detection: rtTurnDetection()
         },
         output: { voice: voice }
       }
@@ -6627,8 +6616,22 @@ window.addEventListener('unhandledrejection', function (e) {
     return 'Gemini Live 연결 중 문제가 생겼습니다. ' + (raw ? '(' + raw.slice(0, 160) + ') ' : '') + '다시 시도해 주세요.';
   }
 
-  /* BidiGenerateContentSetup 첫 메시지 (2026-12 공식 WebSocket 스펙) */
+  /* BidiGenerateContentSetup 첫 메시지 (2026-12 공식 WebSocket 스펙)
+     · 일반 모드: 자동 VAD(disabled:false) + END_SENSITIVITY_HIGH + silenceDurationMs 600 — 문장/절 단위로 빠르게 끊는다
+     · 📺 실시간 통역(live_sub): 자동 VAD 를 끄고(disabled:true) 클라이언트 VAD 가 activityStart/activityEnd 를 보낸다
+       (공식 스펙: activityStart/activityEnd 는 automaticActivityDetection.disabled:true 일 때만 보낼 수 있다).
+       무음 500ms 또는 연속 발화 4.5초마다 activityEnd 로 턴을 끊어 실시간 통역사처럼 자막이 바로바로 이어진다. */
   function glSetupCfg(model, voice, pk, handle) {
+    var manual = glNeedManualVad();
+    var aad = manual
+      ? { disabled: true }
+      : {
+          disabled: false,
+          startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH',
+          endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH',
+          prefixPaddingMs: 300,
+          silenceDurationMs: GL_VAD_SILENCE_MS
+        };
     return {
       setup: {
         model: 'models/' + model,
@@ -6638,15 +6641,10 @@ window.addEventListener('unhandledrejection', function (e) {
         },
         systemInstruction: { parts: [{ text: rtInstructions(pk) }] },
         realtimeInputConfig: {
-          automaticActivityDetection: {
-            disabled: false,
-            startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH',
-            // 말이 끝났다고 판단하는 민감도를 낮춰(LOW) 문장 사이 호흡에서 끊기지 않게 한다 + 무음 1.1초
-            endOfSpeechSensitivity: 'END_SENSITIVITY_LOW',
-            prefixPaddingMs: 300,
-            silenceDurationMs: 1100
-          },
-          activityHandling: 'START_OF_ACTIVITY_INTERRUPTS'
+          automaticActivityDetection: aad,
+          // 실시간 통역은 NO_INTERRUPTION — 4.5초 강제 청크의 activityEnd 로 만든 응답을 바로 뒤따르는 다음 activityStart 가
+          // 끊지 않고 끝까지 자막으로 내보내게 한다 (일반 대화는 START_OF_ACTIVITY_INTERRUPTS 유지)
+          activityHandling: manual ? 'NO_INTERRUPTION' : 'START_OF_ACTIVITY_INTERRUPTS'
         },
         inputAudioTranscription: {},
         outputAudioTranscription: {},
@@ -6654,6 +6652,57 @@ window.addEventListener('unhandledrejection', function (e) {
         sessionResumption: handle ? { handle: handle } : {}
       }
     };
+  }
+
+  /* ── 모드 전환에 맞춘 실시간 세션 제어 (VAD · 실시간 통역 강제 청크) ───────────────────── */
+  function rtLiveChunkStop() {
+    if (RT.chunkTimer) { clearInterval(RT.chunkTimer); RT.chunkTimer = null; }
+    RT.speechOpen = false; RT.speechAt = 0;
+  }
+  function rtLiveChunkStart() {
+    if (RT.chunkTimer) return;
+    RT.chunkTimer = setInterval(rtLiveChunkTick, 200);
+  }
+  /* 📺 실시간 통역 — OpenAI: 말이 끊기지 않고 4.5초 넘게 이어지면 버퍼를 커밋하고 응답을 새로 만든다
+     (server_vad 가 speech_stopped 를 보내지 않는 연속 발화에서도 자막이 질질 끌지 않게) */
+  function rtLiveChunkTick() {
+    if (RT.state !== 'live' || RT.provider !== 'openai' || aiEarphoneMode() !== 'live_sub' || !RT.speechOpen) return;
+    if (!RT.dc || RT.dc.readyState !== 'open') return;
+    if (Date.now() - RT.speechAt < AI_LIVE_CHUNK_MS) return;
+    RT.speechAt = Date.now();
+    RT.forceChunks = (RT.forceChunks || 0) + 1;
+    try {
+      RT.dc.send(JSON.stringify({ type: 'input_audio_buffer.commit' }));
+      RT.dc.send(JSON.stringify({ type: 'response.create' }));
+    } catch (e) { }
+  }
+  /* 모드가 바뀌면 OpenAI 세션의 turn_detection 을 새 값으로 갱신(session.update) */
+  function rtPushTurnDetection() {
+    if (RT.state !== 'live' || RT.provider !== 'openai' || !RT.dc || RT.dc.readyState !== 'open') return false;
+    try {
+      RT.dc.send(JSON.stringify({ type: 'session.update', session: { type: 'realtime', audio: { input: { turn_detection: rtTurnDetection() } } } }));
+      return true;
+    } catch (e) { return false; }
+  }
+  function glNeedManualVad() { return aiEarphoneMode() === 'live_sub'; }
+  /* Gemini Live 는 연결 뒤 setup 의 VAD 설정을 바꿀 수 없다 — 실시간 통역(수동 VAD) ↔ 일반(자동 VAD) 전환 시
+     SessionResumption 핸들로 세션을 이어받아 새 VAD 설정으로 다시 연다. 핸들이 없으면 지금 설정을 유지한다. */
+  function glReconfigureVad() {
+    if (RT.provider !== 'gemini' || RT.state !== 'live' || !RT.ws || !RT.gSetupDone) return false;
+    if (RT.gVadManual === glNeedManualVad()) return false;
+    if (!RT.gHandle) return false;
+    RT.gResuming = true; RT.gReconnectForMode = true;
+    try { RT.ws.close(1000, 'vad mode change'); } catch (e) { }
+    return true;
+  }
+  function rtApplyLiveMode() {
+    var live = aiEarphoneMode() === 'live_sub';
+    if (RT.provider === 'openai') {
+      if (RT.state === 'live') rtPushTurnDetection();
+      if (!live) { rtLiveChunkStop(); RT.forceChunks = 0; }
+    } else if (RT.provider === 'gemini') {
+      glReconfigureVad();
+    }
   }
 
   /* ── 연결 (공급자 선택 → OpenAI Realtime WebRTC / Gemini Live WebSocket) ── */
@@ -6763,6 +6812,9 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.gGoAway = false;
     ws.onopen = function () {
       if (RT.ws !== ws) return;
+      // 이 세션이 수동 VAD(실시간 통역)인지 기록 — glSetupCfg 와 glMicStart 가 같은 기준(aiEarphoneMode)을 본다
+      RT.gVadManual = glNeedManualVad();
+      RT.gVad.speaking = false; RT.gVad.speechAt = 0; RT.gVad.lastVoiceAt = 0;
       try { ws.send(JSON.stringify(glSetupCfg(model, voice, pk, handle))); } catch (e) { }
       clearTimeout(RT.gConnTimer);
       RT.gConnTimer = setTimeout(function () {
@@ -6841,8 +6893,9 @@ window.addEventListener('unhandledrejection', function (e) {
     if (!RT.gHandle) return;
     RT.gResuming = true;
     RT.gResumes++;
+    var forMode = !!RT.gReconnectForMode;
     glOpenSocket(rtKeyFor('gemini'), RT.gModel || glModel(), glVoice(), partnerKey(), RT.gHandle);
-    toast('Gemini Live 세션 연결이 곧 끝나 자동으로 다시 연결합니다…', 2600);
+    if (!forMode) toast('Gemini Live 세션 연결이 곧 끝나 자동으로 다시 연결합니다…', 2600);
   }
 
   /* ── Gemini Live 서버 메시지 ── */
@@ -6867,8 +6920,10 @@ window.addEventListener('unhandledrejection', function (e) {
       if (RT.state === 'connecting') { rtMarkLive(); }
       else if (RT.state === 'live' && RT.gResuming) {
         RT.gResuming = false; RT.gGoAway = false;
+        var wasMode = !!RT.gReconnectForMode; RT.gReconnectForMode = false;
+        if (wasMode) RT.gResumes = Math.max(0, (RT.gResumes || 0) - 1);   // 모드 전환용 재연결은 자동 재연결 한도(2회)를 소모하지 않는다
         rtTouch(); rtPaint();
-        toast('Gemini Live 세션을 자동으로 다시 연결했습니다.', 2400);
+        toast(wasMode ? ('Gemini Live VAD 설정을 새 모드에 맞춰 다시 연결했습니다 (' + (RT.gVadManual ? '실시간 통역 · 수동 VAD' : '자동 VAD') + ')') : 'Gemini Live 세션을 자동으로 다시 연결했습니다.', 2400);
       }
       return;
     }
@@ -6963,7 +7018,7 @@ window.addEventListener('unhandledrejection', function (e) {
           if (!RT.curResp) {
             // 새 응답 시작 — 직전 턴 방향을 지우고 이번 턴 입력 전사로 방향을 정한다(없으면 0 = 양쪽 · 무음 아님)
             RT.curResp = { id: '', msgId: 0, text: '' };
-            RT.bigText = '';
+            if (aiEarphoneMode() !== 'live_sub') RT.bigText = '';   // 실시간 통역은 다음 자막 조각이 올 때까지 직전 자막 유지
             rtResetPanDir(rtUserPanDir(RT.gIn || ''));
           }
           glPlayChunk(String(inl.data));
@@ -6974,8 +7029,8 @@ window.addEventListener('unhandledrejection', function (e) {
     // 4) 인터럽트 — 사용자가 말을 시작해 AI 응답이 끊김 → 재생 큐 즉시 비우기
     if (sc.interrupted) {
       glPlayStop();
-      // 재생을 멈췄으니 잔향 시간만 남기고 에코 게이트를 푼다(마이크 복구)
-      rtEchoGateOpen('gemini-interrupt', AI_ECHO_TAIL_MS, true);
+      // 재생을 멈췄으니 잔향 시간만 남기고 에코 게이트를 푼다(마이크 복구) — 무음 모드·음량 0이면 게이트 자체가 없다
+      if (rtEchoGateSoundOn()) rtEchoGateOpen('gemini-interrupt', AI_ECHO_TAIL_MS, true);
       var cr = RT.curResp;
       if (cr) {
         var cut = cleanOut(cr.text || '');
@@ -6985,8 +7040,9 @@ window.addEventListener('unhandledrejection', function (e) {
         } else if (cut) {
           rtOnReplyDone(cut);
         }
-        // 큰 자막 카드도 지금까지의 문장으로 맞춘다
-        if (rtBigDir() === RT.panDir) { RT.bigText = cut; rtPaintBig(); }
+        // 큰 자막 카드도 지금까지의 문장으로 맞춘다 (실시간 통역은 방향과 관계없이 표시)
+        if (aiEarphoneMode() === 'live_sub') { if (cut) RT.bigText = cut; rtPaintBig(); }
+        else if (rtBigDir() === RT.panDir) { RT.bigText = cut; rtPaintBig(); }
       }
       RT.curResp = null;
       RT.liveKind = ''; RT.live = '';
@@ -7041,6 +7097,48 @@ window.addEventListener('unhandledrejection', function (e) {
     return out;
   }
 
+  /* 📺 실시간 통역(live_sub) — Gemini 수동 VAD(activityStart/activityEnd)
+     · automaticActivityDetection.disabled:true 인 세션(glSetupCfg)에서만 보내는 공식 메시지다
+       (공식 WebSocket 스펙: activityStart/activityEnd 는 자동 VAD 가 꺼져 있을 때만 허용).
+     · 말소리(RMS > 임계)가 시작되면 activityStart, 500ms 무음이거나 연속 발화 4.5초가 지나면 activityEnd.
+     · 연속 발화 4.5초 강제 청크 — activityEnd 직후 곧바로 activityStart 로 다음 조각을 이어 시작한다. */
+  function glVadSend(obj) {
+    if (!RT.ws || RT.ws.readyState !== 1) return false;
+    try { RT.ws.send(JSON.stringify({ realtimeInput: obj })); return true; } catch (e) { return false; }
+  }
+  function glVadStep(rms, dtMs) {
+    if (RT.provider !== 'gemini' || !RT.gSetupDone || !RT.gVadManual) return;
+    if (!RT.ws || RT.ws.readyState !== 1) return;
+    var v = RT.gVad;
+    var now = Date.now();
+    rms = Math.max(0, Number(rms) || 0);
+    var thr = Math.max(GL_VAD_SPEECH_RMS, (v.noise || 0) * 3);
+    var voiced = rms > thr;
+    if (!v.speaking) {
+      if (!voiced) { v.noise = (v.noise || 0.004) * 0.95 + rms * 0.05; return; }
+      v.speaking = true; v.speechAt = now; v.lastVoiceAt = now; v.starts = (v.starts || 0) + 1;
+      glVadSend({ activityStart: {} });
+      return;
+    }
+    if (voiced) v.lastVoiceAt = now;
+    if (now - v.lastVoiceAt >= GL_CLIENT_VAD_SILENCE_MS) {
+      v.speaking = false; v.ends = (v.ends || 0) + 1;
+      glVadSend({ activityEnd: {} });
+      return;
+    }
+    if (now - v.speechAt >= AI_LIVE_CHUNK_MS) {
+      v.ends = (v.ends || 0) + 1; v.forceEnds = (v.forceEnds || 0) + 1;
+      glVadSend({ activityEnd: {} });
+      if (voiced) {
+        v.starts = (v.starts || 0) + 1; v.speechAt = now; v.lastVoiceAt = now;
+        glVadSend({ activityStart: {} });
+      } else {
+        v.speaking = false;
+      }
+    }
+  }
+  function glVadReset() { var v = RT.gVad; v.speaking = false; v.speechAt = 0; v.lastVoiceAt = 0; }
+
   function glMicStart(stream) {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC || !stream) return;
@@ -7060,6 +7158,13 @@ window.addEventListener('unhandledrejection', function (e) {
         // 🔇 에코 게이트: AI 통역 음성 재생 중·직후 잔향 구간에는 마이크 PCM 을 보내지 않는다(자기 음성 역번역 방지)
         if (rtEchoGateIsActive()) return;
         var f = ev.inputBuffer.getChannelData(0);
+        // 📺 실시간 통역(수동 VAD) — 활동 경계(activityStart/activityEnd)를 먼저 보낸 뒤 이번 프레임 오디오를 보낸다
+        if (RT.gVadManual && !RT.gVadMicOff) {
+          var vr = 0, vstep = Math.max(1, Math.floor(f.length / 256)), vcnt = 0;
+          for (var q = 0; q < f.length; q += vstep) { var vv = f[q]; vr += vv * vv; vcnt++; }
+          vr = Math.sqrt(vr / Math.max(1, vcnt));
+          glVadStep(vr, (f.length / inRate) * 1000);
+        }
         var pcm = glPcm16(f, inRate);
         if (!pcm || !pcm.length) return;
         var b64 = glBytesToB64(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength));
@@ -7081,69 +7186,10 @@ window.addEventListener('unhandledrejection', function (e) {
     if (m.ac) { try { if (m.ac.state !== 'closed') m.ac.close(); } catch (e) { } }
   }
 
-  /* ── Gemini 출력 경로 동기화 ────────────────────────────────────────────
-     · off/oneway: src → master GainNode(gGain) → destination 직결 (ChannelMergerNode 없음)
-     · split:      src → gPanL/gPanR GainNode → ChannelMergerNode(2) → gGain → destination (또는 StereoPannerNode 폴백) */
+  /* ── Gemini 출력 경로 ────────────────────────────────────────────────────
+     · 모든 모드(off·live_sub·oneway_ko·oneway): AudioBufferSourceNode → master GainNode(gGain) → (브릿지 <audio> 또는 destination) 직결.
+       좌우 분리(ChannelMergerNode·StereoPannerNode)는 이어폰 좌우 모드와 함께 제거됐다. */
   function glDirectNode(ac) { return RT.gGain || (ac && ac.destination); }
-  function glApplyRouteToSources() {
-    var ac = RT.gOutCtx; if (!ac) return;
-    var arr = RT.gOutSrcs || [];
-    for (var i = 0; i < arr.length; i++) {
-      var s = arr[i];
-      try { s.disconnect(); } catch (e) { }
-      try {
-        if (RT.gPanL && RT.gPanR) { s.connect(RT.gPanL); s.connect(RT.gPanR); }
-        else if (RT.gPanner) s.connect(RT.gPanner);
-        else s.connect(glDirectNode(ac));
-      } catch (e) { }
-    }
-  }
-  function glSplitOff() {
-    if (!RT.gMerge && !RT.gPanner && RT.gMode === '') return false;
-    try { if (RT.gPanL) RT.gPanL.disconnect(); } catch (e) { }
-    try { if (RT.gPanR) RT.gPanR.disconnect(); } catch (e) { }
-    try { if (RT.gMerge) RT.gMerge.disconnect(); } catch (e) { }
-    try { if (RT.gPanner) RT.gPanner.disconnect(); } catch (e) { }
-    RT.gMerge = null; RT.gPanL = null; RT.gPanR = null; RT.gPanner = null; RT.gMode = '';
-    glApplyRouteToSources();   // 재생 중인 버퍼 소스도 master Gain 직결로 되돌린다
-    return true;
-  }
-  function glSplitOn() {
-    var ac = RT.gOutCtx; if (!ac) return false;
-    if (RT.gMode !== '') return false;
-    var out = glDirectNode(ac);
-    try {
-      if (typeof ac.createChannelMerger === 'function' && typeof ac.createGain === 'function') {
-        var mg = ac.createChannelMerger(2);
-        var gl = ac.createGain(), gr = ac.createGain();
-        gl.connect(mg, 0, 0); gr.connect(mg, 0, 1);
-        mg.connect(out);
-        RT.gMerge = mg; RT.gPanL = gl; RT.gPanR = gr; RT.gMode = 'merge';
-      }
-    } catch (e) {
-      try { if (RT.gMerge) RT.gMerge.disconnect(); } catch (x) { }
-      try { if (RT.gPanL) RT.gPanL.disconnect(); } catch (x) { }
-      try { if (RT.gPanR) RT.gPanR.disconnect(); } catch (x) { }
-      RT.gMerge = null; RT.gPanL = null; RT.gPanR = null; RT.gMode = '';
-    }
-    if (!RT.gMerge) {
-      try {
-        if (typeof ac.createStereoPanner === 'function') {
-          var pan = ac.createStereoPanner();
-          pan.connect(out);
-          RT.gPanner = pan; RT.gMode = 'panner';
-        }
-      } catch (e) { RT.gPanner = null; RT.gMode = ''; }
-    }
-    if (RT.gMode === '') return false;
-    glApplyRouteToSources();
-    return true;
-  }
-  function glSyncRoute() {
-    if (!RT.gOutCtx || RT.gOutCtx.state === 'closed') return;
-    if (aiEarphoneMode() === 'split') glSplitOn();
-    else glSplitOff();
-  }
 
   /* ── Gemini 오디오 재생: 24kHz PCM16 base64 → AudioBuffer 큐(끊김 없이 이어 재생) ── */
   /* 🎧 Gemini 출력 라우팅용 <audio id="glAudioEl"> — MediaStreamDestination 스트림을 재생해
@@ -7191,7 +7237,7 @@ window.addEventListener('unhandledrejection', function (e) {
     try { ac = new AC(); } catch (e) { return null; }
     rtResumeCtx(ac);
     RT.gOutCtx = ac; RT.gOutNext = 0; RT.gOutSrcs = [];
-    RT.gPanner = null; RT.gMerge = null; RT.gPanL = null; RT.gPanR = null; RT.gGain = null; RT.gMode = '';
+    RT.gGain = null;
     RT.gBridge = false; RT.gStreamDest = null;
     RT.monoOut = acIsMono(ac);
     // 마스터 게인 — 🔊 앱 출력 음량(제곱 커브)을 적용하고, 한쪽 출력에서 소리로 나가지 않는 방향(무음) 구간에서는 0으로 막는다
@@ -7229,18 +7275,22 @@ window.addEventListener('unhandledrejection', function (e) {
     if (!bridged) {
       try { if (RT.gGain) RT.gGain.connect(ac.destination); } catch (e) { }
     }
-    // 🎧 좌우 분리 체인(ChannelMergerNode/패너)은 '이어폰 좌우'(split)일 때만 만든다 —
-    // '양쪽 출력'(off)·'한쪽 출력'(oneway)은 위 master GainNode → (브릿지 <audio> 또는 destination) 직결(ChannelMerger 미사용)
+    // master GainNode → (브릿지 <audio id="glAudioEl"> 또는 ac.destination) 직결뿐이다 — ChannelMergerNode·StereoPannerNode 없음
     // (destination.channelCount·channelInterpretation 같은 출력 장치 설정은 직접 건드리지 않는다 — 안드로이드·삼성 인터넷의 오디오 라우팅과 충돌할 수 있음)
-    rtApplyPan();   // 현재 모드에 맞춰 경로(직결/좌우 분리)를 맞추고 실제 pan·게인을 다시 계산 (모노 장치면 pan 0 · 양쪽 게인 1)
-    if (RT.monoOut && aiEarphoneMode() === 'split') aiEarMonoNotice();   // 모노 장치 — 양쪽 출력으로 안전 폴백 안내
+    rtApplyPan();   // 현재 모드·무음 규칙에 맞춰 게인(gGain)을 다시 계산
     return ac;
   }
 
   function glPlayChunk(b64) {
+    // 📺 실시간 통역 — AI 음성을 아예 재생하지 않는다 (완전 무음 → 에코 게이트 미동작 → 마이크를 잠그지 않고 계속 청취)
+    if (rtLiveSub()) return;
     var ac = glOutCtx();
     if (!ac) return;
     rtResumeCtx(ac);   // suspended 상태(통화 세션 전환·제스처 대기 등)면 재생 시점에 다시 깨운다
+    // 🎧 브릿지 <audio id="glAudioEl"> 가 네트워크·백그라운드 전환 등으로 멈춰 있으면 다시 재생 (재생 지연·끊김 누적 방지)
+    if (RT.gAudioEl && RT.gAudioEl.paused) {
+      try { var pr = RT.gAudioEl.play(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { }
+    }
     var u8;
     try {
       var bin = atob(b64);
@@ -7259,16 +7309,18 @@ window.addEventListener('unhandledrejection', function (e) {
       }
       var src = ac.createBufferSource();
       src.buffer = buf;
-      // 🎧 이어폰 좌우(split)만 좌/우 분리 체인 — 양쪽 출력(off)·한쪽 출력(oneway)은 master Gain 직결
-      if (RT.gPanL && RT.gPanR) { src.connect(RT.gPanL); src.connect(RT.gPanR); }
-      else if (RT.gPanner) src.connect(RT.gPanner);
-      else src.connect(glDirectNode(ac));
+      // 모든 모드 공통 직결 경로 — master GainNode(gGain) → 브릿지 <audio> 또는 ac.destination
+      src.connect(glDirectNode(ac));
       var now = ac.currentTime;
-      if (!RT.gOutNext || RT.gOutNext < now + 0.04) RT.gOutNext = now + 0.04;
+      // 🔊 gapless 스케줄링 — 재생 큐가 비었을 때(첫 청크 또는 끊긴 뒤)에만 60ms 지터 버퍼를 깔고,
+      //    이어지는 청크는 직전 청크가 끝나는 시각(RT.gOutNext)에 정확히 붙여 무간격으로 재생한다.
+      //    (예전에는 도착할 때마다 now+0.04 로 밀어 20~30ms 청크 사이에 공백이 끼어 한국어 목소리가 늘어지고 부자연스러웠다)
+      if (!RT.gOutNext || RT.gOutNext < now) RT.gOutNext = now + GL_OUT_LEAD;
       src.start(RT.gOutNext);
       RT.gOutNext += buf.duration;
       RT.gOutSrcs.push(src);
       // 🔇 에코 게이트 — 이번 응답의 재생 큐가 끝날 때까지 + 잔향(AI_ECHO_TAIL_MS) 동안 마이크 PCM 업링크를 잠근다
+      //    (무음 모드·음량 0이면 rtEchoGateSoundOn() 이 false 라 게이트를 열지 않는다)
       if (rtEchoGateSoundOn()) {
         var remainMs = Math.max(0, (RT.gOutNext - ac.currentTime) * 1000);
         rtEchoGateOpen('gemini-audio', Math.min(AI_ECHO_MAX_MS, remainMs + AI_ECHO_TAIL_MS));
@@ -7303,199 +7355,35 @@ window.addEventListener('unhandledrejection', function (e) {
     });
   }
 
-  /* ── OpenAI 출력 경로 동기화 ────────────────────────────────────────────
-     · off/oneway: MediaStreamSource → master GainNode(oaiGain) → destination 직결 (ChannelMergerNode 없음)
-     · split:      MediaStreamSource → 좌/우 GainNode → ChannelMergerNode(2) → oaiGain → destination (또는 StereoPannerNode 폴백) */
-  function oaiDirectNode(ac) { return RT.oaiGain || (ac && ac.destination); }
-  function oaiApplyRouteToSource() {
-    if (!RT.oaiSrc || !RT.oaiAc) return;
-    try { RT.oaiSrc.disconnect(); } catch (e) { }
-    try {
-      if (RT.oaiPanL && RT.oaiPanR) { RT.oaiSrc.connect(RT.oaiPanL); RT.oaiSrc.connect(RT.oaiPanR); }
-      else if (RT.oaiPanner) RT.oaiSrc.connect(RT.oaiPanner);
-      else RT.oaiSrc.connect(oaiDirectNode(RT.oaiAc));
-    } catch (e) { }
-  }
-  function oaiSplitOff() {
-    if (!RT.oaiMerge && !RT.oaiPanner && RT.oaiMode === '') return false;
-    try { if (RT.oaiPanL) RT.oaiPanL.disconnect(); } catch (e) { }
-    try { if (RT.oaiPanR) RT.oaiPanR.disconnect(); } catch (e) { }
-    try { if (RT.oaiMerge) RT.oaiMerge.disconnect(); } catch (e) { }
-    try { if (RT.oaiPanner) RT.oaiPanner.disconnect(); } catch (e) { }
-    RT.oaiMerge = null; RT.oaiPanL = null; RT.oaiPanR = null; RT.oaiPanner = null; RT.oaiMode = '';
-    oaiApplyRouteToSource();   // 원격 스트림 소스를 master Gain 직결로 되돌린다
-    return true;
-  }
-  function oaiSplitOn() {
-    var ac = RT.oaiAc; if (!ac || !RT.oaiSrc) return false;
-    if (RT.oaiMode !== '') return false;
-    var out = oaiDirectNode(ac);
-    try {
-      if (typeof ac.createChannelMerger === 'function' && typeof ac.createGain === 'function') {
-        var mg = ac.createChannelMerger(2);
-        var gl = ac.createGain(), gr = ac.createGain();
-        gl.connect(mg, 0, 0); gr.connect(mg, 0, 1);
-        mg.connect(out);
-        RT.oaiMerge = mg; RT.oaiPanL = gl; RT.oaiPanR = gr; RT.oaiMode = 'merge';
-      }
-    } catch (e) {
-      try { if (RT.oaiMerge) RT.oaiMerge.disconnect(); } catch (x) { }
-      try { if (RT.oaiPanL) RT.oaiPanL.disconnect(); } catch (x) { }
-      try { if (RT.oaiPanR) RT.oaiPanR.disconnect(); } catch (x) { }
-      RT.oaiMerge = null; RT.oaiPanL = null; RT.oaiPanR = null; RT.oaiMode = '';
-    }
-    if (!RT.oaiMerge) {
-      try {
-        if (typeof ac.createStereoPanner === 'function') {
-          var pan = ac.createStereoPanner();
-          pan.connect(out);
-          RT.oaiPanner = pan; RT.oaiMode = 'panner';
-        }
-      } catch (e) { RT.oaiPanner = null; RT.oaiMode = ''; }
-    }
-    if (RT.oaiMode === '') return false;
-    oaiApplyRouteToSource();
-    return true;
-  }
-  /* 🎧 OpenAI off/oneway: AudioContext 를 거치지 않고 RT.audioEl(<audio>) 로 직접 재생 —
-     브라우저 네이티브 WebRTC <audio> 출력이 블루투스 이어폰(미디어 라우팅)으로 가장 확실하게 전달된다. */
+  /* ── OpenAI 출력 경로 — 모든 모드에서 <audio> 직접 재생 ───────────────────
+     · AudioContext 를 만들지 않고 RT.audioEl(<audio>) 로 원격 WebRTC 오디오를 재생한다.
+       (음소거는 muted=true 대신 volume=0 — 안드로이드 크롬에서 muted=true 이면 원격 오디오 트랙 라우팅이 멈추는 사례가 있어)
+     · 양쪽 출력·한쪽 출력·실시간 통역 모두 같은 경로 — 모드별 volume(앱 음량 / 무음 0)만 rtApplyPan() 이 바꾼다. */
   function oaiDirectPlay() {
     var audioEl = RT.audioEl;
     if (!audioEl) return;
     try {
       audioEl.muted = false;
-      audioEl.volume = rtOutputMuted() ? 0 : aiVolumeGain();   // 🔊 앱 출력 음량 · 한쪽 출력 한국어 통역(무음) 구간 0
+      audioEl.volume = rtOutputMuted() ? 0 : aiVolumeGain();   // 🔊 앱 출력 음량 · 무음(실시간 통역·한쪽 출력 무음 방향) 0
       var p = audioEl.play();
       if (p && p.catch) p.catch(function () { });
     } catch (e) { }
   }
-  /* OpenAI split 전용 AudioContext 경로(MediaStreamSource → ChannelMerger/좌우 Gain → master Gain → destination) 해제 */
-  function oaiAcTearDown() {
-    if (RT.oaiSrc) { try { RT.oaiSrc.disconnect(); } catch (e) { } }
-    if (RT.oaiPanner) { try { RT.oaiPanner.disconnect(); } catch (e) { } }
-    if (RT.oaiMerge) { try { RT.oaiMerge.disconnect(); } catch (e) { } }
-    if (RT.oaiPanL) { try { RT.oaiPanL.disconnect(); } catch (e) { } }
-    if (RT.oaiPanR) { try { RT.oaiPanR.disconnect(); } catch (e) { } }
-    if (RT.oaiGain) { try { RT.oaiGain.disconnect(); } catch (e) { } }
-    if (RT.oaiAc) { try { if (RT.oaiAc.state !== 'closed') RT.oaiAc.close(); } catch (e) { } }
-    RT.oaiAc = null; RT.oaiSrc = null; RT.oaiPanner = null; RT.oaiGain = null;
-    RT.oaiMerge = null; RT.oaiPanL = null; RT.oaiPanR = null; RT.oaiMode = '';
-  }
-  /* split 모드의 AudioContext 좌우 분리 경로 생성 — 실패하면 false(<audio> 안전 폴백) */
-  function oaiAcBuild() {
-    var stream = RT.remoteStream;
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC || !stream) return false;
-    var ac = null;
-    try {
-      ac = new AC();
-      rtResumeCtx(ac);
-      if (typeof ac.createMediaStreamSource !== 'function') throw new Error('media stream source unavailable');
-      var src = ac.createMediaStreamSource(stream);
-      var mono = acIsMono(ac);
-      RT.monoOut = RT.monoOut || mono;
-      // 🔊 앱 출력 음량(제곱 커브) · 한쪽 출력의 한국어 통역(무음) 구간은 GainNode gain=0 으로 소리를 막는다
-      var gn = null, outNode = ac.destination;
-      if (typeof ac.createGain === 'function') {
-        gn = ac.createGain();
-        gn.gain.value = rtOutputMuted() ? 0 : aiVolumeGain();
-        gn.connect(ac.destination);
-        outNode = gn;
-        RT.oaiGain = gn;
-      }
-      RT.oaiAc = ac; RT.oaiSrc = src;
-      RT.oaiMerge = null; RT.oaiPanL = null; RT.oaiPanR = null; RT.oaiPanner = null; RT.oaiMode = '';
-      if (aiEarphoneMode() === 'split') {
-        // 🎧 이어폰 좌우일 때만 ChannelMergerNode(2) + 좌/우 GainNode — L/R 채널을 직접 제어 (StereoPannerNode pan ±1 무음 현상 회피)
-        oaiSplitOn();
-        if (!RT.oaiMode) throw new Error('panner unavailable');   // 좌우 분리 노드를 만들 수 없으면 <audio> 안전 폴백
-      } else {
-        src.connect(outNode);
-      }
-      return true;
-    } catch (e) {
-      oaiAcTearDown();
-      return false;
-    }
-  }
-  /* 출력 모드 전환을 OpenAI 경로에 반영
-     · off/oneway → <audio> 직접 재생 (AudioContext 없음)
-     · split → AudioContext + ChannelMergerNode(2) 좌우 분리, <audio> volume 0 */
-  function oaiSyncRoute() {
-    if (!RT.remoteStream) return;   // 아직 원격 오디오가 도착하지 않음
-    if (aiEarphoneMode() === 'split') {
-      if (RT.oaiFallback) return;   // 좌우 분리 노드를 만들 수 없는 환경 — <audio> 안전 폴백 유지
-      if (RT.oaiDirect || !RT.oaiAc || RT.oaiAc.state === 'closed') {
-        // off/oneway 직접 재생 → split: AudioContext 좌우 분리 경로를 만들고 <audio> 는 volume 0
-        if (RT.oaiAc) oaiAcTearDown();
-        RT.oaiDirect = false;
-        var ok = oaiAcBuild();
-        RT.oaiFallback = !ok;
-        if (RT.audioEl) {
-          try {
-            RT.audioEl.muted = false;
-            RT.audioEl.volume = ok ? 0 : (rtOutputMuted() ? 0 : aiVolumeGain());
-            if (!ok) { var p = RT.audioEl.play(); if (p && p.catch) p.catch(function () { }); }
-          } catch (e) { }
-        }
-      } else if (RT.oaiMode === '') {
-        oaiSplitOn();
-      }
-    } else {
-      // split → off/oneway: AudioContext 분리 노드를 끊고 <audio> 직접 재생으로 복귀
-      var wasDirect = RT.oaiDirect && !RT.oaiFallback;
-      if (RT.oaiAc || RT.oaiMerge || RT.oaiPanL || RT.oaiPanR || RT.oaiPanner || RT.oaiGain || RT.oaiSrc) { oaiAcTearDown(); wasDirect = false; }
-      RT.oaiFallback = false; RT.oaiDirect = true;
-      if (!wasDirect) oaiDirectPlay();
-    }
-  }
-
-  /* 🎧 OpenAI Realtime 원격 오디오 출력 경로
-     · off/oneway: AudioContext 를 만들지 않고 <audio> 태그로 직접 재생 — srcObject=remoteStream · muted=false ·
-       volume = 앱 음량(무음 구간 0) · play(). 브라우저 네이티브 WebRTC <audio> 출력이 블루투스 이어폰 라우팅에 가장 확실하다.
-       (안드로이드 크롬은 <audio muted=true> 이면 원격 오디오 트랙 디코딩/라우팅을 멈추는 사례가 있어 muted 대신 volume 으로 막는다)
-     · split:      MediaStreamSource → [ChannelMergerNode(2) + 좌/우 GainNode](기본) 또는 StereoPannerNode(폴백) → master GainNode → destination,
-                   <audio> 는 muted=false · volume=0 으로 살려 두기만 한다(이중 출력 없음)
-     · 출력 장치(destination)의 channelCount·channelInterpretation 은 건드리지 않는다 — 안드로이드·삼성 인터넷의 오디오 라우팅과 충돌할 수 있음
-     · 목적지가 모노(maxChannelCount < 2)면 split 에서도 양쪽 출력(L=1.0, R=1.0)으로 안전 폴백
-     · split 인데 좌우 분리 노드를 만들 수 없는 브라우저 환경이면 <audio muted=false · volume=앱 음량> 로 안전 폴백(가운데 출력)
-     · 모드가 바뀌면 oaiSyncRoute(): off/oneway → split 이면 AudioContext 경로를 만들고, split → off/oneway 이면
-       분리 노드를 끊고 <audio> 직접 재생으로 돌아온다 */
   function rtOaiRemoteAudio(stream) {
     rtOaiAudioStop();
     RT.remoteStream = stream;
     var audioEl = RT.audioEl;
     if (audioEl) {
-      try {
-        audioEl.srcObject = stream;
-        audioEl.muted = false;   // 🔇 muted=true 대신 volume 제어 — 안드로이드 크롬에서 음소리 스트림이 멈추지 않게
-      } catch (e) { }
+      try { audioEl.srcObject = stream; audioEl.muted = false; } catch (e) { }
     }
-    // 🔊 양쪽 출력(off)·한쪽 출력(oneway): AudioContext 를 거치지 않고 <audio> 태그로 직접 재생
-    //    (브라우저 네이티브 WebRTC <audio> 출력 → 블루투스 이어폰 라우팅에 가장 확실)
-    if (aiEarphoneMode() !== 'split') {
-      RT.oaiDirect = true; RT.oaiFallback = false;
-      oaiDirectPlay();
-      RT.pan = rtApplyPan();
-      return;
-    }
-    // 🎧 이어폰 좌우(split): AudioContext + ChannelMergerNode(2) 좌우 분리 경로, <audio> 는 volume 0
-    var ok = oaiAcBuild();
-    RT.oaiDirect = false; RT.oaiFallback = !ok;
-    if (audioEl) {
-      try {
-        audioEl.muted = false;
-        audioEl.volume = ok ? 0 : (rtOutputMuted() ? 0 : aiVolumeGain());
-        var p1 = audioEl.play();
-        if (p1 && p1.catch) p1.catch(function () { });
-      } catch (e) { }
-    }
+    // 모든 출력 모드(off·live_sub·oneway_ko·oneway): AudioContext 없이 <audio> 태그로 직접 재생
+    RT.oaiDirect = true; RT.oaiFallback = false;
+    oaiDirectPlay();
     RT.pan = rtApplyPan();
-    if (rtMonoOut() && aiEarphoneMode() === 'split') aiEarMonoNotice();   // 모노 장치 — 양쪽 출력으로 안전 폴백 안내
   }
   function rtOaiAudioStop() {
-    oaiAcTearDown();
     RT.oaiFallback = false; RT.oaiDirect = false; RT.remoteStream = null;
+    RT.oaiAc = null; RT.oaiSrc = null; RT.oaiGain = null;
   }
 
   function rtPeer(stream, secret) {
@@ -7577,6 +7465,8 @@ window.addEventListener('unhandledrejection', function (e) {
     clearInterval(RT.timer);
     RT.timer = setInterval(rtTick, 500);
     rtPaint();
+    // 연결 중(connecting)에 출력 모드를 바꿨을 수 있다 — OpenAI 세션의 turn_detection 을 현재 모드에 맞춰 갱신
+    if (RT.provider === 'openai') rtPushTurnDetection();
     if (RT.provider === 'gemini') toast('Gemini Live 통역을 시작했습니다 — 무료 티어 한도가 있으니 필요할 때만 쓰세요.', 3000);
     else toast('AI 직통 통역을 시작했습니다 — 유료 실시간 API가 연결되어 있습니다.', 2800);
   }
@@ -7655,10 +7545,12 @@ window.addEventListener('unhandledrejection', function (e) {
     }
     glMicStop();
     glPlayStop();
+    rtLiveChunkStop();          // 📺 실시간 통역 강제 청크 타이머 정지
+    glVadReset(); RT.gVadManual = false;
     if (RT.gOutCtx) { try { if (RT.gOutCtx.state !== 'closed') RT.gOutCtx.close(); } catch (e) { } RT.gOutCtx = null; }
     glAudioElCleanup();   // 🎧 Gemini 출력 브릿지 <audio id="glAudioEl"> 정리(pause · srcObject=null · DOM 제거)
-    RT.gPanner = null; RT.gMerge = null; RT.gPanL = null; RT.gPanR = null; RT.gGain = null; RT.gMode = '';
-    RT.monoOut = false; RT.monoNoticed = false;
+    RT.gGain = null;
+    RT.monoOut = false;
     rtOaiAudioStop();
     if (RT.mic) { try { RT.mic.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { } RT.mic = null; }
     if (RT.audioEl) {
@@ -7670,7 +7562,7 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.secret = '';
     RT.curResp = null; RT.partial = {}; RT.live = ''; RT.liveKind = '';
     RT.waiting = []; RT.needUser = [];
-    RT.gSetupDone = false; RT.gResuming = false; RT.gIn = ''; RT.gUserMsgId = 0;
+    RT.gSetupDone = false; RT.gResuming = false; RT.gReconnectForMode = false; RT.gIn = ''; RT.gUserMsgId = 0;
   }
 
   /* 연결 종료 — 수동 / 3분 무음 자동 / 탭 이탈 / 오류 모두 여기로 */
@@ -7699,11 +7591,13 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.curResp = null; RT.live = ''; RT.liveKind = ''; RT.error = '';
     RT.startedAt = 0; RT.lastActivity = Date.now();
     RT.sessionId = ''; RT.transcribe = ''; RT.secret = '';
-    RT.gHandle = ''; RT.gGoAway = false; RT.gResumes = 0; RT.gResuming = false;
+    RT.gHandle = ''; RT.gGoAway = false; RT.gResumes = 0; RT.gResuming = false; RT.gReconnectForMode = false;
     RT.gIn = ''; RT.gUserMsgId = 0; RT.gSetupDone = false; RT.gModel = '';
     RT.panDir = 0; RT.pan = 0; RT.muted = false; RT.bigText = '';
     RT.turnText = '';
-    RT.monoNoticed = false;
+    rtLiveChunkStop(); RT.forceChunks = 0;
+    RT.gVadManual = false;
+    RT.gVad = { speaking: false, speechAt: 0, lastVoiceAt: 0, noise: 0.004, starts: 0, ends: 0, forceEnds: 0 };
     glAudioElCleanup();   // 🎧 남아 있는 Gemini 출력 브릿지 <audio id="glAudioEl"> 정리
     clearTimeout(RT.gInTimer); RT.gInTimer = null;
     rtEchoGateClear('reset');   // 🔇 새 세션 시작 — 남아 있는 에코 게이트·중복 전사 기억 초기화
@@ -7727,8 +7621,12 @@ window.addEventListener('unhandledrejection', function (e) {
       case 'input_audio_buffer.speech_started':
         RT.liveKind = 'speech'; RT.live = '';
         RT.turnText = '';        // 새 사용자 발화 시작 — 이번 턴 입력 전사를 새로 모은다
+        // 📺 실시간 통역 — 말이 4.5초 넘게 끊기지 않고 이어지면 자동으로 청크를 끊어 통역한다
+        RT.speechOpen = true; RT.speechAt = Date.now();
+        if (aiEarphoneMode() === 'live_sub') rtLiveChunkStart();
         rtPaintLive(); break;
       case 'input_audio_buffer.speech_stopped':
+        rtLiveChunkStop();
         if (RT.liveKind === 'speech') { RT.liveKind = 'transcribe'; rtPaintLive(); }
         break;
       case 'conversation.item.input_audio_transcription.delta': {
@@ -7763,7 +7661,7 @@ window.addEventListener('unhandledrejection', function (e) {
         break;
       case 'response.created':
         RT.curResp = { id: (ev.response && ev.response.id) || '', msgId: 0, text: '' };
-        RT.bigText = '';   // 한쪽 출력 — 새 응답이 시작되면 새 통역문이 도착할 때 다시 채운다
+        if (aiEarphoneMode() !== 'live_sub') RT.bigText = '';   // 한쪽 출력 — 새 응답이 시작되면 새 통역문이 도착할 때 다시 채운다 (실시간 통역은 직전 자막 유지)
         // 🔇 에코 게이트 — AI 응답이 스피커로 나가는 동안 마이크 업링크를 잠근다(무음 방향·음량 0이면 잠그지 않는다)
         if (rtEchoGateSoundOn()) rtEchoGateOpen('openai-resp', 6000);
         // 🎧 새 응답 시작 — 직전 턴 방향을 지우고 이번 턴 입력 전사로 방향을 정한다(없으면 0 = 양쪽 · 무음 아님)
@@ -7849,14 +7747,17 @@ window.addEventListener('unhandledrejection', function (e) {
 
   function rtOnReplyDelta(delta) {
     if (!delta) return;
-    if (!RT.curResp) { RT.curResp = { id: '', msgId: 0, text: '' }; RT.bigText = ''; }   // 새 AI 응답 시작
+    if (!RT.curResp) { RT.curResp = { id: '', msgId: 0, text: '' }; if (aiEarphoneMode() !== 'live_sub') RT.bigText = ''; }   // 새 AI 응답 시작
     RT.curResp.text += delta;
     // 🎧 AI 응답 자막 보정 — 한글이면 한국어 통역(-1), 다른 언어 글자면 외국어 통역(+1)
     var rpd = rtReplyPanDir(RT.curResp.text);
     if (rpd) rtSetPanDir(rpd);
-    // 큰 자막 카드 — 한쪽 출력에서 무음으로 막은 방향의 통역이면 실시간 갱신
-    var bdir = rtBigDir();
-    if (bdir && RT.panDir === bdir) { RT.bigText = RT.curResp.text; rtPaintBig(); }
+    // 큰 자막 카드 — 📺 실시간 통역은 방향과 관계없이 모든 통역문, 한쪽 출력은 무음 방향의 통역문을 실시간 갱신
+    if (aiEarphoneMode() === 'live_sub') { RT.bigText = RT.curResp.text; rtPaintBig(); }
+    else {
+      var bdir = rtBigDir();
+      if (bdir && RT.panDir === bdir) { RT.bigText = RT.curResp.text; rtPaintBig(); }
+    }
     if (!RT.curResp.msgId) rtAttachReply();
     var m = RT.curResp.msgId ? rtMsg(RT.curResp.msgId) : null;
     if (m) { m.dst = RT.curResp.text; m.pending = false; }
@@ -7871,8 +7772,11 @@ window.addEventListener('unhandledrejection', function (e) {
     if (final) RT.curResp.text = final;
     var rpdDone = rtReplyPanDir(final);
     if (rpdDone) rtSetPanDir(rpdDone);
-    var bdirDone = rtBigDir();
-    if (bdirDone && RT.panDir === bdirDone && final) { RT.bigText = final; rtPaintBig(); }
+    if (aiEarphoneMode() === 'live_sub') { if (final) { RT.bigText = final; rtPaintBig(); } }
+    else {
+      var bdirDone = rtBigDir();
+      if (bdirDone && RT.panDir === bdirDone && final) { RT.bigText = final; rtPaintBig(); }
+    }
     if (!RT.curResp.msgId) rtAttachReply();
     var m = RT.curResp.msgId ? rtMsg(RT.curResp.msgId) : null;
     if (m) { m.dst = final || m.dst; m.pending = false; }
@@ -7933,6 +7837,8 @@ window.addEventListener('unhandledrejection', function (e) {
     var msg = rtFriendlyError(e);
     var fatal = /invalid_api_key|authentication|insufficient_quota|credit_balance|billing|session_expired|session_not_found|expired|invalid_model|model_not_found/i.test(code + ' ' + type + ' ' + message);
     if (fatal) { rtEnd(msg, true); return; }
+    // 📺 실시간 통역 — 4.5초 강제 청크 응답이 이전 응답과 겹칠 때 나는 '이미 응답 중' 오류는 다음 청크가 이어 받으므로 조용히 넘긴다
+    if (aiEarphoneMode() === 'live_sub' && /already_has_active_response|active response|already active/i.test(code + ' ' + type + ' ' + message)) return;
     // 응답 도중 오류 — 응답이 끊겼을 수 있으니 잔향 시간만 두고 게이트를 푼다
     if (RT.echoGate && RT.echoGate.active) rtEchoGateOpen('openai-error', AI_ECHO_TAIL_MS, true);
     RT.error = msg;
@@ -8684,11 +8590,13 @@ window.addEventListener('unhandledrejection', function (e) {
             wsState: RT.ws ? RT.ws.readyState : -1, setupDone: RT.gSetupDone, gModel: RT.gModel,
             hasHandle: !!RT.gHandle, goAway: RT.gGoAway, resuming: RT.gResuming, resumes: RT.gResumes,
             hasMic: !!RT.gMic, hasOut: !!RT.gOutCtx, outSrcs: (RT.gOutSrcs || []).length,
-            outRate: RT.gOutCtx ? RT.gOutCtx.sampleRate : null, bridge: !!RT.gBridge,
+            outRate: RT.gOutCtx ? RT.gOutCtx.sampleRate : null, outNext: Number(RT.gOutNext) || 0, outLead: GL_OUT_LEAD, bridge: !!RT.gBridge,
+            vadManual: !!RT.gVadManual, vad: { speaking: !!RT.gVad.speaking, speechAt: RT.gVad.speechAt || 0, lastVoiceAt: RT.gVad.lastVoiceAt || 0, noise: Number(RT.gVad.noise) || 0, starts: RT.gVad.starts || 0, ends: RT.gVad.ends || 0, forceEnds: RT.gVad.forceEnds || 0 },
             inBuf: RT.gIn || '', userMsgId: RT.gUserMsgId || 0
           },
+          liveChunk: { timer: !!RT.chunkTimer, speechOpen: !!RT.speechOpen, speechAt: RT.speechAt || 0, forceChunks: RT.forceChunks || 0, ms: AI_LIVE_CHUNK_MS, silenceMs: AI_LIVE_SILENCE_MS, vadSilenceMs: AI_VAD_SILENCE_MS },
           earphone: {
-            mode: aiEarphoneMode(), onewayKo: aiEarphoneMode() === 'oneway_ko', onewayFg: aiEarphoneMode() === 'oneway', split: aiEarphoneMode() === 'split',
+            mode: aiEarphoneMode(), liveSub: aiEarphoneMode() === 'live_sub', onewayKo: aiEarphoneMode() === 'oneway_ko', onewayFg: aiEarphoneMode() === 'oneway',
             oneway: aiEarphoneMode() === 'oneway_ko' || aiEarphoneMode() === 'oneway', bigDir: rtBigDir(),
             pan: Number(RT.pan) || 0, dir: Number(RT.panDir) || 0, muted: !!RT.muted,
             selected: (function () { var on = document.querySelector('#aiEarSeg button.on'); return on ? on.getAttribute('data-ear') : ''; })(),
@@ -8698,18 +8606,13 @@ window.addEventListener('unhandledrejection', function (e) {
             guide: ($('aiEarGuide') && $('aiEarGuide').offsetParent !== null) ? $('aiEarGuide').textContent.trim() : '',
             guideShow: $('aiEar') ? $('aiEar').classList.contains('guide-on') : false,
             dataMode: $('aiEar') ? $('aiEar').getAttribute('data-mode') : '',
-            gPanner: (RT.gPanner && RT.gPanner.pan) ? Number(RT.gPanner.pan.value) : null,
-            gMode: RT.gMode || '', gMerge: !!RT.gMerge, gL: RT.gPanL ? Number(RT.gPanL.gain.value) : null, gR: RT.gPanR ? Number(RT.gPanR.gain.value) : null,
-            gGain: RT.gGain ? Number(RT.gGain.gain.value) : null, gLActive: RT.gPanL ? RT.gPanL.gain.value : null, gRActive: RT.gPanR ? RT.gPanR.gain.value : null,
+            gGain: RT.gGain ? Number(RT.gGain.gain.value) : null, gOutNext: Number(RT.gOutNext) || 0, gOutLead: GL_OUT_LEAD,
             gDestCh: acDestInfo(RT.gOutCtx), gMono: acIsMono(RT.gOutCtx),
-            oaiPanner: (RT.oaiPanner && RT.oaiPanner.pan) ? Number(RT.oaiPanner.pan.value) : null,
-            oaiMode: RT.oaiMode || '', oaiMerge: !!RT.oaiMerge, oaiL: RT.oaiPanL ? Number(RT.oaiPanL.gain.value) : null, oaiR: RT.oaiPanR ? Number(RT.oaiPanR.gain.value) : null,
             oaiGain: RT.oaiGain ? Number(RT.oaiGain.gain.value) : null,
             oaiAudio: !!RT.oaiAc, oaiFallback: !!RT.oaiFallback, oaiDirect: !!RT.oaiDirect,
             gBridge: !!RT.gBridge, gStreamDest: !!RT.gStreamDest, gSampleRate: RT.gOutCtx ? RT.gOutCtx.sampleRate : null,
             gAudioEl: RT.gAudioEl ? { id: RT.gAudioEl.id, muted: !!RT.gAudioEl.muted, volume: Number(RT.gAudioEl.volume), hasStream: !!RT.gAudioEl.srcObject, paused: !!RT.gAudioEl.paused, playsinline: RT.gAudioEl.hasAttribute('playsinline'), inDoc: !!RT.gAudioEl.parentNode } : null,
-            monoOut: rtMonoOut(), monoNoticed: !!RT.monoNoticed,
-            oaiDestCh: acDestInfo(RT.oaiAc), oaiMono: acIsMono(RT.oaiAc),
+            monoOut: rtMonoOut(), oaiDestCh: acDestInfo(RT.oaiAc), oaiMono: acIsMono(RT.oaiAc),
             guideText: $('aiEarGuide') ? $('aiEarGuide').textContent.trim() : '',
             audioMuted: RT.audioEl ? !!RT.audioEl.muted : null, audioHasStream: !!(RT.audioEl && RT.audioEl.srcObject),
             audioVolume: RT.audioEl ? Number(RT.audioEl.volume) : null,
@@ -8720,7 +8623,8 @@ window.addEventListener('unhandledrejection', function (e) {
               tag: $('aiBigTag') ? $('aiBigTag').textContent : '',
               dataMode: $('aiBig') ? $('aiBig').getAttribute('data-mode') : '',
               listenText: $('aiBigListen') ? $('aiBigListen').textContent.trim() : '',
-              hasListen: !!$('aiBigListen')
+              hasListen: !!$('aiBigListen'),
+              listenVisible: $('aiBigListen') ? (getComputedStyle($('aiBigListen')).display !== 'none') : false
             }
           },
           turn: { turnText: RT.turnText || '' },
@@ -8741,16 +8645,17 @@ window.addEventListener('unhandledrejection', function (e) {
       stop: function () { rtEnd('', false); },
       event: function (ev) { rtOnEvent(ev); },
       config: function () { return rtSessionCfg(rtModel(), rtVoice(), partnerKey(), AI_RT_TRANSCRIBE[0]); },
+      turnDetection: function () { return rtTurnDetection(); },
       instructions: function (k) { return rtInstructions(k || partnerKey()); },
       // 🔇 에코 게이트 확인·제어(테스트용)
       echoState: function () { return rtEchoGateState(); },
       echoGate: function (label, ms) { rtEchoGateOpen(label || 'test', ms == null ? 1000 : ms, false); return rtEchoGateState(); },
       echoClear: function () { rtEchoGateClear('manual'); return rtEchoGateState(); },
-      // 🔬 출력 그래프(직결/좌우 분리) 연결 확인용 — 노드 자체는 테스트에서 연결 경로를 추적할 때만 쓴다
+      // 🔬 출력 그래프(직결) 연결 확인용 — 노드 자체는 테스트에서 연결 경로를 추적할 때만 쓴다
       graph: function () {
         return {
-          gOutCtx: RT.gOutCtx, gGain: RT.gGain, gMerge: RT.gMerge, gPanL: RT.gPanL, gPanR: RT.gPanR, gPanner: RT.gPanner, gSrcs: (RT.gOutSrcs || []).slice(),
-          oaiAc: RT.oaiAc, oaiSrc: RT.oaiSrc, oaiGain: RT.oaiGain, oaiMerge: RT.oaiMerge, oaiPanL: RT.oaiPanL, oaiPanR: RT.oaiPanR, oaiPanner: RT.oaiPanner,
+          gOutCtx: RT.gOutCtx, gGain: RT.gGain, gSrcs: (RT.gOutSrcs || []).slice(),
+          oaiAc: RT.oaiAc, oaiSrc: RT.oaiSrc, oaiGain: RT.oaiGain,
           gStreamDest: RT.gStreamDest, gAudioEl: RT.gAudioEl,
           audioEl: RT.audioEl, remoteStream: RT.remoteStream, oaiDirect: !!RT.oaiDirect
         };
@@ -8763,8 +8668,14 @@ window.addEventListener('unhandledrejection', function (e) {
       geminiMessage: function (obj) { glOnMessage(typeof obj === 'string' ? obj : JSON.stringify(obj)); },
       setProvider: setRealtimeProvider,
       setEarphoneMode: setAiEarphoneMode,
-      setEarphoneSplit: setAiEarphoneSplit,
       bigListen: rtBigListen,
+      // 📺 실시간 통역 — OpenAI 강제 청크·Gemini 수동 VAD 테스트용
+      ageSpeech: function (ms) { if (RT.speechOpen) RT.speechAt = Date.now() - Math.max(0, Number(ms) || 0); return RT.speechAt; },
+      liveChunkTick: function () { rtLiveChunkTick(); return { forceChunks: RT.forceChunks || 0, timer: !!RT.chunkTimer }; },
+      vadStep: function (rms, dt) { glVadStep(Number(rms) || 0, dt == null ? 40 : Number(dt)); return { speaking: !!RT.gVad.speaking, starts: RT.gVad.starts || 0, ends: RT.gVad.ends || 0, forceEnds: RT.gVad.forceEnds || 0 }; },
+      setMicVad: function (on) { RT.gVadMicOff = !on; return !RT.gVadMicOff; },
+      vadReset: function () { RT.gVad = { speaking: false, speechAt: 0, lastVoiceAt: 0, noise: 0.004, starts: 0, ends: 0, forceEnds: 0 }; return true; },
+      vadAge: function (ms) { var v = RT.gVad; var t = Date.now() - Math.max(0, Number(ms) || 0); if (v.speaking) { v.speechAt = t; if (v.lastVoiceAt) v.lastVoiceAt = Math.min(v.lastVoiceAt, v.speechAt); } return { speechAt: v.speechAt, lastVoiceAt: v.lastVoiceAt }; },
       pcm16: function (arr, rate) { var o = glPcm16(Float32Array.from(arr || []), rate || 48000); return o ? Array.prototype.slice.call(o) : null; },
       discovered: function () { return GL_DISCOVERED.slice(); }
     }
