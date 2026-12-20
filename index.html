@@ -977,7 +977,7 @@
   .sub-btn.go.stop{background:linear-gradient(150deg,#dc2626,#991b1b);border-color:#b91c1c;box-shadow:0 6px 16px rgba(120,20,20,.38);}
   .sub-btn:disabled{opacity:.45;}
 
-  /* ═══ 🎙️ AI 직통 (유료 · OpenAI Realtime) ════════════ */
+  /* ═══ 🎙️ AI 통역 (유료 · OpenAI Realtime) ════════════ */
   .view-ai{background:#fbfcfe;}
   /* 상단 상태 줄 — 왼쪽: 유료·무료 안내 / 오른쪽: 모델 배지(#aiModelChip) · 통역 중 타이머 + 종료 버튼 */
   .ai-top{
@@ -1021,7 +1021,7 @@
   .ai-end-btn:active{transform:scale(.96);filter:brightness(.95);}
   .view-ai.connecting .ai-end-btn{display:none;}
 
-  /* 직통 엔진 선택 (OpenAI Realtime / Gemini Live) */
+  /* AI 통역 엔진 선택 (OpenAI Realtime / Gemini Live) */
   .ai-prov{
     flex:0 0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
     margin:6px 12px 0;padding:3px;background:#edf1f7;border:1px solid #e3e9f2;border-radius:10px;
@@ -1071,7 +1071,7 @@
   .ai-ear[data-mode="oneway"] .ai-ear-guide{color:#5b21b6;background:#f5f3ff;border-color:#ddd6fe;}
   .ai-ear[data-mode="live_sub"] .ai-ear-guide{color:#155e75;background:#ecfeff;border-color:#a5f3fc;}
 
-  /* 🔊 AI 직통 출력 음량(0~100%) — 안드로이드 '통화 볼륨'이 최소여도 클 때 앱에서 게인을 더 줄인다 */
+  /* 🔊 AI 통역 출력 음량(0~100%) — 안드로이드 '통화 볼륨'이 최소여도 클 때 앱에서 게인을 더 줄인다 */
   .ai-vol{
     flex:1 1 100%;min-width:0;display:flex;align-items:center;gap:4px;box-sizing:border-box;
     padding:3px 5px 3px 4px;background:#f8fafc;border:1px solid #dbe3ee;border-radius:10px;
@@ -1326,9 +1326,9 @@
   <!-- 모드 · 상대 언어 -->
   <div class="topbar">
     <div class="seg-mode" role="tablist" aria-label="모드 선택">
+      <button class="mode-tab ai" id="tabAI" role="tab" aria-selected="false" data-view="ai">🎙️ AI 통역</button>
       <button class="mode-tab on" id="tabChat" role="tab" aria-selected="true" data-view="chat">1:1 대화</button>
       <button class="mode-tab" id="tabSub" role="tab" aria-selected="false" data-view="sub">🎬 자막</button>
-      <button class="mode-tab ai" id="tabAI" role="tab" aria-selected="false" data-view="ai">🎙️ AI 직통</button>
     </div>
     <div class="partner-wrap">
       <label class="pb-lab" for="partnerSel">상대</label>
@@ -1473,7 +1473,7 @@
     </div>
   </div>
 
-  <!-- ── 🎙️ AI 직통 (유료 · OpenAI Realtime / Google Gemini Live) ─────────────── -->
+  <!-- ── 🎙️ AI 통역 (유료 · OpenAI Realtime / Google Gemini Live) ─────────────── -->
   <div class="view view-ai" id="viewAI">
     <!-- 상태 줄: 왼쪽 유료·무료 안내 · 우측 모델 배지 · 통역 중 타이머 + 종료 버튼 (언어 선택은 상단 '상대' 칸에 있음) -->
     <div class="ai-top">
@@ -1486,8 +1486,8 @@
       </div>
     </div>
 
-    <!-- 직통 엔진 선택: OpenAI Realtime / Google Gemini Live -->
-    <div class="ai-prov" id="aiProvSeg" role="tablist" aria-label="AI 직통 엔진">
+    <!-- AI 통역 엔진 선택: OpenAI Realtime / Google Gemini Live -->
+    <div class="ai-prov" id="aiProvSeg" role="tablist" aria-label="AI 통역 엔진">
       <button type="button" data-prov="openai" role="tab" aria-selected="true">OpenAI Realtime</button>
       <button type="button" data-prov="gemini" role="tab" aria-selected="false">Gemini Live</button>
     </div>
@@ -1501,7 +1501,7 @@
         <button type="button" data-ear="oneway" role="radio" aria-checked="false" aria-pressed="false" title="한쪽 외국어 — 외국어 통역만 소리로, 한국어 통역은 소리 없이 큰 한글 자막으로">한쪽 외국어</button>
       </div>
       <!-- 🔊 출력 음량(0~100%) — 기기 통화 볼륨이 최소여도 클 때 앱에서 더 줄인다 -->
-      <div class="ai-vol" id="aiVol" data-level="mid" data-muted="false" role="group" aria-label="AI 직통 출력 음량">
+      <div class="ai-vol" id="aiVol" data-level="mid" data-muted="false" role="group" aria-label="AI 통역 출력 음량">
         <button type="button" class="ai-vol-ico" id="aiVolMute" aria-label="음소거" aria-pressed="false" title="탭하면 음소거">🔊</button>
         <button type="button" class="ai-vol-step" id="aiVolMinus" aria-label="음량 5% 낮추기" title="음량 5% 낮추기">−</button>
         <input type="range" class="ai-vol-range" id="aiVolRange" min="0" max="100" step="5" value="65" aria-label="AI 통역 출력 음량">
@@ -1523,7 +1523,7 @@
     <div class="ai-intro" id="aiIntro">
       <div class="ai-hero">
         <div class="ai-hero-ico">🎙️</div>
-        <h3>AI가 직접 듣고 바로 말하는 직통 통역</h3>
+        <h3>AI가 직접 듣고 바로 말하는 통역</h3>
         <p>한국어로 말하면 AI가 <b id="aiIntroPartner">영어</b>로, 상대가 말하면 한국어로 — 잡담 없이 통역만 즉시 말합니다.</p>
       </div>
       <ul class="ai-points">
@@ -1534,7 +1534,7 @@
       <div class="ai-warn" id="aiWarn">⚠️ <b>유료 기능</b> — OpenAI API 사용료가 계정 크레딧에서 차감됩니다. ChatGPT 구독과는 별도입니다.</div>
     </div>
 
-    <!-- AI 직통 대화 -->
+    <!-- AI 통역 대화 -->
     <main class="timeline ai-timeline" id="aiTimeline" aria-live="polite"></main>
 
     <!-- 큰 자막 카드 — 한쪽 한국어: 외국어 통역(무음) / 한쪽 외국어: 한국어 통역(무음) -->
@@ -1659,9 +1659,9 @@
       </div>
 
       <div class="sect" id="sectAI">
-        <h3>🎙️ AI 직통 (유료 · OpenAI Realtime / Gemini Live)</h3>
+        <h3>🎙️ AI 통역 (유료 · OpenAI Realtime / Gemini Live)</h3>
         <div class="field">
-          <label>직통 엔진</label>
+          <label>AI 통역 엔진</label>
           <div class="seg" id="aiProvSeg2">
             <button type="button" data-prov="openai">OpenAI (Realtime)</button>
             <button type="button" data-prov="gemini">Google Gemini (Live)</button>
@@ -1673,7 +1673,7 @@
           <div class="field">
             <label for="aiOpenaiKey">OpenAI API 키 <span class="lab-opt">(번역 엔진 OpenAI 키와 공용)</span></label>
             <input type="password" id="aiOpenaiKey" placeholder="sk-..." autocomplete="off" spellcheck="false">
-            <p class="hint" style="margin-top:6px"><code>platform.openai.com/api-keys</code>에서 발급합니다. ChatGPT 구독과 API 요금은 별도이며 AI 직통은 사용한 만큼 API 크레딧이 차감됩니다.</p>
+            <p class="hint" style="margin-top:6px"><code>platform.openai.com/api-keys</code>에서 발급합니다. ChatGPT 구독과 API 요금은 별도이며 AI 통역은 사용한 만큼 API 크레딧이 차감됩니다.</p>
           </div>
           <div class="field">
             <label for="realtimeModel">실시간 모델</label>
@@ -1735,7 +1735,7 @@
           </div>
         </div>
 
-        <p class="hint">상단 <b>🎙️ AI 직통</b> 탭에서 엔진을 고르고 <b>통역 시작</b>을 누르면 연결됩니다. 연결 중에는 경과 시간이 보이고, 말이 없으면 3분 뒤 자동으로 종료됩니다. 탭을 옮기거나 앱을 벗어나도 자동 종료됩니다.</p>
+        <p class="hint">상단 <b>🎙️ AI 통역</b> 탭에서 엔진을 고르고 <b>통역 시작</b>을 누르면 연결됩니다. 연결 중에는 경과 시간이 보이고, 말이 없으면 3분 뒤 자동으로 종료됩니다. 탭을 옮기거나 앱을 벗어나도 자동 종료됩니다.</p>
       </div>
 
       <div class="sect">
@@ -1832,15 +1832,15 @@
         </div>
       </div>
       <div class="sect">
-        <h3>🎙️ AI 직통 (유료 · OpenAI Realtime / Gemini Live)</h3>
+        <h3>🎙️ AI 통역 (유료 · OpenAI Realtime / Gemini Live)</h3>
         <div class="note">
           <ol>
-            <li>상단 <b>🎙️ AI 직통</b> 탭에서 엔진을 <b>OpenAI Realtime</b> 또는 <b>Gemini Live</b> 중에 고르고, 설정에 그 엔진의 API 키를 넣은 뒤 <b>통역 시작</b>을 누릅니다. 탭 화면의 엔진 선택 줄에서도 바꿀 수 있습니다.</li>
+            <li>상단 <b>🎙️ AI 통역</b> 탭에서 엔진을 <b>OpenAI Realtime</b> 또는 <b>Gemini Live</b> 중에 고르고, 설정에 그 엔진의 API 키를 넣은 뒤 <b>통역 시작</b>을 누릅니다. 탭 화면의 엔진 선택 줄에서도 바꿀 수 있습니다.</li>
             <li>AI가 음성을 직접 듣고 <b>한국어 ↔ 상대 언어</b>로 잡담 없이 통역만 말합니다. 말했던 언어를 알아서 구분하므로 버튼을 누를 필요가 없습니다.</li>
             <li><b>OpenAI Realtime</b>은 유료 실시간 API입니다 — OpenAI 계정의 API 크레딧에서 사용한 만큼 차감되며 ChatGPT 구독과는 별도입니다.</li>
             <li><b>Gemini Live</b>는 번역 엔진의 Gemini API 키를 그대로 씁니다. 무료 티어는 분당·일일 호출 한도와 동시 세션 제한이 있으니, 한도를 넘으면 유료 결제를 연결하거나 OpenAI로 바꾸세요.</li>
             <li><b>통역 종료</b> 버튼을 누르거나, <b>3분 동안 말이 없으면 자동 종료</b>됩니다. 다른 탭으로 이동하거나 앱을 벗어나도 바로 종료됩니다.</li>
-            <li>듣는 말과 통역문은 대화창 말풍선으로 실시간 표시됩니다. 상대 언어는 상단 <b>상대</b> 드롭다운, 모델·목소리는 설정의 AI 직통에서 바꿉니다.</li>
+            <li>듣는 말과 통역문은 대화창 말풍선으로 실시간 표시됩니다. 상대 언어는 상단 <b>상대</b> 드롭다운, 모델·목소리는 설정의 AI 통역에서 바꿉니다.</li>
           </ol>
         </div>
       </div>
@@ -1981,7 +1981,7 @@ window.addEventListener('unhandledrejection', function (e) {
   function bcp(k) { return langOf(k).code; }
   function mmCode(k) { return langOf(k).mm; }
 
-  // 🎙️ AI 직통 출력 음량 기본값(%) — 기기 통화 볼륨 최소에서도 부담 없는 수준
+  // 🎙️ AI 통역 출력 음량 기본값(%) — 기기 통화 볼륨 최소에서도 부담 없는 수준
   var AI_VOLUME_DEFAULT = 65;
 
   var DEFAULTS = {
@@ -1998,7 +1998,7 @@ window.addEventListener('unhandledrejection', function (e) {
     endWait: 'normal',
     // 1:1 음성인식 방식 — auto(자동: Groq 키가 있으면 Whisper 우선, 없으면 브라우저 기본) | browser(브라우저 기본)
     talkAsr: 'auto',
-    // 🎙️ AI 직통 (유료 실시간 API) — 엔진 선택 · 모델·목소리
+    // 🎙️ AI 통역 (유료 실시간 API) — 엔진 선택 · 모델·목소리
     realtimeProvider: 'openai',             // openai(Realtime WebRTC) | gemini(Gemini Live WebSocket)
     realtimeModel: 'gpt-realtime-2.1',
     realtimeVoice: 'marin',
@@ -2006,7 +2006,7 @@ window.addEventListener('unhandledrejection', function (e) {
     geminiLiveVoice: 'Kore',
     // 출력 모드 — 'off'(양쪽 출력) | 'live_sub'(📺 실시간 통역: 완전 무음 + 번역 자막만 크게 · CNN·방송·강연용) | 'oneway_ko'(한쪽 한국어: 한국어 통역만 소리, 외국어 통역 = 무음 + 큰 외국어 자막) | 'oneway'(한쪽 외국어: 외국어 통역만 소리, 한국어 통역 = 무음 + 큰 한글 자막)
     aiEarphoneMode: 'off',
-    // AI 직통 출력 음량(0~100 정수) — 0이면 완전 무음, 100이면 기존 최대(1.0). 기본 65(제곱 커브 0.4225 ≈ -7.5dB)
+    // AI 통역 출력 음량(0~100 정수) — 0이면 완전 무음, 100이면 기존 최대(1.0). 기본 65(제곱 커브 0.4225 ≈ -7.5dB)
     aiVolume: AI_VOLUME_DEFAULT,
     quickOpen: false,
     // ── 1:1 대화 모드 ──
@@ -2069,7 +2069,7 @@ window.addEventListener('unhandledrejection', function (e) {
       settings.talkAsr = 'auto';
       saveSettings();
     }
-    // AI 직통 모델·목소리: 알 수 없는 값이면 기본값으로
+    // AI 통역 모델·목소리: 알 수 없는 값이면 기본값으로
     if (AI_RT_PROVIDERS.indexOf(String(settings.realtimeProvider || '')) < 0) {
       settings.realtimeProvider = 'openai';
       saveSettings();
@@ -2100,7 +2100,7 @@ window.addEventListener('unhandledrejection', function (e) {
       settings.aiEarphoneMode = 'off';
       saveSettings();
     }
-    // AI 직통 출력 음량: 비정상 값(빈 값·문자·범위 밖)은 0~100 정수로 클램프한다
+    // AI 통역 출력 음량: 비정상 값(빈 값·문자·범위 밖)은 0~100 정수로 클램프한다
     var avRaw = settings.aiVolume;
     var av = (avRaw === '' || avRaw === null || typeof avRaw === 'undefined') ? AI_VOLUME_DEFAULT : Math.round(Number(avRaw));
     if (!isFinite(av)) av = AI_VOLUME_DEFAULT;
@@ -2148,16 +2148,16 @@ window.addEventListener('unhandledrejection', function (e) {
     if ($('quickHint')) $('quickHint').textContent = '탭하면 바로 ' + L.name + '로 말합니다';
     paintMic();
     paintDir();
-    if (typeof rtPaint === 'function' && $('viewAI')) rtPaint();   // 🎙️ AI 직통 상단 상태 줄·모델 배지·언어 문구 갱신
+    if (typeof rtPaint === 'function' && $('viewAI')) rtPaint();   // 🎙️ AI 통역 상단 상태 줄·모델 배지·언어 문구 갱신
     if (!state.messages.length) renderAll();
   }
 
   function setPartner(k, quiet) {
     if (!isLang(k) || k === 'ko') k = 'en';
     if (k === partnerKey()) { paintPartner(); return; }
-    // AI 직통 세션은 상대 언어가 바뀌면 지시문(통역 언어)도 달라지므로 유료 연결을 끊고 다시 시작하게 한다
+    // AI 통역 세션은 상대 언어가 바뀌면 지시문(통역 언어)도 달라지므로 유료 연결을 끊고 다시 시작하게 한다
     if (typeof rtEnd === 'function' && typeof RT !== 'undefined' && RT && RT.state !== 'idle') {
-      rtEnd('상대 언어가 바뀌어 AI 직통 연결을 종료했습니다 — 통역 시작을 다시 눌러 주세요.', true);
+      rtEnd('상대 언어가 바뀌어 AI 통역 연결을 종료했습니다 — 통역 시작을 다시 눌러 주세요.', true);
     }
     settings.partnerLang = k;
     saveSettings();
@@ -5812,7 +5812,7 @@ window.addEventListener('unhandledrejection', function (e) {
   });
 
   /* ═════════════════════════════════════════════════════
-     🎙️ AI 직통 — 공급자 선택: OpenAI Realtime(WebRTC) · Google Gemini Live(WebSocket)
+     🎙️ AI 통역 — 공급자 선택: OpenAI Realtime(WebRTC) · Google Gemini Live(WebSocket)
        · OpenAI Realtime (유료 · 크레딧):
          1) POST https://api.openai.com/v1/realtime/client_secrets
               body: { expires_after, session: { type:'realtime', model, instructions, audio:{ input, output } } }
@@ -5874,7 +5874,7 @@ window.addEventListener('unhandledrejection', function (e) {
     startedAt: 0, lastActivity: 0, timer: null, connectTimer: null,
     meterTimer: null, meterAc: null, analyser: null, meterBuf: null,
     seq: 0,
-    msgs: [],               // AI 직통 말풍선 {id, dir, src, dst, pending, from, to, ts}
+    msgs: [],               // AI 통역 말풍선 {id, dir, src, dst, pending, from, to, ts}
     waiting: [],            // 통역(응답)을 기다리는 사용자 말풍선 id (도착 순서)
     needUser: [],           // 응답이 먼저 와서 만든 자리표시자 말풍선 id — 원문 전사가 오면 채운다
     curResp: null,          // { id, msgId, text } — 지금 흐르는 AI 응답
@@ -6072,7 +6072,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if (mode === 'oneway') return RT.panDir === -1;
     return false;
   }
-  /* ── 🔊 AI 직통 출력 음량(0~100) ─────────────────────────────────────
+  /* ── 🔊 AI 통역 출력 음량(0~100) ─────────────────────────────────────
      · 안드로이드 크롬은 마이크+실시간 음성 출력을 '통화(In-Communication)' 볼륨으로 보내
        기기 볼륨을 최소로 내려도 소리가 크다 → 앱 자체 게인으로 더 낮출 수 있게 한다.
      · 0 = 완전 무음 · 100 = 기존 최대(1.0). 청감(데시벨)에 맞게 제곱 커브(r × r):
@@ -6126,11 +6126,11 @@ window.addEventListener('unhandledrejection', function (e) {
     var cur = aiVolumeClamp(settings.aiVolume);
     if (cur > 0) {
       setAiVolume(0);
-      toast('🔇 AI 직통 출력 음소거', 1500);
+      toast('🔇 AI 통역 출력 음소거', 1500);
     } else {
       var back = aiVolLast > 0 ? aiVolLast : AI_VOLUME_DEFAULT;
       setAiVolume(back);
-      toast('🔊 AI 직통 출력 음량 ' + back + '%', 1500);
+      toast('🔊 AI 통역 출력 음량 ' + back + '%', 1500);
     }
   }
   /* ── 출력 게인·무음 규칙 (좌우 분리 없음 — ChannelMergerNode·StereoPannerNode 미사용) ──────────────
@@ -6421,7 +6421,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if (nm === 'NotFoundError') return '마이크를 찾을 수 없습니다. 다른 앱이 마이크를 쓰고 있지 않은지 확인해 주세요.';
     if (nm === 'NotReadableError') return '마이크를 열지 못했습니다. 다른 앱이 마이크를 쓰고 있는지 확인해 주세요.';
     if (/invalid_api_key|incorrect api key|api key.*(invalid|expired)|authentication/.test(low) || st === 401) {
-      return 'OpenAI API 키가 올바르지 않거나 만료되었습니다(401). 설정 → AI 직통에서 키를 다시 확인해 주세요.';
+      return 'OpenAI API 키가 올바르지 않거나 만료되었습니다(401). 설정 → AI 통역에서 키를 다시 확인해 주세요.';
     }
     if (st === 403 || /unsupported_country|country, region|not available in your|permission denied|does not have access/.test(low)) {
       return '이 OpenAI 계정·키로는 Realtime API를 사용할 수 없습니다(403). 결제 상태와 키 권한을 확인해 주세요.';
@@ -6434,7 +6434,7 @@ window.addEventListener('unhandledrejection', function (e) {
       return '실시간 세션이 만료되어 연결이 종료되었습니다. 다시 통역 시작을 눌러 주세요.';
     }
     if (st === 404 || /model_not_found|invalid_model|model.*(not found|does not exist|not available|not supported)/.test(low)) {
-      return '실시간 모델을 사용할 수 없습니다(404). 설정 → AI 직통의 실시간 모델을 "' + AI_RT_MODEL_DEFAULT + '"로 바꿔 다시 시도해 주세요.';
+      return '실시간 모델을 사용할 수 없습니다(404). 설정 → AI 통역의 실시간 모델을 "' + AI_RT_MODEL_DEFAULT + '"로 바꿔 다시 시도해 주세요.';
     }
     if (st === 400) return '세션 설정이 거부되었습니다(400). ' + (raw ? '(' + raw + ')' : '설정의 실시간 모델을 확인해 주세요.');
     if (/failed to fetch|networkerror|load failed|network request failed|err_internet/i.test(String((e && e.message) || '') + ' ' + raw)) {
@@ -6442,7 +6442,7 @@ window.addEventListener('unhandledrejection', function (e) {
     }
     if (/abort|timeout|timed out/i.test(String((e && e.message) || '') + ' ' + raw)) return 'OpenAI 응답이 없어 연결을 취소했습니다. 다시 시도해 주세요.';
     if (/webRTC|RTCPeerConnection|ice/i.test(String((e && e.message) || ''))) return '실시간 음성 연결(WebRTC)을 맺지 못했습니다. 네트워크·방화벽을 확인하고 다시 시도해 주세요.';
-    return 'AI 직통 연결 중 문제가 생겼습니다. ' + (raw || (e && e.message) ? '(' + (raw || e.message) + ')' : '') + ' 다시 시도해 주세요.';
+    return 'AI 통역 연결 중 문제가 생겼습니다. ' + (raw || (e && e.message) ? '(' + (raw || e.message) + ')' : '') + ' 다시 시도해 주세요.';
   }
 
   /* 1) 단기 클라이언트 시크릿(ek_…) 발급 — 사용자의 OpenAI 키로 직접 요청(서버 없는 단독 HTML 앱) */
@@ -6592,16 +6592,16 @@ window.addEventListener('unhandledrejection', function (e) {
       return 'Gemini Live 연결을 맺지 못했습니다. 인터넷 연결과 이 키의 Gemini Live 사용 한도(무료 티어 429·동시 세션 제한)를 확인하고 잠시 후 다시 시도해 주세요.';
     }
     if (/api_key_invalid|api key not valid|api key expired|invalid api key|invalid_argument/.test(low) || st === 400) {
-      return 'Gemini API 키가 올바르지 않거나 만료되었습니다(400). 설정 → AI 직통의 Gemini API 키를 다시 확인해 주세요.' + (raw ? ' [' + raw.slice(0, 80) + ']' : '');
+      return 'Gemini API 키가 올바르지 않거나 만료되었습니다(400). 설정 → AI 통역의 Gemini API 키를 다시 확인해 주세요.' + (raw ? ' [' + raw.slice(0, 80) + ']' : '');
     }
     if (st === 401 || /unauthenticated|unauthorized/.test(low)) {
-      return 'Gemini API 키 인증에 실패했습니다(401). 설정 → AI 직통의 Gemini API 키를 다시 확인해 주세요.';
+      return 'Gemini API 키 인증에 실패했습니다(401). 설정 → AI 통역의 Gemini API 키를 다시 확인해 주세요.';
     }
     if (st === 403 || /permission_denied|forbidden|not have access|service_disabled|not enabled/.test(low)) {
       return '이 Gemini API 키로는 Live API를 사용할 수 없습니다(403). 이 키의 프로젝트에서 Generative Language API가 사용 설정돼 있는지 확인해 주세요.';
     }
     if (st === 404 || /not_found|is not found|not supported for api version/.test(low)) {
-      return 'Gemini Live 모델을 사용할 수 없습니다(404). 설정 → AI 직통의 Gemini Live 모델을 "' + GL_MODEL_DEFAULT + '"로 바꿔 다시 시도해 주세요.';
+      return 'Gemini Live 모델을 사용할 수 없습니다(404). 설정 → AI 통역의 Gemini Live 모델을 "' + GL_MODEL_DEFAULT + '"로 바꿔 다시 시도해 주세요.';
     }
     if (st === 429 || /resource_exhausted|quota|rate.?limit|too many requests/.test(low)) {
       return 'Gemini Live 호출 한도에 걸렸습니다(429 RESOURCE_EXHAUSTED). 무료 티어는 분당·일일 호출 한도와 동시 세션 제한이 낮습니다 — 잠시 후 다시 시도하시거나 Google AI Studio에서 유료 결제를 활성화해 주세요.';
@@ -7414,8 +7414,8 @@ window.addEventListener('unhandledrejection', function (e) {
       pc.onconnectionstatechange = function () {
         if (RT.pc !== pc) return;
         var cs = pc.connectionState;
-        if (cs === 'failed') rtEnd('AI 직통 연결에 실패했습니다. 네트워크를 확인하고 다시 시도해 주세요.', true);
-        else if ((cs === 'disconnected' || cs === 'closed') && RT.state === 'live') rtEnd('AI 직통 연결이 끊어졌습니다. 다시 시작해 주세요.', true);
+        if (cs === 'failed') rtEnd('AI 통역 연결에 실패했습니다. 네트워크를 확인하고 다시 시도해 주세요.', true);
+        else if ((cs === 'disconnected' || cs === 'closed') && RT.state === 'live') rtEnd('AI 통역 연결이 끊어졌습니다. 다시 시작해 주세요.', true);
       };
       try { stream.getTracks().forEach(function (t) { pc.addTrack(t, stream); }); } catch (e) { }
       rtMeterStart(stream);
@@ -7468,7 +7468,7 @@ window.addEventListener('unhandledrejection', function (e) {
     // 연결 중(connecting)에 출력 모드를 바꿨을 수 있다 — OpenAI 세션의 turn_detection 을 현재 모드에 맞춰 갱신
     if (RT.provider === 'openai') rtPushTurnDetection();
     if (RT.provider === 'gemini') toast('Gemini Live 통역을 시작했습니다 — 무료 티어 한도가 있으니 필요할 때만 쓰세요.', 3000);
-    else toast('AI 직통 통역을 시작했습니다 — 유료 실시간 API가 연결되어 있습니다.', 2800);
+    else toast('AI 통역을 시작했습니다 — 유료 실시간 API가 연결되어 있습니다.', 2800);
   }
 
   function rtTouch() { RT.lastActivity = Date.now(); }
@@ -7488,7 +7488,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if (left <= 0) rtEnd(RT.provider === 'gemini' ? '3분 동안 말이 없어 Gemini Live 연결을 자동으로 종료했습니다.' : '3분 동안 말이 없어 유료 연결을 자동으로 종료했습니다.', true);
   }
 
-  /* 마이크 음량 미터 (AI 직통) */
+  /* 마이크 음량 미터 (AI 통역) */
   function rtMeterStart(stream) {
     rtMeterStop();
     var AC = window.AudioContext || window.webkitAudioContext;
@@ -7573,7 +7573,7 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.msgs.forEach(function (m) { if (m.pending) { m.pending = false; } });
     rtPaint();
     if (message) toast(message, 3800);
-    else if (was === 'live' && toastIt !== false) toast('AI 직통 연결을 종료했습니다.', 2200);
+    else if (was === 'live' && toastIt !== false) toast('AI 통역 연결을 종료했습니다.', 2200);
   }
 
   function rtFail(e) {
@@ -7982,7 +7982,7 @@ window.addEventListener('unhandledrejection', function (e) {
     b.addEventListener('click', function () { setAiEarphoneMode(b.getAttribute('data-ear')); });
   });
   if ($('aiBigListen')) $('aiBigListen').addEventListener('click', rtBigListen);
-  /* 🔊 AI 직통 출력 음량 슬라이더 · −/+ · 음소거/복원 토글 (통역 중에도 즉시 반영) */
+  /* 🔊 AI 통역 출력 음량 슬라이더 · −/+ · 음소거/복원 토글 (통역 중에도 즉시 반영) */
   if ($('aiVolRange')) {
     $('aiVolRange').addEventListener('input', function () { setAiVolume(this.value); });
     $('aiVolRange').addEventListener('change', function () { setAiVolume(this.value); });
@@ -7991,7 +7991,7 @@ window.addEventListener('unhandledrejection', function (e) {
   if ($('aiVolPlus')) $('aiVolPlus').addEventListener('click', function () { setAiVolume(aiVolumeClamp(settings.aiVolume) + 5); });
   if ($('aiVolMute')) $('aiVolMute').addEventListener('click', toggleAiVolumeMute);
 
-  /* 직통 엔진 선택 (탭 화면 · 설정 양쪽 같은 settings.realtimeProvider) */
+  /* AI 통역 엔진 선택 (탭 화면 · 설정 양쪽 같은 settings.realtimeProvider) */
   function setRealtimeProvider(p) {
     p = p === 'gemini' ? 'gemini' : 'openai';
     var wasLive = RT.state !== 'idle';
@@ -8000,9 +8000,9 @@ window.addEventListener('unhandledrejection', function (e) {
     if (settings.realtimeProvider !== p) {
       settings.realtimeProvider = p;
       saveSettings();
-      toast((wasLive ? '공급자를 바꿔 AI 직통 연결을 종료하고 ' : 'AI 직통 엔진 · ') + label + (wasLive ? '로 바꿨습니다.' : '로 바꿨습니다.'), 2800);
+      toast((wasLive ? '공급자를 바꿔 AI 통역 연결을 종료하고 ' : 'AI 통역 엔진 · ') + label + (wasLive ? '로 바꿨습니다.' : '로 바꿨습니다.'), 2800);
     } else if (wasLive) {
-      toast('공급자를 바꿔 AI 직통 연결을 종료했습니다.', 2400);
+      toast('공급자를 바꿔 AI 통역 연결을 종료했습니다.', 2400);
     }
     syncSettingsUI();
     rtPaint();
@@ -8023,7 +8023,7 @@ window.addEventListener('unhandledrejection', function (e) {
 
   // 앱을 벗어나거나 화면이 숨겨지면 유료 세션을 즉시 끊는다 (모바일 백그라운드 과금 누수 방지)
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden && RT.state === 'live') rtEnd(RT.provider === 'gemini' ? '앱을 벗어나 Gemini Live 연결을 종료했습니다.' : '앱을 벗어나 유료 AI 직통 연결을 종료했습니다.', true);
+    if (document.hidden && RT.state === 'live') rtEnd(RT.provider === 'gemini' ? '앱을 벗어나 Gemini Live 연결을 종료했습니다.' : '앱을 벗어나 유료 AI 통역 연결을 종료했습니다.', true);
   });
   window.addEventListener('pagehide', function () {
     if (RT.state === 'live' || RT.state === 'connecting') { rtTeardown(); RT.state = 'idle'; }
@@ -8051,7 +8051,7 @@ window.addEventListener('unhandledrejection', function (e) {
       if (state.listening) stopListening();
       stopSpeaking();
       setStatus('idle');
-      if (RT.state !== 'idle') rtEnd(RT.provider === 'gemini' ? '다른 모드로 이동해 Gemini Live 연결을 종료했습니다.' : '다른 모드로 이동해 유료 AI 직통 연결을 종료했습니다.', true);
+      if (RT.state !== 'idle') rtEnd(RT.provider === 'gemini' ? '다른 모드로 이동해 Gemini Live 연결을 종료했습니다.' : '다른 모드로 이동해 유료 AI 통역 연결을 종료했습니다.', true);
       paintSubHint();
       setTimeout(function () { subPaintJump(); subScrollToEnd(true); }, 60);
     } else if (v === 'ai') {
@@ -8064,7 +8064,7 @@ window.addEventListener('unhandledrejection', function (e) {
     } else {
       subTtsStop();        // 💬 1:1 대화로 전환 — 자막 음성과 대기열 즉시 중단
       if (SUB.active) subStop(true);
-      if (RT.state !== 'idle') rtEnd(RT.provider === 'gemini' ? '다른 모드로 이동해 Gemini Live 연결을 종료했습니다.' : '다른 모드로 이동해 유료 AI 직통 연결을 종료했습니다.', true);
+      if (RT.state !== 'idle') rtEnd(RT.provider === 'gemini' ? '다른 모드로 이동해 Gemini Live 연결을 종료했습니다.' : '다른 모드로 이동해 유료 AI 통역 연결을 종료했습니다.', true);
     }
   }
 
@@ -8183,7 +8183,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if ($('aiOpenaiKey')) $('aiOpenaiKey').value = settings.openaiKey || '';
     if ($('realtimeModel')) $('realtimeModel').value = settings.realtimeModel || AI_RT_MODEL_DEFAULT;
     if ($('realtimeVoice')) $('realtimeVoice').value = settings.realtimeVoice || AI_RT_VOICE_DEFAULT;
-    // 🎙️ AI 직통 — 공급자 선택 · Gemini Live 설정
+    // 🎙️ AI 통역 — 공급자 선택 · Gemini Live 설정
     var rp = rtProvider();
     Array.prototype.forEach.call(document.querySelectorAll('#aiProvSeg2 button'), function (b) {
       b.classList.toggle('on', b.getAttribute('data-prov') === rp);
@@ -8227,7 +8227,7 @@ window.addEventListener('unhandledrejection', function (e) {
   });
 
   function readKeyInputs(ev) {
-    // OpenAI 키는 두 곳(번역 엔진 OpenAI 박스 · AI 직통 섹션)에서 같은 settings.openaiKey를 쓰므로 어느 칸에서 입력했는지 본다
+    // OpenAI 키는 두 곳(번역 엔진 OpenAI 박스 · AI 통역 섹션)에서 같은 settings.openaiKey를 쓰므로 어느 칸에서 입력했는지 본다
     var srcId = (ev && ev.target && ev.target.id) || '';
     var oKeyEl = $('openaiKey'), aiKeyEl = $('aiOpenaiKey');
     var fromAI = srcId === 'aiOpenaiKey';
@@ -8236,7 +8236,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if (oKeyEl && oKeyEl !== document.activeElement && oKeyEl.value !== settings.openaiKey) oKeyEl.value = settings.openaiKey;
     if (aiKeyEl && aiKeyEl !== document.activeElement && aiKeyEl.value !== settings.openaiKey) aiKeyEl.value = settings.openaiKey;
     settings.openaiModel = ($('openaiModel').value || '').trim() || 'gpt-4o-mini';
-    // Gemini 키는 두 곳(번역 엔진 Gemini 박스 · AI 직통 Gemini 박스)에서 같은 settings.geminiKey 를 쓴다
+    // Gemini 키는 두 곳(번역 엔진 Gemini 박스 · AI 통역 Gemini 박스)에서 같은 settings.geminiKey 를 쓴다
     var gKeyEl = $('geminiKey'), aiGKeyEl = $('aiGeminiKey');
     var fromAIGem = srcId === 'aiGeminiKey';
     var gSrc = (fromAIGem && aiGKeyEl) ? aiGKeyEl : gKeyEl;
@@ -8256,12 +8256,12 @@ window.addEventListener('unhandledrejection', function (e) {
     var gModel = (gModelEl.value || '').trim() || GROQ_MODEL_DEFAULT;
     settings.groqModel = gModel;
     if (gModelEl !== document.activeElement && gModelEl.value !== gModel) gModelEl.value = gModel;
-    // 🎙️ AI 직통 — OpenAI Realtime 모델·목소리
+    // 🎙️ AI 통역 — OpenAI Realtime 모델·목소리
     var rmEl = $('realtimeModel');
     if (rmEl) settings.realtimeModel = AI_RT_MODELS.indexOf(rmEl.value) >= 0 ? rmEl.value : AI_RT_MODEL_DEFAULT;
     var rvEl = $('realtimeVoice');
     if (rvEl) settings.realtimeVoice = AI_RT_VOICES.indexOf(rvEl.value) >= 0 ? rvEl.value : AI_RT_VOICE_DEFAULT;
-    // 🎙️ AI 직통 — Gemini Live 모델·목소리
+    // 🎙️ AI 통역 — Gemini Live 모델·목소리
     var glmEl = $('geminiLiveModel');
     if (glmEl) {
       var gmv = String(glmEl.value || '').trim().replace(/^models\//, '');
@@ -8272,7 +8272,7 @@ window.addEventListener('unhandledrejection', function (e) {
     saveSettings();
     paintSubHint();
     paintToggles();      // Groq 키를 넣으면 1:1 자동 모드가 Whisper로 바뀌고 안내가 갱신된다
-    if (typeof rtPaint === 'function' && $('viewAI')) rtPaint();   // 키 유무에 따른 AI 직통 화면 갱신
+    if (typeof rtPaint === 'function' && $('viewAI')) rtPaint();   // 키 유무에 따른 AI 통역 화면 갱신
   }
   ['openaiKey', 'openaiModel', 'geminiKey', 'geminiModel', 'groqKey', 'groqModel', 'aiOpenaiKey', 'aiGeminiKey'].forEach(function (id) {
     var el = $(id);
@@ -8574,7 +8574,7 @@ window.addEventListener('unhandledrejection', function (e) {
       silenceMs: wtSilenceMs,
       prompt: wtPrompt
     },
-    // 🎙️ AI 직통 (OpenAI Realtime · Gemini Live) 확인용
+    // 🎙️ AI 통역 (OpenAI Realtime · Gemini Live) 확인용
     ai: {
       state: function () {
         return {

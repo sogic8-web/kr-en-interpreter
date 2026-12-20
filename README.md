@@ -260,6 +260,15 @@ SAS Innovate 2027 현장용 **다국어** 동시통역 모바일 웹앱입니다
   - `rtInstructions`: *Speak clearly at a natural, steady pace — never slow down or drag syllables.* 추가, 원문 복사·따라 말하기 금지 문구 보강.
 - **검증** — `qa/kr-en-interpreter-upgrade-test.py` 25구간(실시간 통역 24항목): 4버튼 순서·1행 4칸·안내 배너·색상, `split`/`private` 안전 이전, Gemini 수동 VAD `activityStart`/`activityEnd`/4.5초 강제 청크, OpenAI 450ms/4.5초 `commit`+`response.create`·`session.update`, 무음·에코 게이트 없음(마이크 안 잠금), 큰 자막 표시, **gapless 스케줄링(20ms 청크 3개 무간격·underrun 60ms)**, 390×844 콘솔 오류 0·가로 넘침 0 — **로컬·라이브 전 항목 PASS(332/332)**.
 
+## 🏷️ AI 통역 탭 이름·순서 변경 (2026-12-20)
+
+사용자 요청("AI 직통을 AI통역으로 이름을 바꾸고 좌측 첫번째로 하고 다음으로 1:1대화, 그리고 자막순으로 바꾸어줘")으로 상단 모드 탭을 정리했습니다.
+
+- **탭 순서·이름** — `1:1 대화 | 🎬 자막 | 🎙️ AI 직통` → **`🎙️ AI 통역 | 1:1 대화 | 🎬 자막`** (아이콘 `🎙️`·`🎬` 유지, 390×844 한 줄 배치·가로 넘침 0).
+- **문구 통일** — 앱 UI의 `AI 직통` 표기(탭·화면 안내·설정 섹션·도움말·토스트·오류 메시지·aria-label)를 모두 `AI 통역`으로 바꿨습니다(화면 코드 내 `직통` 문자열 0개).
+- **호환성 유지** — 내부 `data-view="ai"`·`#tabAI`·`settings.mode` 기본값(`chat`)·`localStorage` 키는 그대로라 저장된 설정·모드가 이어집니다. 첫 화면은 기존처럼 `1:1 대화`입니다.
+- **검증** — `qa/kr-en-interpreter-upgrade-test.py`의 탭 검사를 새 순서(`tabAI` → `tabChat` → `tabSub`, 좌표 순서 포함)로 바꿔 로컬·라이브 전체 **332/332 PASS**.
+
 ## 호환성
 
 - 저장 키(`kim_sdc_interpreter_v1`)와 퀵문구 키(`kim_sdc_quick_phrases_v1`)는 그대로라, 예전에 저장한 설정·퀵문구가 그대로 이어집니다. 새 항목은 `partnerLang`(상대 언어, 기본 `en`), `talkAsr`(1:1 음성인식 방식, 기본 `auto`), `realtimeProvider`(`openai` 기본 / `gemini`), `realtimeModel`(`gpt-realtime-2.1`), `realtimeVoice`(`marin`), `geminiLiveModel`(`gemini-live-1`), `geminiLiveVoice`(`Kore`), `aiEarphoneMode`(`off` 기본 / `live_sub` / `oneway_ko` / `oneway` — 예전 `split`·`private` 는 `off` 로 이전), `aiVolume`(AI 직통 출력 음량 %, 기본 `65`)입니다.
