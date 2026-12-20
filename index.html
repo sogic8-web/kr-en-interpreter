@@ -1326,8 +1326,8 @@
   <!-- 모드 · 상대 언어 -->
   <div class="topbar">
     <div class="seg-mode" role="tablist" aria-label="모드 선택">
-      <button class="mode-tab ai" id="tabAI" role="tab" aria-selected="false" data-view="ai">🎙️ AI 통역</button>
-      <button class="mode-tab on" id="tabChat" role="tab" aria-selected="true" data-view="chat">1:1 대화</button>
+      <button class="mode-tab ai on" id="tabAI" role="tab" aria-selected="true" data-view="ai">🎙️ AI 통역</button>
+      <button class="mode-tab" id="tabChat" role="tab" aria-selected="false" data-view="chat">1:1 대화</button>
       <button class="mode-tab" id="tabSub" role="tab" aria-selected="false" data-view="sub">🎬 자막</button>
     </div>
     <div class="partner-wrap">
@@ -1337,7 +1337,7 @@
   </div>
 
   <!-- ── 1:1 대화 모드 ─────────────────────────────── -->
-  <div class="view view-chat on" id="viewChat">
+  <div class="view view-chat" id="viewChat">
 
     <!-- 상태 -->
     <div class="status-pill" id="statusPill">
@@ -1474,7 +1474,7 @@
   </div>
 
   <!-- ── 🎙️ AI 통역 (유료 · OpenAI Realtime / Google Gemini Live) ─────────────── -->
-  <div class="view view-ai" id="viewAI">
+  <div class="view view-ai on" id="viewAI">
     <!-- 상태 줄: 왼쪽 유료·무료 안내 · 우측 모델 배지 · 통역 중 타이머 + 종료 버튼 (언어 선택은 상단 '상대' 칸에 있음) -->
     <div class="ai-top">
       <div class="ai-paid" id="aiPaidBadge" title=""><span class="ai-paid-dot"></span><span id="aiPaidText">유료 실시간 API 사용 · 크레딧 소모</span></div>
@@ -2120,7 +2120,7 @@ window.addEventListener('unhandledrejection', function (e) {
     modalMsgId: null,
     hugeSize: 34,
     seq: 0,
-    view: 'chat'          // 'chat' | 'sub' | 'ai'
+    view: 'ai'            // 'ai'(기본 · 앱을 열면 AI 통역 화면) | 'chat' | 'sub'
   };
 
   /* ───────── 상대방 언어 (1:1 대화) ───────── */
@@ -8031,7 +8031,7 @@ window.addEventListener('unhandledrejection', function (e) {
 
   /* ── 모드 전환 ── */
   function setView(v) {
-    if (v !== 'chat' && v !== 'sub' && v !== 'ai') v = 'chat';
+    if (v !== 'chat' && v !== 'sub' && v !== 'ai') v = 'ai';   // 알 수 없는 값이면 기본 탭(AI 통역)
     state.view = v;
     var appEl = document.querySelector('.app');
     if (appEl) {
@@ -8356,7 +8356,8 @@ window.addEventListener('unhandledrejection', function (e) {
   paintSubHint();
   subPaintStatus();
   rtPaint();
-  setView('chat');
+  // 첫 화면은 🎙️ AI 통역 — 앱을 열면 AI 통역 화면이 바로 뜬다(탭을 옮길 때마다 setView 로 바뀌며 저장되지 않는다)
+  setView('ai');
 
   // 퀵문구 패널은 접힌 상태로 시작한다 — 대화창(번역창)에 세로 공간을 최대로 주기 위해
   // (기존 저장값 quickOpen은 남겨 두되, 시작 시 자동으로 펼치지 않는다)
@@ -8459,7 +8460,7 @@ window.addEventListener('unhandledrejection', function (e) {
     // 실시간 자막 모드 확인용(테스트·미리보기)
     subtitle: {
       open: function () { setView('sub'); },
-      close: function () { setView('chat'); },
+      close: function () { setView('ai'); },   // 자막 닫기 → 기본 탭(AI 통역)
       setLang: function (k) {
         if (!SUB_LANGS[k]) return false;
         settings.subLang = k; saveSettings(); paintSubLangs(); paintSubHint();
