@@ -304,6 +304,15 @@ SAS Innovate 2027 현장용 **다국어** 동시통역 모바일 웹앱입니다
 - **검증** — `qa/kr-en-interpreter-upgrade-test.py` 30구간 추가: keepAwake OFF 상태에서 시작 시 `wakeLock.request('screen')` 1회 호출 · live 전환 뒤 유지 · `⏹ 통역 종료` 시 `release()` · connecting 중 hidden→visible 복귀 시 재요청 · live 중 잠금 자동 해제 뒤 visible 재요청 · live 중 hidden 시 세션 종료·해제(복귀 후 재요청 0) · 탭 이동 종료 시 해제 · 모바일 390×844 콘솔 오류 0·가로 넘침 0. 로컬·라이브 전체 **372/372 PASS**.
 - **스크린샷** — `downloads/kr-en-interpreter/mobile_ai_wake_390x844.png`.
 
+## 🏷️ AI 통역 출력 모드 4버튼 이름 변경 (2026-12-23)
+
+AI 통역 화면의 출력 모드 4버튼 라벨을 더 직관적인 이름으로 바꿨습니다. 내부 모드 값(`off`·`live_sub`·`oneway_ko`·`oneway`)과 오디오 라우팅·VAD·에코 게이트·화면 꺼짐 방지 동작은 그대로입니다.
+
+- **버튼 라벨** — `양쪽 출력` → **`대화 음성`** · `📺 실시간 통역` → **`무음 자막`** · `한쪽 한국어` → **`한국어만`** · `한쪽 외국어` → **`외국어만`** (390×844 한 줄 4칸·같은 폭·잘림 0 유지)
+- **함께 바꾼 문구** — 버튼 `title`(툴팁·접근성), 모드 안내 배너(`무음 자막 ON …` · `🔊 한국어만 ON …` · `🔊 외국어만 ON …`), 모드 전환 토스트, 큰 자막 카드 태그(`무음 자막` · `🔊 한국어만 · 외국어 자막` · `🔊 외국어만 · 한글 자막`), Gemini 재연결 토스트(`무음 자막 · 수동 VAD`)
+- **검증** — `qa/kr-en-interpreter-upgrade-test.py` 라벨 기대값을 새 이름으로 갱신해 로컬·라이브 전체 **372/372 PASS**
+- **스크린샷** — `downloads/kr-en-interpreter/mobile_ai_modes_4buttons_390x844.png` · `mobile_ai_live_sub_gemini_390x844.png`.
+
 ## 호환성
 
 - 저장 키(`kim_sdc_interpreter_v1`)와 퀵문구 키(`kim_sdc_quick_phrases_v1`), 사용자 추가 언어 키(`kim_sdc_custom_langs_v1`)는 그대로라, 예전에 저장한 설정·퀵문구가 그대로 이어집니다. 새 항목은 `partnerLang`(상대 언어, 기본 `en`), `talkAsr`(1:1 음성인식 방식, 기본 `auto`), `realtimeProvider`(`openai` 기본 / `gemini`), `realtimeModel`(`gpt-realtime-2.1`), `realtimeVoice`(`marin`), `geminiLiveModel`(`gemini-live-1`), `geminiLiveVoice`(`Kore`), `aiEarphoneMode`(`off` 기본 / `live_sub` / `oneway_ko` / `oneway` — 예전 `split`·`private` 는 `off` 로 이전), `aiVolume`(AI 직통 출력 음량 %, 기본 `65`)입니다.
