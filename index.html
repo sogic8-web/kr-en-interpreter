@@ -1173,6 +1173,8 @@
   .ai-big[data-mode="oneway_ko"] .ai-big-text{font-size:24px;line-height:1.3;}
   /* 무음 자막 — 소리 없이 번역 자막을 크게 보여 주는 자막 카드 (청록 · 크게 듣기 버튼 숨김) */
   .ai-big[data-mode="live_sub"]{border-color:#0e7490;box-shadow:0 6px 18px rgba(14,116,144,.18);}
+  /* 무음 자막은 항상 완전 무음이라 출력 음량 바가 적용되지 않는다 — 흐리게 표시해 무음 모드임을 알린다 */
+  .ai-ear[data-mode="live_sub"] .ai-vol{opacity:.5;}
   .ai-big[data-mode="live_sub"] .ai-big-tag{color:#155e75;background:#ecfeff;border-color:#a5f3fc;}
   .ai-big[data-mode="live_sub"] .ai-big-listen{display:none;}
   .ai-big[data-mode="live_sub"] .ai-big-text{font-size:26px;line-height:1.32;}
@@ -1189,32 +1191,32 @@
   .ai-gate p{font-size:12px;line-height:1.65;color:var(--ink-3);max-width:290px;}
   .ai-gate-btn{width:220px;margin-top:16px;height:44px;font-size:13px;border-radius:12px;}
 
-  /* 시작 전 안내 */
-  .ai-intro{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding:14px 12px 10px;}
+  /* 시작 전 안내 — 모드별 히어로 카드 + 특징 카드 4장 + 경고가 390×844 안에 스크롤 없이 들어오도록 컴팩트하게 */
+  .ai-intro{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:10px 12px 8px;}
   .view-ai.live .ai-intro,.view-ai.connecting .ai-intro{display:none;}
   .ai-hero{
-    background:#fff;border:1px solid var(--line);border-radius:16px;
-    padding:16px 14px 14px;text-align:center;box-shadow:var(--sh-1);
+    background:#fff;border:1px solid var(--line);border-radius:14px;
+    padding:11px 14px 10px;text-align:center;box-shadow:var(--sh-1);
   }
   .ai-hero-ico{
-    width:50px;height:50px;margin:0 auto 10px;border-radius:16px;
-    display:flex;align-items:center;justify-content:center;font-size:24px;
+    width:42px;height:42px;margin:0 auto 7px;border-radius:13px;
+    display:flex;align-items:center;justify-content:center;font-size:21px;
     background:linear-gradient(150deg,#eaf2ff,#dbe8ff);border:1px solid #c9dcfb;
   }
-  .ai-hero h3{font-size:14px;font-weight:800;color:var(--ink);letter-spacing:-.35px;margin-bottom:6px;}
-  .ai-hero p{font-size:11.5px;line-height:1.65;color:var(--ink-2);}
+  .ai-hero h3{font-size:14px;font-weight:800;color:var(--ink);letter-spacing:-.35px;margin-bottom:5px;}
+  .ai-hero p{font-size:11.5px;line-height:1.55;color:var(--ink-2);}
   .ai-hero b{color:var(--brand-d);font-weight:800;}
-  .ai-points{list-style:none;display:flex;flex-direction:column;gap:6px;}
+  .ai-points{list-style:none;display:flex;flex-direction:column;gap:5px;}
   .ai-points li{
     display:flex;align-items:flex-start;gap:8px;
-    background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 11px;
-    font-size:11px;line-height:1.5;color:var(--ink-2);
+    background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 10px;
+    font-size:10.5px;line-height:1.45;color:var(--ink-2);
   }
   .ai-points li b{display:block;font-size:11.5px;font-weight:800;color:var(--ink);letter-spacing:-.2px;}
   .ai-points .ap-i{flex:0 0 auto;font-size:13px;line-height:1.3;}
   .ai-warn{
-    background:#fff7ed;border:1px solid #fcd9b0;border-radius:11px;padding:9px 11px;
-    font-size:10.5px;line-height:1.55;color:#8a4b08;
+    background:#fff7ed;border:1px solid #fcd9b0;border-radius:11px;padding:7px 10px;
+    font-size:10.5px;line-height:1.5;color:#8a4b08;
   }
   .ai-warn b{font-weight:800;color:#7a3f05;}
 
@@ -1546,16 +1548,17 @@
       <button class="btn-line primary ai-gate-btn" id="aiOpenSettings" type="button">⚙️ 설정 열기</button>
     </div>
 
-    <!-- 시작 전 안내 -->
-    <div class="ai-intro" id="aiIntro">
+    <!-- 시작 전 안내 — 선택한 출력 모드(대화 음성 · 무음 자막 · 한국어만 · 외국어만)와 상대 언어에 맞춰 문구가 바뀐다 (2026-12-23) -->
+    <div class="ai-intro" id="aiIntro" data-mode="off">
       <div class="ai-hero">
-        <div class="ai-hero-ico">🎙️</div>
-        <h3>AI가 직접 듣고 바로 말하는 통역</h3>
-        <p>한국어로 말하면 AI가 <b id="aiIntroPartner">영어</b>로, 상대가 말하면 한국어로 — 잡담 없이 통역만 즉시 말합니다.</p>
+        <div class="ai-hero-ico" id="aiHeroIco">🎙️</div>
+        <h3 id="aiHeroTitle">AI가 직접 듣고 바로 말하는 통역</h3>
+        <p id="aiHeroDesc">한국어로 말하면 AI가 <b id="aiIntroPartner">영어</b>로, 상대가 말하면 한국어로 — 잡담 없이 양쪽 모두 음성으로 통역합니다.</p>
       </div>
-      <ul class="ai-points">
-        <li><span class="ap-i">⚡</span><span><b>한 번의 연결로 왕복 통역</b>버튼을 누를 필요 없이 두 언어를 알아서 구분해 통역합니다</span></li>
-        <li><span class="ap-i">🗣️</span><span><b>자연스러운 구어체 음성</b>번역·TTS를 거치지 않고 AI가 음성을 곧바로 해석해 말합니다</span></li>
+      <ul class="ai-points" id="aiPoints">
+        <li><span class="ap-i">⚡</span><span><b>양방향 자동 감지 왕복 통역</b>버튼을 누를 필요 없이 한국어와 영어를 알아서 구분해 양쪽으로 통역합니다</span></li>
+        <li><span class="ap-i">🗣️</span><span><b>자연스러운 구어체 음성</b>번역·TTS를 거치지 않고 AI가 음성을 곧바로 해석해 말하며, AI가 말하는 동안에는 에코를 차단합니다</span></li>
+        <li><span class="ap-i">📝</span><span><b>실시간 대화 자막</b>통역 원문과 번역을 말풍선으로 함께 보여 주고, 눌러서 복사할 수 있습니다</span></li>
         <li><span class="ap-i">🛑</span><span><b>3분 무음이면 자동 종료</b>말이 없으면 유료 연결을 자동으로 끊어 크레딧 누수를 막습니다</span></li>
       </ul>
       <div class="ai-warn" id="aiWarn">⚠️ <b>유료 기능</b> — OpenAI API 사용료가 계정 크레딧에서 차감됩니다. ChatGPT 구독과는 별도입니다.</div>
@@ -6758,10 +6761,87 @@ window.addEventListener('unhandledrejection', function (e) {
       box.classList.remove('guide-on');
     }, AI_EAR_GUIDE_MS);
   }
+  /* 🎙️ 시작 전 안내 — 선택한 출력 모드(off · live_sub · oneway_ko · oneway)와 상대 언어에 맞춰
+     마이크 히어로 카드(제목·설명)와 아래 특징 카드를 바꾼다 (2026-12-23).
+     · 문구만 바꾼다 — 오디오 라우팅·VAD·4.5초 강제 청크·에코 게이트·data-ear 값은 그대로.
+     · {언어} 자리에는 현재 상대 언어명(예: 영어)을 넣고, 언어를 바꾸면 바로 다시 그린다. */
+  var AI_MODE_INTRO = {
+    off: {
+      ico: '🎙️',
+      title: function (n) { return 'AI가 직접 듣고 바로 말하는 통역'; },
+      desc: function (n) { return '한국어로 말하면 AI가 <b>' + esc(n) + '</b>로, 상대가 말하면 한국어로 — 잡담 없이 양쪽 모두 음성으로 통역합니다.'; },
+      points: function (n) {
+        return [
+          ['⚡', '양방향 자동 감지 왕복 통역', '버튼을 누를 필요 없이 한국어와 ' + esc(n) + '를 알아서 구분해 양쪽으로 통역합니다'],
+          ['🗣️', '자연스러운 구어체 음성', '번역·TTS를 거치지 않고 AI가 음성을 곧바로 해석해 말하며, AI가 말하는 동안에는 에코를 차단합니다'],
+          ['📝', '실시간 대화 자막', '통역 원문과 번역을 말풍선으로 함께 보여 주고, 눌러서 복사할 수 있습니다'],
+          ['🛑', '3분 무음이면 자동 종료', '말이 없으면 유료 연결을 자동으로 끊어 크레딧 누수를 막습니다']
+        ];
+      }
+    },
+    live_sub: {
+      ico: '📺',
+      title: function (n) { return '소리 없이 보는 실시간 번역 자막'; },
+      desc: function (n) { return 'CNN·뉴스·강연 등을 4.5초 단위로 끊어 소리 없이 큰 번역 자막으로 계속 보여 줍니다. 완전 무음이라 음량 바는 적용되지 않습니다.'; },
+      points: function (n) {
+        return [
+          ['🔇', '완전 무음 · 큰 자막 전용', '소리를 전혀 내지 않아 조용한 곳이나 방송·강연을 볼 때 알맞습니다. 음량 바는 적용되지 않습니다'],
+          ['⏱️', '4.5초 단위 연속 자막', '긴 뉴스·강연도 4.5초마다 끊어 대기 없이 큰 번역 자막으로 계속 보여 줍니다'],
+          ['🎙️', '에코 차단 없이 연속 수신', 'AI가 소리로 말하지 않으므로 에코 차단이 꺼지고 마이크가 끊김 없이 계속 받아 적습니다'],
+          ['🛑', '3분 무음이면 자동 종료', '아무 소리도 들리지 않아 통역할 내용이 없으면 연결을 자동으로 끊어 요금 누수를 막습니다']
+        ];
+      }
+    },
+    oneway_ko: {
+      ico: '🎧',
+      title: function (n) { return '한국어만 소리로 듣는 통역'; },
+      desc: function (n) { return '상대의 ' + esc(n) + ' 말은 한국어 음성으로 들려주고, 내 한국어 말의 ' + esc(n) + ' 통역은 소리 없이 큰 자막으로 보여 줍니다.'; },
+      points: function (n) {
+        return [
+          ['🔊', '상대 말 → 한국어 음성', '상대의 ' + esc(n) + ' 말은 한국어 음성으로 들려줍니다 — 이어폰으로 들으면 나만 듣는 통역처럼 쓸 수 있습니다'],
+          ['📺', '내 말 → 소리 없이 큰 ' + esc(n) + ' 자막', '내 한국어 말의 ' + esc(n) + ' 통역은 소리 없이 큰 자막으로 보여 줘 상대방에게 화면을 보여 주기 좋습니다'],
+          ['🔄', '양방향 자동 감지 · 음량 바 적용', '화자 언어를 알아서 구분하고, 들리는 쪽 소리는 하단 음량 바로 조절합니다'],
+          ['🛑', '3분 무음이면 자동 종료', '말이 없으면 유료 연결을 자동으로 끊어 크레딧 누수를 막습니다']
+        ];
+      }
+    },
+    oneway: {
+      ico: '🔊',
+      title: function (n) { return n + '만 소리로 듣는 통역'; },
+      desc: function (n) { return '내 한국어 말은 ' + esc(n) + ' 음성으로 들려주고, 상대의 ' + esc(n) + ' 말의 한국어 통역은 소리 없이 큰 한글 자막으로 보여 줍니다.'; },
+      points: function (n) {
+        return [
+          ['🔊', '내 말 → ' + esc(n) + ' 음성', '내 한국어 말은 ' + esc(n) + ' 음성으로 나와 상대방이 바로 들을 수 있습니다'],
+          ['📺', '상대 말 → 소리 없이 큰 한글 자막', '상대의 ' + esc(n) + ' 말의 한국어 통역은 소리 없이 큰 한글 자막으로 보여 줘 내 눈으로 빠르게 확인합니다'],
+          ['🔄', '양방향 자동 감지 · 음량 바 적용', '화자 언어를 알아서 구분하고, 들리는 쪽 소리는 하단 음량 바로 조절합니다'],
+          ['🛑', '3분 무음이면 자동 종료', '말이 없으면 유료 연결을 자동으로 끊어 크레딧 누수를 막습니다']
+        ];
+      }
+    }
+  };
+  var aiIntroKey = '';
+  function paintAiIntro() {
+    var mode = aiEarphoneMode(), pk = partnerKey(), n = langName(pk);
+    var key = mode + '|' + pk + '|' + n;
+    if (key === aiIntroKey) return;
+    var m = AI_MODE_INTRO[mode] || AI_MODE_INTRO.off;
+    aiIntroKey = key;
+    if ($('aiIntro')) $('aiIntro').setAttribute('data-mode', mode);
+    if ($('aiHeroIco')) $('aiHeroIco').textContent = m.ico;
+    if ($('aiHeroTitle')) $('aiHeroTitle').textContent = m.title(n);
+    if ($('aiHeroDesc')) $('aiHeroDesc').innerHTML = m.desc(n);
+    var ul = $('aiPoints');
+    if (ul) {
+      ul.innerHTML = m.points(n).map(function (p) {
+        return '<li><span class="ap-i">' + p[0] + '</span><span><b>' + p[1] + '</b>' + p[2] + '</span></li>';
+      }).join('');
+    }
+  }
   function paintAiEarphone() {
     var mode = aiEarphoneMode();
     var box = $('aiEar'), guide = $('aiEarGuide');
     if (box) box.setAttribute('data-mode', mode);
+    paintAiIntro();
     Array.prototype.forEach.call(document.querySelectorAll('#aiEarSeg button'), function (b) {
       var on = b.getAttribute('data-ear') === mode;
       b.classList.toggle('on', on);
@@ -6789,17 +6869,8 @@ window.addEventListener('unhandledrejection', function (e) {
       else RT.bigText = '';
       rtApplyPan();
       rtApplyLiveMode();   // VAD(turn_detection)·강제 청크 타이머·Gemini VAD 설정을 새 모드에 맞춘다
-      if (RT.state === 'live' || RT.state === 'connecting') {
-        toast(mode === 'live_sub' ? '무음 자막 — 소리 없이 번역 자막만 크게 보여 줍니다.'
-          : mode === 'oneway_ko' ? '🔊 한국어만 — 한국어 통역만 소리로, 외국어 통역은 큰 자막으로'
-          : mode === 'oneway' ? '🔊 외국어만 — 외국어 통역만 소리로, 한국어 통역은 큰 한글 자막으로'
-          : '🔊 대화 음성 — 한국어·외국어 통역을 양쪽에서 함께 재생합니다.', 2600);
-      } else {
-        toast(mode === 'live_sub' ? '무음 자막 — 소리 없이 번역 자막만 크게 보여 줍니다 (CNN·방송·강연 자막용)'
-          : mode === 'oneway_ko' ? '🔊 한국어만 — 한국어 통역만 소리로 들리고, 외국어 통역은 큰 자막으로 보여 줍니다.'
-          : mode === 'oneway' ? '🔊 외국어만 — 외국어 통역만 소리로 나가고, 한국어 통역은 큰 한글 자막으로 보여 줍니다.'
-          : '🔊 대화 음성 — 양쪽에서 함께 재생합니다.', 2400);
-      }
+      /* 2026-12-23: 모드를 고를 때 화면을 가리던 검은 토스트는 없앴다 —
+         대기 중에는 마이크 카드·아래 특징 카드가, 통역 중에는 상단 안내 배너가 바로 바뀐다. */
     }
     /* 안내 배너는 사용자가 모드를 고른 순간에만 2초간 (같은 버튼을 다시 눌러도 다시 2초) */
     if (mode === 'off') aiEarGuideHide();
