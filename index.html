@@ -1086,17 +1086,6 @@
     transition:background .15s,color .15s,box-shadow .15s;
   }
   .ai-ear-seg button.on{background:var(--ear-on);color:#fff;box-shadow:0 2px 6px var(--ear-on-sh);}
-  /* 모드 안내 배너 — 모드를 고른 순간에만(.guide-on) 잠깐 표시되고 2초 뒤 JS가 숨긴다 → 자막 영역 확장 */
-  .ai-ear-guide{
-    display:none;flex:1 1 100%;min-width:0;
-    font-size:10.5px;line-height:1.5;font-weight:700;letter-spacing:-.2px;color:#155e75;
-    background:#ecfeff;border:1px solid #a5f3fc;border-radius:9px;padding:6px 9px;
-    word-break:keep-all;overflow-wrap:anywhere;
-  }
-  .ai-ear.guide-on .ai-ear-guide{display:block;}
-  .ai-ear[data-mode="oneway_ko"] .ai-ear-guide{color:#065f46;background:#ecfdf5;border-color:#a7f3d0;}
-  .ai-ear[data-mode="oneway"] .ai-ear-guide{color:#5b21b6;background:#f5f3ff;border-color:#ddd6fe;}
-  .ai-ear[data-mode="live_sub"] .ai-ear-guide{color:#155e75;background:#ecfeff;border-color:#a5f3fc;}
 
   /* 🔊 AI 통역 출력 음량(0~100%) — 안드로이드 '통화 볼륨'이 최소여도 클 때 앱에서 게인을 더 줄인다 */
   .ai-vol{
@@ -1537,7 +1526,6 @@
         <button type="button" class="ai-vol-step" id="aiVolPlus" aria-label="음량 5% 높이기" title="음량 5% 높이기">+</button>
         <span class="ai-vol-val" id="aiVolVal">65%</span>
       </div>
-      <div class="ai-ear-guide" id="aiEarGuide"></div>
     </div>
 
     <!-- API 키 없음 -->
@@ -6741,26 +6729,6 @@ window.addEventListener('unhandledrejection', function (e) {
       toast('🔊 ' + ln + ' 통역을 소리로 읽어 줍니다.', 2000);
     } catch (e) { toast('음성 재생을 시작하지 못했습니다. 자막을 보여 주세요.', 2600); }
   }
-  /* 📺 출력 모드 안내 배너 — 모드를 고른 순간에만 잠깐(2초) 보여 주고 자동으로 숨긴다.
-     · 다른 모드를 연달아 누르면 이전 타이머를 취소하고 새로 2초를 센다.
-     · 양쪽 출력(off)을 누르면 즉시 숨김. 새로고침 뒤에는 저장된 모드가 있어도 숨김 상태로 시작한다. */
-  var AI_EAR_GUIDE_MS = 2000;
-  var AI_EAR_LIVE_GUIDE = '무음 자막 ON — 소리 없이 번역 자막만 크게 보여 줍니다 (CNN·방송·강연 자막용)';
-  var aiEarGuideTimer = null;
-  function aiEarGuideHide() {
-    if (aiEarGuideTimer) { clearTimeout(aiEarGuideTimer); aiEarGuideTimer = null; }
-    if ($('aiEar')) $('aiEar').classList.remove('guide-on');
-  }
-  function aiEarGuideShow() {
-    var box = $('aiEar');
-    if (!box) return;
-    if (aiEarGuideTimer) clearTimeout(aiEarGuideTimer);
-    box.classList.add('guide-on');
-    aiEarGuideTimer = setTimeout(function () {
-      aiEarGuideTimer = null;
-      box.classList.remove('guide-on');
-    }, AI_EAR_GUIDE_MS);
-  }
   /* 🎙️ 시작 전 안내 — 선택한 출력 모드(off · live_sub · oneway_ko · oneway)와 상대 언어에 맞춰
      마이크 히어로 카드(제목·설명)와 아래 특징 카드를 바꾼다 (2026-12-23).
      · 문구만 바꾼다 — 오디오 라우팅·VAD·4.5초 강제 청크·에코 게이트·data-ear 값은 그대로.
@@ -6839,7 +6807,7 @@ window.addEventListener('unhandledrejection', function (e) {
   }
   function paintAiEarphone() {
     var mode = aiEarphoneMode();
-    var box = $('aiEar'), guide = $('aiEarGuide');
+    var box = $('aiEar');
     if (box) box.setAttribute('data-mode', mode);
     paintAiIntro();
     Array.prototype.forEach.call(document.querySelectorAll('#aiEarSeg button'), function (b) {
@@ -6848,12 +6816,6 @@ window.addEventListener('unhandledrejection', function (e) {
       b.setAttribute('aria-checked', on ? 'true' : 'false');
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    if (guide) {
-      if (mode === 'live_sub') guide.textContent = AI_EAR_LIVE_GUIDE;
-      else if (mode === 'oneway_ko') guide.textContent = '🔊 한국어만 ON — 한국어 통역만 소리로 들리고, 외국어 통역은 소리 없이 큰 자막으로 보여 줍니다';
-      else if (mode === 'oneway') guide.textContent = '🔊 외국어만 ON — 외국어 통역만 소리로 나가고, 한국어 통역은 소리 없이 큰 한글 자막으로 보여 줍니다';
-      else guide.textContent = '';
-    }
   }
   function setAiEarphoneMode(mode) {
     mode = (mode === 'live_sub' || mode === 'oneway_ko' || mode === 'oneway') ? mode : 'off';
@@ -6869,12 +6831,9 @@ window.addEventListener('unhandledrejection', function (e) {
       else RT.bigText = '';
       rtApplyPan();
       rtApplyLiveMode();   // VAD(turn_detection)·강제 청크 타이머·Gemini VAD 설정을 새 모드에 맞춘다
-      /* 2026-12-23: 모드를 고를 때 화면을 가리던 검은 토스트는 없앴다 —
-         대기 중에는 마이크 카드·아래 특징 카드가, 통역 중에는 상단 안내 배너가 바로 바뀐다. */
+      /* 2026-12-23: 모드를 고를 때 화면을 가리던 검은 토스트와 2초 자동 숨김 안내 배너는 없앴다 —
+         대기 중에는 마이크 카드·아래 특징 카드가 선택한 모드에 맞춰 바로 바뀐다. */
     }
-    /* 안내 배너는 사용자가 모드를 고른 순간에만 2초간 (같은 버튼을 다시 눌러도 다시 2초) */
-    if (mode === 'off') aiEarGuideHide();
-    else aiEarGuideShow();
     return mode;
   }
 
@@ -9177,8 +9136,6 @@ window.addEventListener('unhandledrejection', function (e) {
             buttons: Array.prototype.map.call(document.querySelectorAll('#aiEarSeg button'), function (b) {
               return { mode: b.getAttribute('data-ear'), text: b.textContent.trim(), on: b.classList.contains('on'), pressed: b.getAttribute('aria-pressed'), checked: b.getAttribute('aria-checked'), right: Math.round(b.getBoundingClientRect().right), sw: b.scrollWidth, cw: b.clientWidth };
             }),
-            guide: ($('aiEarGuide') && $('aiEarGuide').offsetParent !== null) ? $('aiEarGuide').textContent.trim() : '',
-            guideShow: $('aiEar') ? $('aiEar').classList.contains('guide-on') : false,
             dataMode: $('aiEar') ? $('aiEar').getAttribute('data-mode') : '',
             gGain: RT.gGain ? Number(RT.gGain.gain.value) : null, gOutNext: Number(RT.gOutNext) || 0, gOutLead: GL_OUT_LEAD,
             gDestCh: acDestInfo(RT.gOutCtx), gMono: acIsMono(RT.gOutCtx),
@@ -9187,7 +9144,6 @@ window.addEventListener('unhandledrejection', function (e) {
             gBridge: !!RT.gBridge, gStreamDest: !!RT.gStreamDest, gSampleRate: RT.gOutCtx ? RT.gOutCtx.sampleRate : null,
             gAudioEl: RT.gAudioEl ? { id: RT.gAudioEl.id, muted: !!RT.gAudioEl.muted, volume: Number(RT.gAudioEl.volume), hasStream: !!RT.gAudioEl.srcObject, paused: !!RT.gAudioEl.paused, playsinline: RT.gAudioEl.hasAttribute('playsinline'), inDoc: !!RT.gAudioEl.parentNode } : null,
             monoOut: rtMonoOut(), oaiDestCh: acDestInfo(RT.oaiAc), oaiMono: acIsMono(RT.oaiAc),
-            guideText: $('aiEarGuide') ? $('aiEarGuide').textContent.trim() : '',
             audioMuted: RT.audioEl ? !!RT.audioEl.muted : null, audioHasStream: !!(RT.audioEl && RT.audioEl.srcObject),
             audioVolume: RT.audioEl ? Number(RT.audioEl.volume) : null,
             big: {
