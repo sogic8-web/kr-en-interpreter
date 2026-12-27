@@ -6478,9 +6478,11 @@ window.addEventListener('unhandledrejection', function (e) {
   var GL_OUT_LEAD = 0.06;              // Gemini PCM 재생 — 첫 청크·끊긴 뒤 재시작에만 60ms 지터 버퍼, 이어지는 청크는 gapless
   var GL_VAD_SPEECH_RMS = 0.015;       // Gemini 실시간 통역 클라이언트 VAD — 말소리 판정 최소 RMS
   // 🔁 1:1 발화 후 통역(2026-12-27) — gemini-4-live-translate 는 조금이라도 보내면 말이 진행 중에도 번역하므로,
-  //    1:1 에서는 말소리를 로컬에 모았다가 680ms 조용해지면 발화 전체를 한 번에 보내고 audioStreamEnd:true 로 끝을 알린다.
+  //    1:1 에서는 말소리를 로컬에 모았다가 1.2초 조용해지면 발화 전체를 한 번에 보내고 audioStreamEnd:true 로 끝을 알린다.
   //    (무음 자막 live_sub 는 이 버퍼를 쓰지 않고 연속 스트림 그대로 — 말이 끊기지 않아도 바로바로 자막)
-  var GL_UTT_SILENCE_MS = 680;         // 말소리가 멈춘 뒤 이만큼 조용하면 발화 종료 → 바로 통역 전송 (650~700ms)
+  //    ⚠️ 680ms 는 말 중간의 자연스러운 호흡·머뭇거림(0.7~1초)에도 문장을 잘라 두 말풍선으로 나눴다 — 1.2초로 늘려
+  //    같은 발화 안의 짧은 멈춤은 그대로 이어 붙인다(2026-12-27 실제 기기 "중간에 끊어지고" 신고).
+  var GL_UTT_SILENCE_MS = 1200;        // 말소리가 멈춘 뒤 이만큼 조용하면 발화 종료 → 바로 통역 전송
   var GL_UTT_MIN_MS = 250;             // 이보다 짧은 소리(기침·클릭)는 통역하지 않고 버린다
   var GL_UTT_PREROLL_MS = 300;         // 말소리 감지 직전 무음 구간을 미리 담아 두는 프리롤 — 첫 자음이 잘리지 않게
   var GL_UTT_MAX_MS = 25000;           // 쉼 없이 이어 말해도 25초에서 끊어 보낸다(지연·메모리 상한)
@@ -6489,7 +6491,8 @@ window.addEventListener('unhandledrejection', function (e) {
   var GL_UTT_WAIT_MS = 8000;           // 발화를 보낸 뒤 이만큼 응답이 없으면 'AI 통역 중…' 을 '듣는 중' 으로 되돌린다
   // 🔁 통역 전용 모델(gemini-4-live-translate) — 연속 스트림(turnComplete 없음) 대응 상수
   var GL_SILENT_PEAK = 96;             // PCM16 조각 무음 판정(|int16| 최대) — 이보다 작으면 무음 프레임: 재생·'AI 통역 중…'·유휴 타이머 갱신 안 함
-  var AI_TRANS_IDLE_MS = 900;          // 마지막 통역 오디오·자막 뒤 이만큼 조용하면 한 발화로 확정(말풍선 pending 해제 · '듣는 중' 복귀)
+  var AI_TRANS_IDLE_MS = 900;          // 마지막 통역 오디오·자막 뒤 이만큼 조용하면 한 발화로 확정(무음 자막 · 말풍선 pending 해제 · '듣는 중' 복귀)
+  var AI_TRANS_IDLE_UTT_MS = 1800;     // 🔁 1:1 발화 후 통역 — 통역 전용 모델의 늦은 문장 마무리 조각까지 같은 말풍선에 받도록 더 넉넉히 기다린다
   var AI_WRONG_HOLD_MS = 450;          // 1:1 반대쪽 언어 판정 유예 — 외국어 약어로 시작한 한국어 발화("SDC 시스템…")의 첫 조각 보호
   var GL_DISCOVERED = [];              // 이 키에서 자동 발견된 bidiGenerateContent 모델
   var GL_DISC = { key: '', at: 0, models: [] };
@@ -7124,7 +7127,7 @@ window.addEventListener('unhandledrejection', function (e) {
   /* 🔁 통역 전용 모델(gemini-4-live-translate) 판별 — 턴 기반이 아닌 연속 스트림이라 turnComplete 가 오지 않는다 */
   function rtTransStreaming() { return RT.provider === 'gemini' && RT.gModel === GL_TRANSLATE_MODEL; }
   /* 🔁 1:1 발화 후 통역 — 통역 전용 모델이라도 무음 자막(live_sub)은 연속 스트림(말이 끊기지 않아도 바로바로 자막)을 유지하고,
-     1:1(one2one)만 클라이언트 VAD 로 발화가 끝난 뒤(680ms 정적) 한 번에 보낸다 */
+     1:1(one2one)만 클라이언트 VAD 로 발화가 끝난 뒤(1.2초 정적) 한 번에 보낸다 */
   function rtUttMode() { return rtTransStreaming() && aiEarphoneMode() === 'one2one'; }
   function rtLiveSubTrans() { return rtTransStreaming() && aiEarphoneMode() === 'live_sub'; }
   function rtUttIsTransModel(model) { return String(model || '').indexOf('translate') >= 0; }
@@ -7155,15 +7158,21 @@ window.addEventListener('unhandledrejection', function (e) {
   }
   function rtTransIdleArm() {
     if (!rtTransStreaming()) return;
-    clearTimeout(RT.gIdleTimer);
+    clearTimeout(RT.gIdleTimer); RT.gIdleTimer = null;
     var seq = ++RT.gIdleSeq;
     RT.gOutAt = Date.now();
-    var wait = AI_TRANS_IDLE_MS;
+    // 🔁 1:1 발화 후 통역 — 사용자가 다음 발화를 로컬에 모으는 중이면 그 발화는 아직 서버로 가지 않았다.
+    //    지금 흐르는 outputTranscription·오디오는 모두 이전 말풍선(Bubble 1)의 것이므로 여기서 확정하지 않는다.
+    //    다음 발화는 rtUttFlush 가 서버로 보내기 직전에 rtTransIdleFinalize 로 이전 말풍선을 닫는다.
+    if (rtUttMode() && RT.gUtt && RT.gUtt.speaking) return;
+    var wait = rtUttMode() ? AI_TRANS_IDLE_UTT_MS : AI_TRANS_IDLE_MS;
     var ac = RT.gOutCtx;
     if (ac && RT.gOutNext > ac.currentTime) wait += Math.min(5000, (RT.gOutNext - ac.currentTime) * 1000);
     RT.gIdleTimer = setTimeout(function () {
       RT.gIdleTimer = null;
       if (RT.gIdleSeq !== seq || RT.state !== 'live' || !rtTransStreaming()) return;
+      // 🔁 1:1 — 타이머가 울리는 순간 다음 발화를 모으는 중이면 확정하지 않고 기다린다(전송 직전에 확정).
+      if (rtUttMode() && RT.gUtt && RT.gUtt.speaking) return;
       rtTransIdleFinalize();
     }, wait);
   }
@@ -7966,7 +7975,9 @@ window.addEventListener('unhandledrejection', function (e) {
       var frag = String(sc.inputTranscription.text);
       // 🔁 1:1 연속 스트림 — 이전 발화의 통역 오디오·자막이 이미 잠잠해진 뒤 새 입력 전사가 오면 이전 발화를 먼저 확정한다
       //    (turnComplete 가 없어 gIn·gUserMsgId 가 남아 있으면 새 발화 원문이 이전 말풍선에 이어 붙는다)
-      if (rtTransStreaming() && RT.curResp && RT.gOutAt && (Date.now() - RT.gOutAt) >= AI_TRANS_IDLE_MS) {
+      //    단 1:1 발화 버퍼 모드에서는 다음 발화를 서버로 보내기 직전(rtUttFlush)에 이미 이전 말풍선을 확정하므로,
+      //    같은 발화의 inputTranscription 조각들이 통역 조각 사이의 짧은 간격 때문에 갈라지지 않게 여기서는 확정하지 않는다.
+      if (!rtUttMode() && rtTransStreaming() && RT.curResp && RT.gOutAt && (Date.now() - RT.gOutAt) >= AI_TRANS_IDLE_MS) {
         rtTransIdleCancel(); rtTransIdleFinalize();
       }
       RT.gIn = glJoinText(RT.gIn, frag);
@@ -8160,9 +8171,9 @@ window.addEventListener('unhandledrejection', function (e) {
 
   /* ═══ 🔁 1:1 발화 후 통역 — 클라이언트 에너지 VAD + 발화 버퍼 (2026-12-27) ═════════════════════════
      · gemini-4-live-translate 는 입력이 조금이라도 들어오면 말이 진행되는 중에도 통역을 내보낸다.
-       → 1:1(one2one)에서는 말소리를 로컬에 모아 두었다가 680ms 조용해지면 발화 전체(앞 300ms 프리롤 포함)를
+       → 1:1(one2one)에서는 말소리를 로컬에 모아 두었다가 1.2초 조용해지면 발화 전체(앞 300ms 프리롤 포함)를
         100ms(PCM16 1600샘플 = 3200바이트) 조각으로 순서대로 보내고 audioStreamEnd:true 로 발화 끝을 알린다.
-     · 말소리 사이의 짧은 멈춤(<680ms)은 같은 발화로 이어 붙이고, 말소리가 아닌 프레임은 보내지 않는다(프리롤 300ms 만 보관).
+     · 말소리 사이의 짧은 멈춤(<1.2초)은 같은 발화로 이어 붙이고, 말소리가 아닌 프레임은 보내지 않는다(프리롤 300ms 만 보관).
      · 250ms 미만의 짧은 소리(기침·클릭)는 버린다. 25초 넘게 쉼 없이 말하면 그때까지 모은 발화를 강제로 보낸다.
      · 무음 자막(live_sub)은 이 버퍼를 쓰지 않고 마이크 프레임을 그대로 계속 보낸다(연속 자막 그대로). */
   function rtUttBlank() {
@@ -8211,12 +8222,18 @@ window.addEventListener('unhandledrejection', function (e) {
       u.discarded = (u.discarded || 0) + 1;
       u.speaking = false; u.speechAt = 0; u.lastVoiceAt = 0; u.voicedMs = 0; u.bufferMs = 0; u.frames = []; u.frameMs = 0;
       if (RT.liveKind === 'speech') { RT.liveKind = ''; RT.live = ''; rtPaintLive(); }
+      // 이전 말풍선의 통역이 아직 열려 있으면 짧은 소리를 버린 뒤 다시 유휴 확정 타이머를 건다
+      if (rtUttMode() && RT.state === 'live' && (RT.curResp || RT.gUserMsgId || (RT.gIn || '').trim() || RT.waiting.length)) rtTransIdleArm();
       return false;
     }
     if (!RT.ws || RT.ws.readyState !== 1) { rtUttReset('ws-closed'); return false; }
     var all = u.frames || [], total = 0, i;
     for (i = 0; i < all.length; i++) total += all[i].length;
     if (!total) { rtUttReset('empty'); return false; }
+    // 🔁 1:1 발화 후 통역 — 이 발화를 서버로 보내기 직전에 이전 발화(Bubble 1)를 먼저 확정한다.
+    //    사용자가 다음 발화를 모으는 동안에는 이전 말풍선을 닫지 않아, 늦게 오는 outputTranscription 이 Bubble 1 에 붙는다.
+    //    여기서 확정한 뒤 보내므로 Bubble 1 의 남은 통역문이 Bubble 2 로 섞이지 않는다.
+    if (rtUttMode() && RT.state === 'live') rtTransIdleFinalize();
     var buf = new Uint8Array(total), off = 0;
     for (i = 0; i < all.length; i++) { buf.set(all[i], off); off += all[i].length; }
     var chunkBytes = GL_UTT_CHUNK_SAMPLES * 2, chunks = 0;
@@ -8273,6 +8290,8 @@ window.addEventListener('unhandledrejection', function (e) {
         return 'preroll';
       }
       // 말소리 시작 — 프리롤 + 이번 프레임부터 버퍼에 모은다(아직 서버로 보내지 않는다)
+      // 🔁 1:1 — 다음 발화가 아직 로컬 버퍼에만 있으므로 이전 말풍선의 유휴 확정 타이머를 멈춘다(전송 직전에 확정).
+      if (rtUttMode()) rtTransIdleCancel();
       u.speaking = true; u.speechAt = now; u.lastVoiceAt = now; u.starts = (u.starts || 0) + 1;
       u.frames = (u.preroll || []).map(function (x) { return x.b; });
       u.bufferMs = u.prerollMs || 0;
@@ -8286,7 +8305,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if (voiced) { u.lastVoiceAt = now; u.voicedMs = (u.voicedMs || 0) + frameMs; }
     // 쉼 없이 25초 넘게 이어 말하면 지금까지 모은 발화를 강제로 보낸다
     if (u.bufferMs >= GL_UTT_MAX_MS) { rtUttFlush('max'); return 'flush'; }
-    // 680ms 조용하면 발화가 끝난 것으로 보고 한 번에 전송한다
+    // 1.2초 조용하면 발화가 끝난 것으로 보고 한 번에 전송한다
     if (now - u.lastVoiceAt >= GL_UTT_SILENCE_MS) { rtUttFlush('silence'); return 'flushed'; }
     return 'buffer';
   }
@@ -8311,7 +8330,7 @@ window.addEventListener('unhandledrejection', function (e) {
         //    🔁 1:1 통역 전용 모델은 에코 게이트를 쓰지 않는다 — 마이크 PCM 을 항상 이어 보낸다
         if (!rtTransStreaming() && rtEchoGateIsActive()) return;
         var f = ev.inputBuffer.getChannelData(0);
-        // 🔁 1:1 발화 후 통역 — 말소리를 모았다가 680ms 조용해지면 한 번에 보낸다(말하는 중에는 전송하지 않음)
+        // 🔁 1:1 발화 후 통역 — 말소리를 모았다가 1.2초 조용해지면 한 번에 보낸다(말하는 중에는 전송하지 않음)
         if (rtUttMode()) {
           if (!RT.gVadMicOff) glUttFeed(f, inRate, Date.now());
           return;
