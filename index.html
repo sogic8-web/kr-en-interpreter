@@ -6494,6 +6494,10 @@ window.addEventListener('unhandledrejection', function (e) {
   var AI_TRANS_IDLE_MS = 900;          // 마지막 통역 오디오·자막 뒤 이만큼 조용하면 한 발화로 확정(무음 자막 · 말풍선 pending 해제 · '듣는 중' 복귀)
   var AI_TRANS_IDLE_UTT_MS = 1800;     // 🔁 1:1 발화 후 통역 — 통역 전용 모델의 늦은 문장 마무리 조각까지 같은 말풍선에 받도록 더 넉넉히 기다린다
   var AI_WRONG_HOLD_MS = 450;          // 1:1 반대쪽 언어 판정 유예 — 외국어 약어로 시작한 한국어 발화("SDC 시스템…")의 첫 조각 보호
+  // 📝 무음 자막(live_sub) 상단 문장 묶음 — 하단 큰 자막(RT.bigText)은 조각마다 즉시 흐르고, 상단 대화 카드만 문장이 끝날 때까지 한 장에 잇는다
+  var AI_SUB_MERGE_GAP_MS = 12000;     // 마지막 갱신 뒤 이만큼(12초) 안에 이어지는 조각은 같은 문장 카드로 묶는다 — 더 오래 쉬면 새 카드
+  var AI_SUB_MERGE_MAX_CHARS = 240;    // 문장 카드 통역문 길이 상한 — 넘으면 새 카드로 나눈다(벽 같은 긴 카드 방지)
+  var AI_SUB_ABBR_RE = /(?:^|[^A-Za-z])(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|No|Nos|Fig|Inc|Ltd|Co|Corp|Dept|Est|Gen|Gov|Sen|Rep|Capt|Lt|Sgt|Col|Maj|Rev|Hon|approx|Ph\.?D)\.$/;
   var GL_DISCOVERED = [];              // 이 키에서 자동 발견된 bidiGenerateContent 모델
   var GL_DISC = { key: '', at: 0, models: [] };
 
@@ -6519,6 +6523,7 @@ window.addEventListener('unhandledrejection', function (e) {
     ws: null, gModel: '', gSetupDone: false, gConnTimer: null,
     gHandle: '', gGoAway: false, gResuming: false, gResumes: 0,
     gIn: '',                // 이번 턴 입력 전사 누적 (inputTranscription 조각)
+    gSub: null,             // 📝 무음 자막(live_sub) 문장 묶음 — 이번 조각을 합칠 직전 카드 { id, dstBase, srcBase } (합치지 않으면 null)
     gUserMsgId: 0,          // 이번 턴 사용자 말풍선 id (늦게 온 조각은 여기에 붙인다)
     gInTimer: null, gInIdle: 0,
     gMic: null,             // 마이크 PCM 캡처 { ac, node, src, gain }
@@ -7011,6 +7016,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if (settings.aiEarphoneMode !== mode) {
       settings.aiEarphoneMode = mode;
       saveSettings();
+      RT.gSub = null;   // 📝 모드가 바뀌면 무음 자막 문장 묶음 상태도 버린다
       rtUttReset('mode ' + mode);   // 🔁 모드가 바뀌면 1:1 에서 아직 안 보낸 발화 버퍼를 버린다
       paintAiEarphone();
       // 📺 실시간 통역·한쪽 출력 무음 — 모드를 바꾸면 소리가 안 나가므로 남아 있는 에코 게이트를 즉시 풀어 마이크를 잠그지 않는다
@@ -7194,7 +7200,7 @@ window.addEventListener('unhandledrejection', function (e) {
     for (var ek = RT.msgs.length - 1; ek >= 0 && ek >= RT.msgs.length - 3; ek--) {
       if (RT.msgs[ek] && RT.msgs[ek].echo) rtEchoSchedule(RT.msgs[ek].id);
     }
-    RT.gUserMsgId = 0; RT.gIn = '';
+    RT.gUserMsgId = 0; RT.gIn = ''; RT.gSub = null;
     RT.liveKind = ''; RT.live = '';
     rtPaintLive(); rtRenderSoon();
   }
@@ -7866,7 +7872,7 @@ window.addEventListener('unhandledrejection', function (e) {
     }
     RT.ws = null; RT.gSetupDone = false; RT.gHandle = '';
     RT.gResuming = true; RT.gReconnectForMode = true;
-    RT.curResp = null; RT.gUserMsgId = 0; RT.gIn = ''; RT.waiting = []; RT.needUser = []; RT.partial = {};
+    RT.curResp = null; RT.gUserMsgId = 0; RT.gIn = ''; RT.gSub = null; RT.waiting = []; RT.needUser = []; RT.partial = {};
     clearTimeout(RT.gInTimer); RT.gInTimer = null;
     rtTransIdleCancel(); glWrongSourceCancel();
     rtUttReset('reopen');   // 🔁 1:1 — 아직 보내지 않은 발화 버퍼는 새 세션을 열기 전에 버린다
@@ -7938,6 +7944,68 @@ window.addEventListener('unhandledrejection', function (e) {
     if (msg.serverContent) glOnServerContent(msg.serverContent);
   }
 
+  /* ═══ 📝 무음 자막(live_sub) 상단 문장 단위 묶음 (2026-12-27) ════════════════════════════
+     기준님 요청: "무음자막에서 맨 하단에 동시통역이 이루어지는것은 좋은데, 상단에는 그대로 보여주는것 보다 문장단위로 번역된것이 보여주면 좋겠다"
+     · 하단 큰 자막(RT.bigText)은 조각이 올 때마다 즉시 흘러가게 그대로 두고,
+     · 상단 대화 카드(RT.msgs)만 문장이 끝날 때(. ? ! 。 ？ ！ …)까지 직전 카드에 이어 붙인다.
+     · 합치는 조건: live_sub 모드 · 직전 카드 통역문이 비어 있지 않고 문장 끝이 아님 · 마지막 갱신 뒤 12초 안 · 합친 길이 240자 이하 · 같은 방향.
+     · 대화 음성(off)·1:1·한국어만·외국어만과 OpenAI/GLUtt/ecko 로직에는 관여하지 않는다. */
+  function rtEndsSentence(text) {
+    var s = String(text == null ? '' : text).trim();
+    if (!s) return false;
+    // 끝에 붙은 닫는 따옴표·괄호(여러 개)는 벗겨 내고 마지막 문자를 본다
+    s = s.replace(/[\s"'”’)\]}」』】]+$/, '');
+    if (!s) return false;
+    var last = s.charAt(s.length - 1);
+    if (last !== '.') return /[?!。？！…]/.test(last);
+    if (/\.\.$/.test(s)) return true;                                   // "..." 말줄임표 → 문장 끝
+    if (/(?:^|[^A-Za-z])[A-Za-z]\.$/.test(s)) return false;            // 한 글자 이니셜 "John F." · "a."
+    if (/(?:^|[^A-Za-z.])(?:[A-Za-z]\.){2,}$/.test(s)) return false;    // U.S. · U.K. · a.m. · p.m. · e.g. · i.e. · Ph.D.
+    if (AI_SUB_ABBR_RE.test(s)) return false;                            // Mr. Dr. Mrs. Ms. Prof. Vs. No. St. vs. ...
+    return true;                                                          // 소수 3.5 는 '.' 로 끝나지 않으므로 여기서 끝나지 않는다
+  }
+  /* 문장 묶음 카드의 원문(src)에 새 조각을 잇는다 — 같은 조각이 다시 와도 중복으로 붙이지 않는다 */
+  function rtSubJoinSrc(base, add) {
+    base = cleanOut(String(base || '')); add = cleanOut(String(add || ''));
+    if (!add) return base;
+    if (!base) return add;
+    var bn = rtNormText(base), an = rtNormText(add);
+    if (an && (bn === an || bn.slice(-(an.length + 1)) === ' ' + an)) return base;
+    return glJoinText(base, add);
+  }
+  /* 이번 조각(nextDst)을 합칠 직전 카드가 있으면 그 카드, 없으면 null */
+  function rtSubMergeTarget(nextDst) {
+    if (aiEarphoneMode() !== 'live_sub') return null;
+    if (!RT.msgs.length) return null;
+    var prev = RT.msgs[RT.msgs.length - 1];
+    if (!prev || prev.echo) return null;
+    var dst = String(prev.dst || '').trim();
+    if (!dst) return null;                                        // 통역문이 비어 있는 카드에는 잇지 않는다
+    if (rtEndsSentence(dst)) return null;                         // 문장이 끝난 카드 다음은 새 카드
+    var last = Number(prev.updTs || prev.ts || 0);
+    if (Date.now() - last > AI_SUB_MERGE_GAP_MS) return null;     // 오래 쉬었다 — 새 문장 카드
+    var add = cleanOut(String(nextDst || ''));
+    if (add && prev.to) {
+      var addKo = hasHangul(add), addOther = rtHasOtherLetters(add);
+      if ((addKo || addOther) && addKo !== (prev.to === 'ko')) return null;   // 같은 방향(같은 통역 언어)일 때만 잇는다
+    }
+    var total = add ? glJoinText(dst, add).length : dst.length;
+    if (total > AI_SUB_MERGE_MAX_CHARS) return null;              // 가독성 상한 — 넘으면 새 카드
+    return prev;
+  }
+  /* 새 통역 조각이 들어오기 직전에 호출 — 직전 카드에 이어 붙일 수 있으면 RT.gSub 에 기억한다(live_sub 전용) */
+  function rtSubMergeArm(delta) {
+    if (aiEarphoneMode() !== 'live_sub') return;
+    var cr = RT.curResp;
+    if (cr && (cr.msgId || cr.subId)) return;                     // 이번 응답이 이미 카드에 붙어 흐르는 중 — 그 카드를 그대로 쓴다
+    var prev = rtSubMergeTarget(delta);
+    if (prev) {
+      RT.gSub = { id: prev.id, dstBase: prev.dst || '', srcBase: prev.src || '' };
+      RT.needUser = RT.needUser.filter(function (x) { return x !== prev.id; });   // 합치는 카드에 원문이 뒤늦게 덮어쓰이지 않게
+      prev.placeholder = false;
+    } else RT.gSub = null;
+  }
+
   /* 이번 턴에 쌓인 사용자 입력 전사를 말풍선으로 확정
      · 이미 이번 턴 사용자 말풍선(gUserMsgId)이 있으면 새 말풍선을 만들지 않고 그 원문을 최신 전사로 맞춘다.
      · 응답이 먼저 와서 만든 자리표시자(needUser)는 rtOnUserText 가 원문으로 채운다. */
@@ -7945,6 +8013,18 @@ window.addEventListener('unhandledrejection', function (e) {
     clearTimeout(RT.gInTimer); RT.gInTimer = null;
     var txt = cleanOut(RT.gIn || '');
     if (!txt) return;
+    // 📝 무음 자막(live_sub) 문장 묶음 — 이번 조각을 직전 카드에 합치는 중이면 새 말풍선을 만들지 않고 그 카드 원문(src)에 잇는다
+    if (RT.gSub && RT.gSub.id) {
+      var sm = rtMsg(RT.gSub.id);
+      if (sm) {
+        sm.src = rtSubJoinSrc(RT.gSub.srcBase || '', txt);
+        sm.updTs = Date.now();
+        RT.gUserMsgId = sm.id;
+        rtRenderSoon();
+        return;
+      }
+      RT.gSub = null;
+    }
     if (RT.gUserMsgId) {
       var um = rtMsg(RT.gUserMsgId);
       if (um) { um.src = txt; rtRenderSoon(); return; }
@@ -7995,7 +8075,12 @@ window.addEventListener('unhandledrejection', function (e) {
       if (RT.gUserMsgId) {
         // 이번 턴 사용자 말풍선이 이미 있으면 늦게 온 조각을 그 말풍선 원문에 맞춘다 (새 말풍선을 만들지 않는다)
         var um = rtMsg(RT.gUserMsgId);
-        if (um) { um.src = RT.gIn; rtRenderSoon(); }
+        if (um) {
+          // 📝 무음 자막 문장 묶음 카드 — 이번 턴 조각(RT.gIn)을 합치기 전 원문(srcBase) 뒤에 이어 붙인다
+          um.src = (RT.gSub && RT.gSub.id === um.id) ? rtSubJoinSrc(RT.gSub.srcBase || '', RT.gIn) : RT.gIn;
+          um.updTs = Date.now();
+          rtRenderSoon();
+        }
       } else if (RT.needUser.length && RT.curResp && RT.curResp.msgId) {
         // 응답이 먼저 와 만든 자리표시자 — 원문이 도착했으면 지금 채운다
         glFlushUser();
@@ -8015,8 +8100,10 @@ window.addEventListener('unhandledrejection', function (e) {
     }
     // 2) AI 통역문 전사 (조각 누적) — 첫 조각이 오면 사용자 말풍선부터 확정
     if (sc.outputTranscription && sc.outputTranscription.text) {
+      var oSub = String(sc.outputTranscription.text);
+      rtSubMergeArm(oSub);   // 📝 무음 자막(live_sub) 전용 — 직전 카드가 문장 끝이 아니면 이번 조각을 그 카드에 이어 붙인다(다른 모드는 즉시 return)
       glFlushUser();
-      rtOnReplyDelta(String(sc.outputTranscription.text));
+      rtOnReplyDelta(oSub);
       rtTransIdleArm();   // 🔁 1:1 연속 스트림 — turnComplete 없이도 조용해지면 발화를 확정한다
     }
     // 3) AI 음성 오디오 24kHz PCM16 → 재생 큐
@@ -8053,9 +8140,15 @@ window.addEventListener('unhandledrejection', function (e) {
         if (cr.msgId) {
           cmI = rtMsg(cr.msgId);
           if (cmI) {
-            if (cut) rtApplyReplyToMsg(cmI, cut, false);
-            if (cmI.echo) rtEchoSchedule(cmI.id);
-            else cmI.pending = false;
+            if (cr.subId) {
+              // 📝 무음 자막 문장 묶음 카드 — 지금까지의 조각을 직전 문장(subDstBase)에 이어 붙인다
+              if (cut && !cr.echo) cmI.dst = glJoinText(cr.subDstBase || '', cut);
+              cmI.pending = false; cmI.updTs = Date.now();
+            } else {
+              if (cut) rtApplyReplyToMsg(cmI, cut, false);
+              if (cmI.echo) rtEchoSchedule(cmI.id);
+              else cmI.pending = false;
+            }
           }
         } else if (cut) {
           rtOnReplyDone(cut);
@@ -8067,6 +8160,7 @@ window.addEventListener('unhandledrejection', function (e) {
         }
       }
       RT.curResp = null;
+      RT.gSub = null;
       RT.liveKind = ''; RT.live = '';
       rtPaintLive(); rtRenderSoon();
     }
@@ -8088,7 +8182,7 @@ window.addEventListener('unhandledrejection', function (e) {
       for (var ek = RT.msgs.length - 1; ek >= 0 && ek >= RT.msgs.length - 3; ek--) {
         if (RT.msgs[ek] && RT.msgs[ek].echo) rtEchoSchedule(RT.msgs[ek].id);
       }
-      RT.gUserMsgId = 0; RT.gIn = '';
+      RT.gUserMsgId = 0; RT.gIn = ''; RT.gSub = null;
       RT.liveKind = ''; RT.live = '';
       rtPaintLive(); rtRenderSoon();
     }
@@ -8755,7 +8849,7 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.secret = '';
     RT.curResp = null; RT.partial = {}; RT.live = ''; RT.liveKind = '';
     RT.waiting = []; RT.needUser = [];
-    RT.gSetupDone = false; RT.gResuming = false; RT.gReconnectForMode = false; RT.gIn = ''; RT.gUserMsgId = 0;
+    RT.gSetupDone = false; RT.gResuming = false; RT.gReconnectForMode = false; RT.gIn = ''; RT.gUserMsgId = 0; RT.gSub = null;
   }
 
   /* 연결 종료 — 수동 / 3분 무음 자동 / 탭 이탈 / 오류 모두 여기로 */
@@ -8786,7 +8880,7 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.startedAt = 0; RT.lastActivity = Date.now();
     RT.sessionId = ''; RT.transcribe = ''; RT.secret = '';
     RT.gHandle = ''; RT.gGoAway = false; RT.gResumes = 0; RT.gResuming = false; RT.gReconnectForMode = false;
-    RT.gIn = ''; RT.gUserMsgId = 0; RT.gSetupDone = false; RT.gModel = ''; RT.gSessKey = '';
+    RT.gIn = ''; RT.gUserMsgId = 0; RT.gSub = null; RT.gSetupDone = false; RT.gModel = ''; RT.gSessKey = '';
     RT.panDir = 0; RT.pan = 0; RT.muted = false; RT.bigText = '';
     RT.turnText = '';
     rtLiveChunkStop(); RT.forceChunks = 0;
@@ -8961,15 +9055,18 @@ window.addEventListener('unhandledrejection', function (e) {
       if (done && kind === 'echo' && nl > 0 && nl <= AI_ECHO_SHORT_MAX) {
         // OK · API · SAS Viya 처럼 번역해도 똑같은 짧은 말은 통역 결과로 확정
         m.echo = false; m.echoText = ''; m.dst = text; m.pending = false; rtEchoClearTimer(m);
+        m.updTs = Date.now();
         return 'real';
       }
       m.echo = true; m.echoText = text; m.echoAt = Date.now();
       m.dst = '';                 // 원문을 통역 자리에 두 번 보여 주지 않는다
       m.pending = true;           // 'AI 통역 중…' 으로 대기
+      m.updTs = Date.now();
       return 'echo';
     }
     m.echo = false; m.echoText = '';
     m.dst = text; m.pending = false;
+    m.updTs = Date.now();
     rtEchoClearTimer(m);
     return 'real';
   }
@@ -9064,11 +9161,11 @@ window.addEventListener('unhandledrejection', function (e) {
       if (m) {
         m.src = text; m.dir = dir;
         m.from = dir === 'out' ? 'ko' : pk; m.to = dir === 'out' ? pk : 'ko';
-        m.ts = Date.now(); m.placeholder = false;
+        m.ts = Date.now(); m.updTs = m.ts; m.placeholder = false;
       }
     }
     if (!m) {
-      m = { id: ++RT.seq, dir: dir, src: text, dst: '', pending: true, from: dir === 'out' ? 'ko' : pk, to: dir === 'out' ? pk : 'ko', ts: Date.now() };
+      m = { id: ++RT.seq, dir: dir, src: text, dst: '', pending: true, from: dir === 'out' ? 'ko' : pk, to: dir === 'out' ? pk : 'ko', ts: Date.now(), updTs: Date.now() };
       RT.msgs.push(m);
       RT.waiting.push(m.id);
     }
@@ -9107,11 +9204,23 @@ window.addEventListener('unhandledrejection', function (e) {
         return;
       }
     }
+    // 📝 무음 자막(live_sub) 문장 묶음 — 새 src:'' 조각 카드를 만들기 전에 직전 카드가 문장 끝이 아니면 그 카드에 이어 붙인다
+    //    (예: "우리는 현재" → "심한 교통 체증을" → "겪고 있습니다." 가 idle 확정을 사이에 두고 조각조각 올 때)
+    if (aiEarphoneMode() === 'live_sub' && cr.text && !cr.subId) {
+      var smt = rtSubMergeTarget(cr.text);
+      if (smt) {
+        cr.msgId = smt.id; cr.subId = smt.id; cr.subDstBase = smt.dst || '';
+        if (!RT.gSub || RT.gSub.id !== smt.id) RT.gSub = { id: smt.id, dstBase: smt.dst || '', srcBase: smt.src || '' };
+        RT.waiting = RT.waiting.filter(function (x) { return x !== smt.id; });
+        RT.needUser = RT.needUser.filter(function (x) { return x !== smt.id; });
+        return;
+      }
+    }
     // 사용자 원문 전사가 아직 오지 않았다 — 자리표시자 말풍선을 만들고 전사가 오면 채운다
     var dir = hasHangul(cr.text) ? 'in' : 'out';   // 응답이 한국어면 상대 발화→한국어(in)
     if (aiEarphoneMode() === 'one2one') dir = aiOneDir() === 'to_partner' ? 'out' : 'in';   // 🔁 1:1 — 고른 방향으로 고정
     var pk = partnerKey();
-    m = { id: ++RT.seq, dir: dir, src: '', dst: cr.text, pending: false, placeholder: true, from: dir === 'out' ? 'ko' : pk, to: dir === 'out' ? pk : 'ko', ts: Date.now() };
+    m = { id: ++RT.seq, dir: dir, src: '', dst: cr.text, pending: false, placeholder: true, from: dir === 'out' ? 'ko' : pk, to: dir === 'out' ? pk : 'ko', ts: Date.now(), updTs: Date.now() };
     RT.msgs.push(m);
     RT.needUser.push(m.id);
     cr.msgId = m.id;
@@ -9121,6 +9230,12 @@ window.addEventListener('unhandledrejection', function (e) {
     if (!delta) return;
     if (!RT.curResp) { RT.curResp = { id: '', msgId: 0, text: '', echo: false }; if (aiEarphoneMode() !== 'live_sub') RT.bigText = ''; }   // 새 AI 응답 시작
     var cr = RT.curResp;
+    // 📝 무음 자막(live_sub) 문장 묶음 — rtSubMergeArm 이 정해 둔 직전 카드를 이번 응답 카드로 재사용한다(새 말풍선을 만들지 않는다)
+    if (aiEarphoneMode() === 'live_sub' && !cr.msgId && !cr.subId && RT.gSub && RT.gSub.id && !RT.waiting.length) {
+      var sgm = rtMsg(RT.gSub.id);
+      if (sgm) { cr.msgId = sgm.id; cr.subId = sgm.id; cr.subDstBase = RT.gSub.dstBase || ''; }
+      else RT.gSub = null;
+    }
     // 🔁 응답 누적 — 직전까지 원문 echo 였는데 다른 말(진짜 통역)이 시작되면 echo 부분은 버리고 새로 시작한다
     var srcNow = rtReplySrcText(cr);
     if (cr.echo) {
@@ -9133,8 +9248,14 @@ window.addEventListener('unhandledrejection', function (e) {
     if (!cr.msgId) rtAttachReply();
     var m = cr.msgId ? rtMsg(cr.msgId) : null;
     if (m) {
-      var res = rtApplyReplyToMsg(m, cr.text, false);
-      cr.echo = (res === 'echo');
+      if (cr.subId) {
+        // 📝 합치는 카드 — 이번 턴 조각(cr.text)을 직전 문장(subDstBase)에 이어 붙여 카드에 반영한다
+        if (!cr.echo) { m.dst = glJoinText(cr.subDstBase || '', cr.text); m.echo = false; m.echoText = ''; rtEchoClearTimer(m); }
+        m.pending = false; m.updTs = Date.now();
+      } else {
+        var res = rtApplyReplyToMsg(m, cr.text, false);
+        cr.echo = (res === 'echo');
+      }
     }
     if (!cr.echo) {
       // 🎧 AI 응답 자막 보정 — 한글이면 한국어 통역(-1), 다른 언어 글자면 외국어 통역(+1)
@@ -9159,6 +9280,19 @@ window.addEventListener('unhandledrejection', function (e) {
     if (final) cr.text = final;
     if (!cr.msgId) rtAttachReply();
     var m = cr.msgId ? rtMsg(cr.msgId) : null;
+    if (m && cr.subId) {
+      // 📝 무음 자막 문장 묶음 카드 확정 — 이번 조각까지 이어 붙여 완성 문장으로 남긴다
+      if (!cr.echo && final) m.dst = glJoinText(cr.subDstBase || '', final);
+      m.echo = false; m.echoText = ''; m.pending = false; m.updTs = Date.now(); rtEchoClearTimer(m);
+      cr.echo = false;
+      var rpdSub = rtReplyPanDir(final);
+      if (rpdSub) rtSetPanDir(rpdSub);
+      if (final) { RT.bigText = final; rtPaintBig(); }
+      if (RT.liveKind === 'ai') { RT.liveKind = ''; RT.live = ''; }
+      rtPaintLive();
+      rtRenderSoon();
+      return;
+    }
     var res = m ? rtApplyReplyToMsg(m, final || m.dst, true) : '';
     if (m && m.echo) {
       // 원문 echo 만 받은 응답 — 진짜 통역문이 뒤따로 올 수 있으니 유예 시간을 두고 기다린다
@@ -9221,6 +9355,7 @@ window.addEventListener('unhandledrejection', function (e) {
       else if (wm && wm.pending) wm.pending = false;
     }
     RT.curResp = null;
+    RT.gSub = null;
     if (RT.liveKind === 'ai') { RT.liveKind = ''; RT.live = ''; }
     // 🔇 응답 종료 — 재생이 끝난 뒤 잔향 시간(AI_ECHO_TAIL_MS)만 남기고 게이트를 푼다
     if (RT.echoGate && RT.echoGate.active) rtEchoGateOpen('openai-done', AI_ECHO_TAIL_MS, true);
@@ -10185,7 +10320,7 @@ window.addEventListener('unhandledrejection', function (e) {
           btn: $('aiToggle') ? $('aiToggle').textContent : '', viewClass: $('viewAI') ? $('viewAI').className : '',
           err: $('aiErr') ? $('aiErr').textContent : '', liveLbl: $('aiLiveLbl') ? $('aiLiveLbl').textContent : '',
           liveText: $('aiLiveText') ? $('aiLiveText').textContent : '',
-          msgs: RT.msgs.map(function (m) { return { id: m.id, dir: m.dir, from: m.from, to: m.to, src: m.src, dst: m.dst, pending: m.pending, echo: !!m.echo, echoText: m.echoText || '', placeholder: !!m.placeholder }; }),
+          msgs: RT.msgs.map(function (m) { return { id: m.id, dir: m.dir, from: m.from, to: m.to, src: m.src, dst: m.dst, pending: m.pending, echo: !!m.echo, echoText: m.echoText || '', placeholder: !!m.placeholder, ts: m.ts || 0, updTs: m.updTs || m.ts || 0 }; }),
           gemini: {
             wsState: RT.ws ? RT.ws.readyState : -1, setupDone: RT.gSetupDone, gModel: RT.gModel,
             hasHandle: !!RT.gHandle, goAway: RT.gGoAway, resuming: RT.gResuming, resumes: RT.gResumes,
@@ -10278,6 +10413,10 @@ window.addEventListener('unhandledrejection', function (e) {
       translateInstructions: function (pk, d) { return rtTranslateInstructions(pk || partnerKey(), d || aiOneDir()); },
       oneWrong: function (t) { return glOneWrongSource(t); },
       transStreaming: function () { return rtTransStreaming(); },
+      // 📝 무음 자막(live_sub) 문장 묶음 확인용 — 문장 끝 판정·설정값·카드 시각 되돌리기(장시간 경과 재현)
+      endsSentence: function (t) { return rtEndsSentence(t); },
+      subMergeInfo: function () { return { gapMs: AI_SUB_MERGE_GAP_MS, maxChars: AI_SUB_MERGE_MAX_CHARS, sub: RT.gSub ? { id: RT.gSub.id, dstBase: RT.gSub.dstBase, srcBase: RT.gSub.srcBase } : null }; },
+      subAge: function (ms) { var d = Math.max(0, Number(ms) || 0); (RT.msgs || []).forEach(function (m) { if (m.updTs) m.updTs -= d; if (m.ts) m.ts -= d; }); return true; },
       bigListen: rtBigListen,
       // 📺 실시간 통역 — OpenAI 강제 청크·Gemini 수동 VAD 테스트용
       ageSpeech: function (ms) { if (RT.speechOpen) RT.speechAt = Date.now() - Math.max(0, Number(ms) || 0); return RT.speechAt; },
