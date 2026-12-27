@@ -1565,7 +1565,7 @@
     <div class="ai-ear" id="aiEar" data-mode="off">
       <div class="ai-ear-seg" id="aiEarSeg" role="radiogroup" aria-label="출력 모드">
         <button type="button" data-ear="off" role="radio" aria-checked="true" aria-pressed="false" title="대화 음성 — 한국어·외국어 통역을 모두 소리로">대화 음성</button>
-        <button type="button" data-ear="one2one" role="radio" aria-checked="false" aria-pressed="false" title="1:1 — 통역 전용 모델(gemini-4-live-translate)로 고른 방향만 실시간 통역">1:1</button>
+        <button type="button" data-ear="one2one" role="radio" aria-checked="false" aria-pressed="false" title="1:1 — 통역 전용 모델(gemini-4-live-translate)로 고른 방향만 말이 끝나면 바로 통역">1:1</button>
         <button type="button" data-ear="live_sub" role="radio" aria-checked="false" aria-pressed="false" title="무음 자막 — 소리 없이 번역 자막만 크게 (CNN·방송·강연 자막용)">무음 자막</button>
         <button type="button" data-ear="oneway_ko" role="radio" aria-checked="false" aria-pressed="false" title="한국어만 — 한국어 통역만 소리로, 외국어 통역은 소리 없이 큰 외국어 자막으로">한국어만</button>
         <button type="button" data-ear="oneway" role="radio" aria-checked="false" aria-pressed="false" title="외국어만 — 외국어 통역만 소리로, 한국어 통역은 소리 없이 큰 한글 자막으로">외국어만</button>
@@ -6463,7 +6463,7 @@ window.addEventListener('unhandledrejection', function (e) {
   var GL_WS_BASE = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
   var GL_LIVE_MODELS = ['gemini-live-1', 'gemini-4-live', 'gemini-3.8-live'];
   var GL_MODEL_DEFAULT = 'gemini-live-1';
-  var GL_TRANSLATE_MODEL = 'gemini-4-live-translate';   // 🔁 1:1 모드 전용 통역 모델 (실시간 번역 · echoTargetLanguage:false)
+  var GL_TRANSLATE_MODEL = 'gemini-4-live-translate';   // 🔁 통역 전용 모델 — 1:1(발화 후 통역) · 무음 자막(연속 스트림) (echoTargetLanguage:false)
   var GL_TRANSLATE_AVAIL = false;                       // 이 키의 모델 목록에 gemini-4-live-translate(bidiGenerateContent) 가 있는지
   var GL_LIVE_VOICES = ['Kore', 'Puck', 'Charon', 'Fenrir', 'Aoede', 'Zephyr', 'Leda', 'Orus', 'Schedar', 'Algieba', 'Achernar', 'Sulafat'];
   var GL_VOICE_DEFAULT = 'Kore';
@@ -6477,7 +6477,17 @@ window.addEventListener('unhandledrejection', function (e) {
   var AI_LIVE_CHUNK_MS = 4500;         // 실시간 통역 — 쉼 없이 이어지는 발화도 4.5초마다 강제로 끊어 다음 자막을 바로
   var GL_OUT_LEAD = 0.06;              // Gemini PCM 재생 — 첫 청크·끊긴 뒤 재시작에만 60ms 지터 버퍼, 이어지는 청크는 gapless
   var GL_VAD_SPEECH_RMS = 0.015;       // Gemini 실시간 통역 클라이언트 VAD — 말소리 판정 최소 RMS
-  // 🔁 1:1 통역 전용 모델(gemini-4-live-translate) — 연속 스트림(turnComplete 없음) 대응 상수
+  // 🔁 1:1 발화 후 통역(2026-12-27) — gemini-4-live-translate 는 조금이라도 보내면 말이 진행 중에도 번역하므로,
+  //    1:1 에서는 말소리를 로컬에 모았다가 680ms 조용해지면 발화 전체를 한 번에 보내고 audioStreamEnd:true 로 끝을 알린다.
+  //    (무음 자막 live_sub 는 이 버퍼를 쓰지 않고 연속 스트림 그대로 — 말이 끊기지 않아도 바로바로 자막)
+  var GL_UTT_SILENCE_MS = 680;         // 말소리가 멈춘 뒤 이만큼 조용하면 발화 종료 → 바로 통역 전송 (650~700ms)
+  var GL_UTT_MIN_MS = 250;             // 이보다 짧은 소리(기침·클릭)는 통역하지 않고 버린다
+  var GL_UTT_PREROLL_MS = 300;         // 말소리 감지 직전 무음 구간을 미리 담아 두는 프리롤 — 첫 자음이 잘리지 않게
+  var GL_UTT_MAX_MS = 25000;           // 쉼 없이 이어 말해도 25초에서 끊어 보낸다(지연·메모리 상한)
+  var GL_UTT_CHUNK_SAMPLES = 1600;     // 16kHz 100ms = 3200바이트씩 나눠 전송
+  var GL_UTT_KEEPALIVE_MS = 20000;     // 발화를 기다리는 동안 서버로 아무것도 보내지 않은 시간이 이만큼 넘으면 무음 조각으로 세션 유지(서버 120초 비활성 종료 예방)
+  var GL_UTT_WAIT_MS = 8000;           // 발화를 보낸 뒤 이만큼 응답이 없으면 'AI 통역 중…' 을 '듣는 중' 으로 되돌린다
+  // 🔁 통역 전용 모델(gemini-4-live-translate) — 연속 스트림(turnComplete 없음) 대응 상수
   var GL_SILENT_PEAK = 96;             // PCM16 조각 무음 판정(|int16| 최대) — 이보다 작으면 무음 프레임: 재생·'AI 통역 중…'·유휴 타이머 갱신 안 함
   var AI_TRANS_IDLE_MS = 900;          // 마지막 통역 오디오·자막 뒤 이만큼 조용하면 한 발화로 확정(말풍선 pending 해제 · '듣는 중' 복귀)
   var AI_WRONG_HOLD_MS = 450;          // 1:1 반대쪽 언어 판정 유예 — 외국어 약어로 시작한 한국어 발화("SDC 시스템…")의 첫 조각 보호
@@ -6522,6 +6532,9 @@ window.addEventListener('unhandledrejection', function (e) {
     // ── 📺 실시간 통역 강제 청크(연속 발화 4.5초마다 끊어 통역) · Gemini 클라이언트 VAD ──
     speechOpen: false, speechAt: 0, chunkTimer: null, forceChunks: 0,   // OpenAI: speech_started 후 경과 감시
     gVadManual: false,      // Gemini 세션을 수동 VAD(automaticActivityDetection.disabled:true)로 열었는지
+    gSessKey: '',           // 지금 열린 Gemini 세션의 설정 지문(model|모드/대상|VAD) — 모드 전환 때 다시 열지 판단
+    // ── 🔁 1:1 발화 후 통역(클라이언트 에너지 VAD + 발화 버퍼) 상태 — glUttFeed · rtUttFlush 참고 ──
+    gUtt: { speaking: false, speechAt: 0, lastVoiceAt: 0, noise: 0.004, frameMs: 0, voicedMs: 0, bufferMs: 0, prerollMs: 0, frames: [], preroll: [], lastSendAt: 0, starts: 0, flushes: 0, forceFlushes: 0, discarded: 0, dropped: 0, keepalives: 0, lastFlushMs: 0, lastFlushChunks: 0, lastFlushAt: 0, waitTimer: null, waiting: false },
     gVadMicOff: false,      // QA 전용 — 마이크 프레임이 VAD 를 흔들지 않게 잠시 끈다(실사용에서는 항상 false)
     gVad: { speaking: false, speechAt: 0, lastVoiceAt: 0, noise: 0.004, starts: 0, ends: 0, forceEnds: 0 },
     // ── 턴 전환 방향 정합성 ──
@@ -6909,11 +6922,11 @@ window.addEventListener('unhandledrejection', function (e) {
     one2one: {
       ico: '🔁',
       title: function (n) { return '1:1 — 방향을 골라 통역하는 전용 모델'; },
-      desc: function (n) { return '<b>gemini-4-live-translate</b> 통역 전용 모델로 <b>한 방향만</b> 실시간 통역합니다. 아래 방향 버튼으로 한국어 → ' + esc(n) + ' 또는 ' + esc(n) + ' → 한국어를 직접 고르고, 말이 끝나길 기다리지 않고 2초 미만에 바로 통역합니다.'; },
+      desc: function (n) { return '<b>gemini-4-live-translate</b> 통역 전용 모델로 <b>한 방향만</b> 통역합니다. 아래 방향 버튼으로 한국어 → ' + esc(n) + ' 또는 ' + esc(n) + ' → 한국어를 고르고, 말하는 중간에 끊어 통역하지 않고 말이 끝나는 순간(잠시 멈춤) 바로 통역합니다.'; },
       points: function (n) {
         return [
           ['🔁', '방향 직접 선택', '한국어 → ' + esc(n) + ' 또는 ' + esc(n) + ' → 한국어 중 고른 방향만 통역합니다 — 원문을 따라 말하는 echo 가 없습니다'],
-          ['⚡', '통역 전용 모델 · 2초 미만', 'gemini-4-live-translate 가 말이 흐르는 대로 바로 통역합니다(이미 대상 언어인 말은 무시)'],
+          ['⚡', '통역 전용 모델 · 말이 끝나면 바로', 'gemini-4-live-translate 가 말이 끝나는 순간 모아 둔 발화를 한 번에 통역합니다(이미 대상 언어인 말은 무시)'],
           ['📚', 'SDC 용어집 적용', '국가데이터처 · 통계데이터센터(SDC) 등 핵심 용어는 정해진 표기를 유지합니다'],
           ['🔄', '방향을 바꾸면 자동 재연결', '통역 중에 반대 방향 버튼을 누르면 새 방향으로 세션을 다시 맺어 바로 이어 갑니다']
         ];
@@ -6922,12 +6935,12 @@ window.addEventListener('unhandledrejection', function (e) {
     live_sub: {
       ico: '📺',
       title: function (n) { return '소리 없이 보는 실시간 번역 자막'; },
-      desc: function (n) { return 'CNN·뉴스·강연 등을 4.5초 단위로 끊어 소리 없이 큰 번역 자막으로 계속 보여 줍니다. 완전 무음이라 음량 바는 적용되지 않습니다.'; },
+      desc: function (n) { return '<b>gemini-4-live-translate</b> 통역 전용 모델로 CNN·뉴스·강연 등을 말이 흐르는 대로 소리 없이 큰 번역 자막으로 계속 보여 줍니다. 완전 무음이라 음량 바는 적용되지 않습니다.'; },
       points: function (n) {
         return [
           ['🔇', '완전 무음 · 큰 자막 전용', '소리를 전혀 내지 않아 조용한 곳이나 방송·강연을 볼 때 알맞습니다. 음량 바는 적용되지 않습니다'],
-          ['⏱️', '4.5초 단위 연속 자막', '긴 뉴스·강연도 4.5초마다 끊어 대기 없이 큰 번역 자막으로 계속 보여 줍니다'],
-          ['🎙️', '에코 차단 없이 연속 수신', 'AI가 소리로 말하지 않으므로 에코 차단이 꺼지고 마이크가 끊김 없이 계속 받아 적습니다'],
+          ['⚡', '통역 전용 모델 · 연속 실시간 자막', 'gemini-4-live-translate 가 말이 끊기지 않아도 흐르는 대로 한국어 자막을 계속 보여 줍니다'],
+          ['📚', 'SDC 용어집 적용', '국가데이터처 · 통계데이터센터(SDC) 등 핵심 용어는 정해진 표기를 유지합니다'],
           ['🛑', '3분 무음이면 자동 종료', '아무 소리도 들리지 않아 통역할 내용이 없으면 연결을 자동으로 끊어 요금 누수를 막습니다']
         ];
       }
@@ -6995,6 +7008,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if (settings.aiEarphoneMode !== mode) {
       settings.aiEarphoneMode = mode;
       saveSettings();
+      rtUttReset('mode ' + mode);   // 🔁 모드가 바뀌면 1:1 에서 아직 안 보낸 발화 버퍼를 버린다
       paintAiEarphone();
       // 📺 실시간 통역·한쪽 출력 무음 — 모드를 바꾸면 소리가 안 나가므로 남아 있는 에코 게이트를 즉시 풀어 마이크를 잠그지 않는다
       // 🔁 1:1(통역 전용 모델)은 연속 스트림 + echoTargetLanguage:false(대상 언어 발화 무시)라 에코 게이트를 쓰지 않는다 —
@@ -7051,7 +7065,18 @@ window.addEventListener('unhandledrejection', function (e) {
       '비식별화 = de-identification, 가명처리 = pseudonymization, 마이크로데이터 = microdata, ' +
       '기업통계등록부 = Statistical Business Register (SBR), 국가승인통계 = official national statistics. Keep product names (SAS Viya, Gemma, SQL, API) as they are.';
   }
-  /* 1:1 모드 OpenAI Realtime 폴백·방향 고정용 — rtInstructions 에 한 방향 규칙을 덧붙인다 */
+  /* 🔁 무음 자막(live_sub) — 통역 전용 모델(gemini-4-live-translate, targetLanguageCode 'ko')에 붙이는 지시문
+     CNN·뉴스·강연처럼 흔들리는 외국어 발화를 짧고 자연스러운 한국어 자막으로 흘려보낸다 */
+  function rtLiveSubInstructions(pk) {
+    return 'You are a live subtitle translator for Korean viewers. ' +
+      'Translate everything spoken in the audio — any foreign language, including English news broadcasts, interviews and lectures — ' +
+      'into concise, natural Korean subtitles in 해요체. ' +
+      'Output ONLY the Korean translation text — no commentary, no notes, no speaker labels. ' +
+      'Keep names, numbers, dates, money amounts and technical terms accurate. Glossary: 국가데이터처 = Ministry of Data and Statistics, ' +
+      '통계데이터센터 = Statistics Data Center (SDC), 에이전틱 AI = agentic AI, 폐쇄망 = air-gapped environment/network, ' +
+      '비식별화 = de-identification, 가명처리 = pseudonymization, 마이크로데이터 = microdata, ' +
+      '기업통계등록부 = Statistical Business Register (SBR), 국가승인통계 = official national statistics. Keep product names (SAS Viya, Gemma, SQL, API) as they are.';
+  }
   function rtOneWayInstructions(pk, dir) {
     var en = LANG_EN[pk] || 'English';
     dir = dir || aiOneDir();
@@ -7096,8 +7121,13 @@ window.addEventListener('unhandledrejection', function (e) {
     if (aiOneDir() === 'to_partner') return !hasHangul(t) && rtHasOtherLetters(t);
     return hasHangul(t);
   }
-  /* 🔁 1:1 전용 통역 모델(gemini-4-live-translate) 판별 — 턴 기반이 아닌 연속 스트림이라 turnComplete 가 오지 않는다 */
+  /* 🔁 통역 전용 모델(gemini-4-live-translate) 판별 — 턴 기반이 아닌 연속 스트림이라 turnComplete 가 오지 않는다 */
   function rtTransStreaming() { return RT.provider === 'gemini' && RT.gModel === GL_TRANSLATE_MODEL; }
+  /* 🔁 1:1 발화 후 통역 — 통역 전용 모델이라도 무음 자막(live_sub)은 연속 스트림(말이 끊기지 않아도 바로바로 자막)을 유지하고,
+     1:1(one2one)만 클라이언트 VAD 로 발화가 끝난 뒤(680ms 정적) 한 번에 보낸다 */
+  function rtUttMode() { return rtTransStreaming() && aiEarphoneMode() === 'one2one'; }
+  function rtLiveSubTrans() { return rtTransStreaming() && aiEarphoneMode() === 'live_sub'; }
+  function rtUttIsTransModel(model) { return String(model || '').indexOf('translate') >= 0; }
   /* 1:1 반대쪽 언어 판정 유예 — "SDC 시스템 구축…" 처럼 외국어 약어로 시작하는 발화의 첫 조각이
      통째로 버려지지 않도록 잠깐(AI_WRONG_HOLD_MS) 기다려, 한글이 이어지면 그대로 통역 대상으로 둔다.
      유예 안에 다른 언어 글자만 이어지면 반대쪽 언어 발화로 보고 버린다. */
@@ -7468,19 +7498,21 @@ window.addEventListener('unhandledrejection', function (e) {
 
   /* BidiGenerateContentSetup 첫 메시지 (2026-12 공식 WebSocket 스펙)
      · 일반 모드: 자동 VAD(disabled:false) + END_SENSITIVITY_HIGH + silenceDurationMs 600 — 문장/절 단위로 빠르게 끊는다
-     · 📺 실시간 통역(live_sub): 자동 VAD 를 끄고(disabled:true) 클라이언트 VAD 가 activityStart/activityEnd 를 보낸다
+     · 📺 실시간 통역(live_sub) — 통역 전용 모델(gemini-4-live-translate)이 있으면 targetLanguageCode 'ko' 연속 스트림(자막),
+       없으면 자동 VAD 를 끄고(disabled:true) 클라이언트 VAD 가 activityStart/activityEnd 를 보낸다
        (공식 스펙: activityStart/activityEnd 는 automaticActivityDetection.disabled:true 일 때만 보낼 수 있다).
        무음 500ms 또는 연속 발화 4.5초마다 activityEnd 로 턴을 끊어 실시간 통역사처럼 자막이 바로바로 이어진다. */
   function glSetupCfg(model, voice, pk, handle) {
-    // 🔁 1:1 모드 — 전용 통역 모델(gemini-4-live-translate): translationConfig 로 방향을 고정한다.
+    // 🔁 통역 전용 모델(gemini-4-live-translate) — 1:1(방향 선택) · 무음 자막(target ko 연속 자막) 둘 다 이 모델로 연다.
     //    · automaticActivityDetection 같은 턴 기반 VAD 설정(realtimeInputConfig)은 보내지 않는다(연속 스트림 처리 모델)
     //    · echoTargetLanguage:false → 이미 대상 언어로 된 말은 따라 말하지 않고 무시
-    if (String(model || '').indexOf('translate') >= 0) {
-      var tgt = glTranslateTarget(pk, aiOneDir());
+    if (rtUttIsTransModel(model)) {
+      var isSub = aiEarphoneMode() === 'live_sub';
+      var tgt = isSub ? 'ko' : glTranslateTarget(pk, aiOneDir());
       return {
         setup: {
           model: 'models/' + model,
-          systemInstruction: { parts: [{ text: rtTranslateInstructions(pk, aiOneDir()) }] },
+          systemInstruction: { parts: [{ text: isSub ? rtLiveSubInstructions(pk) : rtTranslateInstructions(pk, aiOneDir()) }] },
           inputAudioTranscription: {},
           outputAudioTranscription: {},
           generationConfig: {
@@ -7491,7 +7523,7 @@ window.addEventListener('unhandledrejection', function (e) {
         }
       };
     }
-    var manual = glNeedManualVad();
+    var manual = glNeedManualVad(model);
     var aad = manual
       ? { disabled: true }
       : {
@@ -7553,12 +7585,26 @@ window.addEventListener('unhandledrejection', function (e) {
       return true;
     } catch (e) { return false; }
   }
-  function glNeedManualVad() { return aiEarphoneMode() === 'live_sub'; }
+  /* 수동 VAD(activityStart/activityEnd)는 통역 전용 모델이 없는 live_sub 폴백에서만 — 통역 전용 모델(연속 스트림)은 보내지 않는다 */
+  function glNeedManualVad(model) {
+    var m = String(model == null ? (RT.gModel || '') : model);
+    if (rtUttIsTransModel(m)) return false;
+    return aiEarphoneMode() === 'live_sub';
+  }
+  /* 지금 열린 Gemini 세션의 설정 지문 — 모델·모드(1:1 방향 / 무음 자막)·VAD 가 바뀌면 세션을 새로 연다 */
+  function glSessKey(model) {
+    var m = aiEarphoneMode();
+    model = String(model || '');
+    if (rtUttIsTransModel(model)) {
+      return 'T|' + model + '|' + (m === 'live_sub' ? 'sub' : ('1v1:' + glTranslateTarget(partnerKey(), aiOneDir())));
+    }
+    return 'L|' + model + '|' + (glNeedManualVad(model) ? 'manual' : 'auto');
+  }
   /* Gemini Live 는 연결 뒤 setup 의 VAD 설정을 바꿀 수 없다 — 실시간 통역(수동 VAD) ↔ 일반(자동 VAD) 전환 시
      SessionResumption 핸들로 세션을 이어받아 새 VAD 설정으로 다시 연다. 핸들이 없으면 지금 설정을 유지한다. */
   function glReconfigureVad() {
     if (RT.provider !== 'gemini' || RT.state !== 'live' || !RT.ws || !RT.gSetupDone) return false;
-    if (RT.gVadManual === glNeedManualVad()) return false;
+    if (RT.gVadManual === glNeedManualVad(RT.gModel)) return false;
     if (!RT.gHandle) return false;
     RT.gResuming = true; RT.gReconnectForMode = true;
     try { RT.ws.close(1000, 'vad mode change'); } catch (e) { }
@@ -7570,12 +7616,12 @@ window.addEventListener('unhandledrejection', function (e) {
       if (RT.state === 'live') rtPushTurnDetection();
       if (!live) { rtLiveChunkStop(); RT.forceChunks = 0; }
     } else if (RT.provider === 'gemini') {
-      // 🔁 1:1 ↔ 일반 모드: 모델(전용 통역 모델 ↔ 대화형 Live)과 설정이 바뀌므로 같은 마이크로 세션을 새로 연다
+      // 🔁 모드 전환(대화 음성 ↔ 무음 자막 ↔ 1:1) — 모델·모드/대상·VAD 지문(glSessKey)이 바뀌면 같은 마이크로 세션을 새로 연다.
+      //    1:1 ↔ 무음 자막은 같은 통역 전용 모델이어도 translationConfig 대상(선택 언어 ↔ ko)·지시문이 달라 새 세션이 필요하다.
       if (RT.state === 'live' && RT.gSetupDone && RT.ws) {
-        var wantOne = aiEarphoneMode() === 'one2one';
-        var wantT = wantOne && GL_TRANSLATE_AVAIL;
-        var isT = RT.gModel === GL_TRANSLATE_MODEL;
-        if (wantT !== isT || wantOne) { glReopenSession('mode change'); return; }
+        var wantT = (aiEarphoneMode() === 'one2one' || live) && GL_TRANSLATE_AVAIL;
+        var wantModel = wantT ? GL_TRANSLATE_MODEL : glModel();
+        if (RT.gModel !== wantModel || RT.gSessKey !== glSessKey(wantModel)) { glReopenSession('mode change'); return; }
       }
       glReconfigureVad();
     }
@@ -7644,15 +7690,19 @@ window.addEventListener('unhandledrejection', function (e) {
     }
     var alive = function () { return RT.state === 'connecting' && RT.provider === 'gemini'; };
     var model = glModel();
-    var wantOne = aiEarphoneMode() === 'one2one';
+    var mode0 = aiEarphoneMode();
+    var wantOne = mode0 === 'one2one';
+    var wantSub = mode0 === 'live_sub';
     // 1) 이 키로 쓸 수 있는 bidiGenerateContent 모델을 확인하고, 없으면 자동 폴백
     glDiscover(key, true).then(function (live) {
       if (!alive()) return null;
-      // 🔁 1:1 모드 — 전용 통역 모델(gemini-4-live-translate)이 이 키 목록에 있으면 그것만 쓴다
-      if (wantOne && GL_TRANSLATE_AVAIL) {
+      // 🔁 1:1 · 무음 자막 — 전용 통역 모델(gemini-4-live-translate)이 이 키 목록에 있으면 그것만 쓴다
+      //    (1:1 = 발화가 끝난 뒤 한 번에 통역 · 무음 자막 = 말이 끊기지 않아도 연속 자막 스트림)
+      if ((wantOne || wantSub) && GL_TRANSLATE_AVAIL) {
         RT.gModel = GL_TRANSLATE_MODEL;
       } else {
         if (wantOne) toast('이 키에서는 ' + GL_TRANSLATE_MODEL + ' 모델을 쓸 수 없어 일반 Live 모델로 1:1 방향 통역을 진행합니다.', 3800);
+        if (wantSub) toast('이 키에서는 ' + GL_TRANSLATE_MODEL + ' 모델을 쓸 수 없어 일반 Live 모델로 무음 자막을 진행합니다.', 3800);
         if (!live || !live.length) {
           var ne = new Error('no live model'); ne.provider = 'gemini'; ne.glNoLive = true; throw ne;
         }
@@ -7697,8 +7747,10 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.gGoAway = false;
     ws.onopen = function () {
       if (RT.ws !== ws) return;
-      // 이 세션이 수동 VAD(실시간 통역)인지 기록 — glSetupCfg 와 glMicStart 가 같은 기준(aiEarphoneMode)을 본다
-      RT.gVadManual = glNeedManualVad();
+      // 이 세션이 수동 VAD(실시간 통역 폴백)인지 기록 — 통역 전용 모델(연속 스트림)은 수동 VAD 를 쓰지 않는다
+      RT.gVadManual = glNeedManualVad(model);
+      RT.gSessKey = glSessKey(model);
+      if (RT.gUtt) RT.gUtt.lastSendAt = Date.now();
       RT.gVad.speaking = false; RT.gVad.speechAt = 0; RT.gVad.lastVoiceAt = 0;
       try { ws.send(JSON.stringify(glSetupCfg(model, voice, pk, handle))); } catch (e) { }
       clearTimeout(RT.gConnTimer);
@@ -7748,7 +7800,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if (RT.gHandle && RT.gResumes < 2 && (RT.gGoAway || RT.gResuming) && code !== 1008) { glResume(); return; }
     if (code === 1008 && /inactivity/i.test(reason)) {
       rtEnd(RT.gModel === GL_TRANSLATE_MODEL
-        ? '1:1 통역 세션이 비활성으로 닫혔습니다. 통역 시작을 다시 누르거나 방향 버튼을 눌러 주세요.'
+        ? (aiEarphoneMode() === 'live_sub' ? '무음 자막 세션이 비활성으로 닫혔습니다. 통역 시작을 다시 눌러 주세요.' : '1:1 통역 세션이 비활성으로 닫혔습니다. 통역 시작을 다시 누르거나 방향 버튼을 눌러 주세요.')
         : 'Gemini Live가 비활성으로 연결을 닫았습니다. 다시 통역 시작을 눌러 주세요.', true); return;
     }
     var e = glErrFromClose(code, reason);
@@ -7808,10 +7860,12 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.curResp = null; RT.gUserMsgId = 0; RT.gIn = ''; RT.waiting = []; RT.needUser = []; RT.partial = {};
     clearTimeout(RT.gInTimer); RT.gInTimer = null;
     rtTransIdleCancel(); glWrongSourceCancel();
+    rtUttReset('reopen');   // 🔁 1:1 — 아직 보내지 않은 발화 버퍼는 새 세션을 열기 전에 버린다
     rtEchoGateClear('reopen');   // 🔇 세션을 새로 열면 남아 있던 에코 게이트를 즉시 풀어 마이크 트랙을 되살린다
     glPlayStop();
     glVadReset();
-    var wantT = aiEarphoneMode() === 'one2one' && GL_TRANSLATE_AVAIL;
+    var mdNow = aiEarphoneMode();
+    var wantT = (mdNow === 'one2one' || mdNow === 'live_sub') && GL_TRANSLATE_AVAIL;
     RT.gModel = wantT ? GL_TRANSLATE_MODEL : glModel();
     glOpenSocket(key, RT.gModel, glVoice(), partnerKey(), '');
     rtPaint();
@@ -7839,7 +7893,8 @@ window.addEventListener('unhandledrejection', function (e) {
     if (msg.setupComplete) {
       RT.gSetupDone = true;
       clearTimeout(RT.gConnTimer); RT.gConnTimer = null;
-      if (RT.gModel === GL_TRANSLATE_MODEL) rtEchoGateClear('translate-ready');   // 🔁 1:1 통역 전용 모델은 에코 게이트를 쓰지 않는다 — 남은 게이트가 있으면 마이크 트랙을 되살린다
+      if (RT.gUtt) RT.gUtt.lastSendAt = Date.now();   // 🔁 1:1 — 세션 시작 시각부터 무음 유지(keepalive) 시계를 잰다
+      if (RT.gModel === GL_TRANSLATE_MODEL) rtEchoGateClear('translate-ready');   // 🔁 통역 전용 모델은 에코 게이트를 쓰지 않는다 — 남은 게이트가 있으면 마이크 트랙을 되살린다
       if (RT.state === 'connecting') { rtMarkLive(); }
       else if (RT.state === 'live' && RT.gResuming) {
         RT.gResuming = false; RT.gGoAway = false;
@@ -7849,7 +7904,9 @@ window.addEventListener('unhandledrejection', function (e) {
         rtTouch(); rtPaint();
         toast(wasMode
           ? (RT.gModel === GL_TRANSLATE_MODEL
-            ? ('1:1 통역을 다시 연결했습니다 · ' + aiOneDirLabel(partnerKey(), aiOneDir()))
+            ? (aiEarphoneMode() === 'live_sub'
+              ? ('무음 자막을 다시 연결했습니다 · ' + GL_TRANSLATE_MODEL)
+              : ('1:1 통역을 다시 연결했습니다 · ' + aiOneDirLabel(partnerKey(), aiOneDir())))
             : ('Gemini Live VAD 설정을 새 모드에 맞춰 다시 연결했습니다 (' + (RT.gVadManual ? '무음 자막 · 수동 VAD' : '자동 VAD') + ')'))
           : 'Gemini Live 세션을 자동으로 다시 연결했습니다.', 2400);
       }
@@ -8101,6 +8158,139 @@ window.addEventListener('unhandledrejection', function (e) {
   }
   function glVadReset() { var v = RT.gVad; v.speaking = false; v.speechAt = 0; v.lastVoiceAt = 0; }
 
+  /* ═══ 🔁 1:1 발화 후 통역 — 클라이언트 에너지 VAD + 발화 버퍼 (2026-12-27) ═════════════════════════
+     · gemini-4-live-translate 는 입력이 조금이라도 들어오면 말이 진행되는 중에도 통역을 내보낸다.
+       → 1:1(one2one)에서는 말소리를 로컬에 모아 두었다가 680ms 조용해지면 발화 전체(앞 300ms 프리롤 포함)를
+        100ms(PCM16 1600샘플 = 3200바이트) 조각으로 순서대로 보내고 audioStreamEnd:true 로 발화 끝을 알린다.
+     · 말소리 사이의 짧은 멈춤(<680ms)은 같은 발화로 이어 붙이고, 말소리가 아닌 프레임은 보내지 않는다(프리롤 300ms 만 보관).
+     · 250ms 미만의 짧은 소리(기침·클릭)는 버린다. 25초 넘게 쉼 없이 말하면 그때까지 모은 발화를 강제로 보낸다.
+     · 무음 자막(live_sub)은 이 버퍼를 쓰지 않고 마이크 프레임을 그대로 계속 보낸다(연속 자막 그대로). */
+  function rtUttBlank() {
+    return { speaking: false, speechAt: 0, lastVoiceAt: 0, noise: 0.004, frameMs: 0, voicedMs: 0, bufferMs: 0, prerollMs: 0, frames: [], preroll: [], lastSendAt: 0, starts: 0, flushes: 0, forceFlushes: 0, discarded: 0, dropped: 0, keepalives: 0, lastFlushMs: 0, lastFlushChunks: 0, lastFlushAt: 0, waitTimer: null, waiting: false };
+  }
+  function rtUttReset(reason) {
+    var u = RT.gUtt;
+    if (!u) return;
+    clearTimeout(u.waitTimer); u.waitTimer = null;
+    if (u.speaking && (u.bufferMs || 0) > 0) u.dropped = (u.dropped || 0) + 1;   // 아직 안 보낸 발화는 버린다
+    u.speaking = false; u.speechAt = 0; u.lastVoiceAt = 0; u.frameMs = 0;
+    u.voicedMs = 0; u.bufferMs = 0; u.prerollMs = 0; u.frames = []; u.preroll = [];
+    u.waiting = false; u.lastFlushMs = 0; u.lastFlushChunks = 0;
+    u.lastSendAt = Date.now();
+    if (RT.liveKind === 'speech') { RT.liveKind = ''; RT.live = ''; rtPaintLive(); }
+  }
+  function rtUttState() {
+    var u = RT.gUtt || {};
+    return {
+      speaking: !!u.speaking, bufferMs: Math.round(u.bufferMs || 0), voicedMs: Math.round(u.voicedMs || 0), prerollMs: Math.round(u.prerollMs || 0),
+      frames: (u.frames || []).length, prerollFrames: (u.preroll || []).length, waiting: !!u.waiting,
+      starts: u.starts || 0, flushes: u.flushes || 0, forceFlushes: u.forceFlushes || 0, discarded: u.discarded || 0, dropped: u.dropped || 0, keepalives: u.keepalives || 0,
+      lastFlushMs: Math.round(u.lastFlushMs || 0), lastFlushChunks: u.lastFlushChunks || 0, lastFlushAt: u.lastFlushAt || 0, lastSendAt: u.lastSendAt || 0,
+      silenceMs: GL_UTT_SILENCE_MS, minMs: GL_UTT_MIN_MS, prerollLimitMs: GL_UTT_PREROLL_MS, maxMs: GL_UTT_MAX_MS, chunkSamples: GL_UTT_CHUNK_SAMPLES, keepaliveMs: GL_UTT_KEEPALIVE_MS
+    };
+  }
+  function rtUttSendInput(obj) {
+    if (!RT.ws || RT.ws.readyState !== 1) return false;
+    try { RT.ws.send(JSON.stringify({ realtimeInput: obj })); return true; } catch (e) { return false; }
+  }
+  /* 발화를 기다리는 동안 서버로 아무것도 보내지 않은 시간이 길어지면 100ms 무음 조각으로 연결을 살려 둔다
+     (서버 쪽 120초 비활성 1008 종료 예방 — 타이핑의 3분 무음 자동 종료는 그대로 동작한다) */
+  function rtUttKeepalive(now) {
+    var u = RT.gUtt; if (!u) return false;
+    var zeros = new Uint8Array(GL_UTT_CHUNK_SAMPLES * 2);
+    if (!rtUttSendInput({ audio: { data: glBytesToB64(zeros), mimeType: 'audio/pcm;rate=16000' } })) return false;
+    u.keepalives = (u.keepalives || 0) + 1;
+    u.lastSendAt = now || Date.now();
+    return true;
+  }
+  /* 모아 둔 발화를 순서대로 보내고 audioStreamEnd:true 로 발화 끝을 알린다. reason: 'silence' | 'max' */
+  function rtUttFlush(reason) {
+    var u = RT.gUtt; if (!u) return false;
+    // 250ms 미만의 짧은 소리(기침·클릭) — 서버로 보내지 않고 버린다
+    if ((u.voicedMs || 0) < GL_UTT_MIN_MS) {
+      u.discarded = (u.discarded || 0) + 1;
+      u.speaking = false; u.speechAt = 0; u.lastVoiceAt = 0; u.voicedMs = 0; u.bufferMs = 0; u.frames = []; u.frameMs = 0;
+      if (RT.liveKind === 'speech') { RT.liveKind = ''; RT.live = ''; rtPaintLive(); }
+      return false;
+    }
+    if (!RT.ws || RT.ws.readyState !== 1) { rtUttReset('ws-closed'); return false; }
+    var all = u.frames || [], total = 0, i;
+    for (i = 0; i < all.length; i++) total += all[i].length;
+    if (!total) { rtUttReset('empty'); return false; }
+    var buf = new Uint8Array(total), off = 0;
+    for (i = 0; i < all.length; i++) { buf.set(all[i], off); off += all[i].length; }
+    var chunkBytes = GL_UTT_CHUNK_SAMPLES * 2, chunks = 0;
+    for (var p = 0; p < total; p += chunkBytes) {
+      var part = buf.subarray(p, Math.min(total, p + chunkBytes));
+      if (rtUttSendInput({ audio: { data: glBytesToB64(part), mimeType: 'audio/pcm;rate=16000' } })) chunks++;
+    }
+    if (!chunks) { rtUttReset('send-failed'); return false; }
+    rtUttSendInput({ audioStreamEnd: true });   // 발화 끝 — 서버가 남은 음성을 모두 처리해 통역을 내보낸다
+    var durMs = u.bufferMs || 0;
+    u.flushes = (u.flushes || 0) + 1;
+    if (reason === 'max') u.forceFlushes = (u.forceFlushes || 0) + 1;
+    u.lastFlushMs = durMs; u.lastFlushChunks = chunks; u.lastFlushAt = Date.now();
+    u.lastSendAt = Date.now();
+    u.speaking = false; u.speechAt = 0; u.lastVoiceAt = 0; u.voicedMs = 0; u.bufferMs = 0; u.frames = []; u.frameMs = 0;
+    u.waiting = true;
+    // 발화를 보낸 즉시 'AI 통역 중…' — 잠시 응답이 없으면 '듣는 중' 으로 되돌린다
+    if (rtUttMode() && RT.state === 'live') { RT.liveKind = 'ai'; RT.live = ''; rtPaintLive(); }
+    clearTimeout(u.waitTimer);
+    u.waitTimer = setTimeout(function () {
+      u.waitTimer = null;
+      if (RT.state !== 'live' || !rtUttMode()) return;
+      if (RT.liveKind !== 'ai') return;
+      if (RT.curResp && RT.curResp.text) return;       // 통역문이 흐르는 중이면 유휴 타이머(rtTransIdleArm)가 정리한다
+      if (RT.gOutSrcs && RT.gOutSrcs.length) return;   // 아직 재생 중
+      RT.liveKind = ''; RT.live = ''; rtPaintLive();
+    }, GL_UTT_WAIT_MS);
+    return true;
+  }
+  /* 마이크 프레임 하나(f32, inRate)를 발화 버퍼 VAD 에 넣는다. now 는 테스트에서 시각을 앞당길 때만 넘긴다 */
+  function glUttFeed(f32, inRate, now) {
+    var u = RT.gUtt; if (!u || !f32 || !f32.length) return '';
+    if (now == null) now = Date.now();
+    var rate = inRate || GL_IN_RATE;
+    var frameMs = (f32.length / rate) * 1000;
+    var rms = 0, step = Math.max(1, Math.floor(f32.length / 256)), cnt = 0;
+    for (var i = 0; i < f32.length; i += step) { var v = f32[i]; rms += v * v; cnt++; }
+    rms = Math.sqrt(rms / Math.max(1, cnt));
+    var thr = Math.max(GL_VAD_SPEECH_RMS, (u.noise || 0.004) * 3);
+    var voiced = rms > thr;
+    var pcm = glPcm16(f32, rate);
+    if (!pcm || !pcm.length) return '';
+    var bytes = new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength);
+    if (!u.speaking) {
+      if (!voiced) {
+        // 조용한 구간 — 최근 300ms 만 프리롤로 보관하고 서버로 보내지 않는다
+        u.noise = (u.noise || 0.004) * 0.95 + rms * 0.05;
+        u.preroll.push({ b: bytes, ms: frameMs });
+        u.prerollMs = (u.prerollMs || 0) + frameMs;
+        while (u.preroll.length > 1 && (u.prerollMs - u.preroll[0].ms) >= GL_UTT_PREROLL_MS) {
+          u.prerollMs -= u.preroll[0].ms; u.preroll.shift();
+        }
+        if (now - (u.lastSendAt || 0) >= GL_UTT_KEEPALIVE_MS) rtUttKeepalive(now);
+        return 'preroll';
+      }
+      // 말소리 시작 — 프리롤 + 이번 프레임부터 버퍼에 모은다(아직 서버로 보내지 않는다)
+      u.speaking = true; u.speechAt = now; u.lastVoiceAt = now; u.starts = (u.starts || 0) + 1;
+      u.frames = (u.preroll || []).map(function (x) { return x.b; });
+      u.bufferMs = u.prerollMs || 0;
+      u.preroll = []; u.prerollMs = 0;
+      u.frames.push(bytes); u.bufferMs += frameMs; u.voicedMs = frameMs; u.frameMs = frameMs;
+      if (rtUttMode() && RT.state === 'live') { RT.liveKind = 'speech'; RT.live = ''; rtPaintLive(); }
+      return 'start';
+    }
+    // 말하는 중 — 이번 프레임을 버퍼에 붙인다
+    u.frames.push(bytes); u.bufferMs = (u.bufferMs || 0) + frameMs; u.frameMs = frameMs;
+    if (voiced) { u.lastVoiceAt = now; u.voicedMs = (u.voicedMs || 0) + frameMs; }
+    // 쉼 없이 25초 넘게 이어 말하면 지금까지 모은 발화를 강제로 보낸다
+    if (u.bufferMs >= GL_UTT_MAX_MS) { rtUttFlush('max'); return 'flush'; }
+    // 680ms 조용하면 발화가 끝난 것으로 보고 한 번에 전송한다
+    if (now - u.lastVoiceAt >= GL_UTT_SILENCE_MS) { rtUttFlush('silence'); return 'flushed'; }
+    return 'buffer';
+  }
+
   function glMicStart(stream) {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC || !stream) return;
@@ -8121,7 +8311,12 @@ window.addEventListener('unhandledrejection', function (e) {
         //    🔁 1:1 통역 전용 모델은 에코 게이트를 쓰지 않는다 — 마이크 PCM 을 항상 이어 보낸다
         if (!rtTransStreaming() && rtEchoGateIsActive()) return;
         var f = ev.inputBuffer.getChannelData(0);
-        // 📺 실시간 통역(수동 VAD) — 활동 경계(activityStart/activityEnd)를 먼저 보낸 뒤 이번 프레임 오디오를 보낸다
+        // 🔁 1:1 발화 후 통역 — 말소리를 모았다가 680ms 조용해지면 한 번에 보낸다(말하는 중에는 전송하지 않음)
+        if (rtUttMode()) {
+          if (!RT.gVadMicOff) glUttFeed(f, inRate, Date.now());
+          return;
+        }
+        // 📺 실시간 통역(수동 VAD 폴백) — 활동 경계(activityStart/activityEnd)를 먼저 보낸 뒤 이번 프레임 오디오를 보낸다
         if (RT.gVadManual && !RT.gVadMicOff) {
           var vr = 0, vstep = Math.max(1, Math.floor(f.length / 256)), vcnt = 0;
           for (var q = 0; q < f.length; q += vstep) { var vv = f[q]; vr += vv * vv; vcnt++; }
@@ -8508,6 +8703,7 @@ window.addEventListener('unhandledrejection', function (e) {
     clearTimeout(RT.gConnTimer); RT.gConnTimer = null;
     clearTimeout(RT.gInTimer); RT.gInTimer = null;
     rtTransIdleCancel(); glWrongSourceCancel();   // 🔁 1:1 연속 스트림 유휴·반대 언어 유예 타이머 정리
+    rtUttReset('teardown');   // 🔁 1:1 — 아직 보내지 않은 발화 버퍼를 버린다(통역 종료·탭 이탈·오류)
     rtEchoClearAllTimers();        // 🔁 원문 echo 유예 타이머 정리
     rtEchoGateClear('teardown');   // 🔇 에코 게이트 해제 — 마이크 트랙을 되돌린 뒤 정지한다
     rtMeterStop();
@@ -8571,12 +8767,13 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.startedAt = 0; RT.lastActivity = Date.now();
     RT.sessionId = ''; RT.transcribe = ''; RT.secret = '';
     RT.gHandle = ''; RT.gGoAway = false; RT.gResumes = 0; RT.gResuming = false; RT.gReconnectForMode = false;
-    RT.gIn = ''; RT.gUserMsgId = 0; RT.gSetupDone = false; RT.gModel = '';
+    RT.gIn = ''; RT.gUserMsgId = 0; RT.gSetupDone = false; RT.gModel = ''; RT.gSessKey = '';
     RT.panDir = 0; RT.pan = 0; RT.muted = false; RT.bigText = '';
     RT.turnText = '';
     rtLiveChunkStop(); RT.forceChunks = 0;
     RT.gVadManual = false;
     RT.gVad = { speaking: false, speechAt: 0, lastVoiceAt: 0, noise: 0.004, starts: 0, ends: 0, forceEnds: 0 };
+    RT.gUtt = rtUttBlank();   // 🔁 1:1 발화 후 통역 — 발화 버퍼 초기화
     glAudioElCleanup();   // 🎧 남아 있는 Gemini 출력 브릿지 <audio id="glAudioEl"> 정리
     clearTimeout(RT.gInTimer); RT.gInTimer = null;
     rtTransIdleCancel(); glWrongSourceCancel(); RT.gOutAt = 0;
@@ -9102,13 +9299,18 @@ window.addEventListener('unhandledrejection', function (e) {
     var pk = partnerKey(), P = LANGS[pk] || LANGS.en;
     if ($('aiIntroPartner')) $('aiIntroPartner').textContent = P.name;
     if ($('aiModelChip')) {
-      var chipModel = isG
-        ? (aiEarphoneMode() === 'one2one' ? ((st !== 'idle' && RT.gModel) ? RT.gModel : GL_TRANSLATE_MODEL) : glModel())
-        : rtModel();
+      // 🔁 통역 전용 모델 배지 — 1:1 · 무음 자막(Gemini + gemini-4-live-translate 사용 가능)이면 gemini-4-live-translate
+      var earModeChip = aiEarphoneMode();
+      var chipModel;
+      if (!isG) chipModel = rtModel();
+      else if (earModeChip === 'one2one') chipModel = (st !== 'idle' && RT.gModel) ? RT.gModel : GL_TRANSLATE_MODEL;
+      else if (earModeChip === 'live_sub') chipModel = (st !== 'idle' && RT.gModel) ? RT.gModel : (GL_TRANSLATE_AVAIL ? GL_TRANSLATE_MODEL : glModel());
+      else chipModel = glModel();
+      var chipTrans = isG && (earModeChip === 'one2one' || (earModeChip === 'live_sub' && chipModel === GL_TRANSLATE_MODEL));
       $('aiModelChip').textContent = chipModel;
-      $('aiModelChip').setAttribute('data-1v1', (isG && aiEarphoneMode() === 'one2one') ? '1' : '0');
+      $('aiModelChip').setAttribute('data-1v1', chipTrans ? '1' : '0');
       $('aiModelChip').title = isG
-        ? (aiEarphoneMode() === 'one2one' ? '1:1 통역 모델 (gemini-4-live-translate)' : 'Gemini Live 모델')
+        ? (earModeChip === 'one2one' ? '1:1 통역 모델 (gemini-4-live-translate)' : (chipTrans ? '무음 자막 통역 모델 (gemini-4-live-translate)' : 'Gemini Live 모델'))
         : 'OpenAI Realtime 모델';
     }
     if ($('aiPaidText')) {
@@ -9972,7 +10174,8 @@ window.addEventListener('unhandledrejection', function (e) {
             outRate: RT.gOutCtx ? RT.gOutCtx.sampleRate : null, outNext: Number(RT.gOutNext) || 0, outLead: GL_OUT_LEAD, bridge: !!RT.gBridge,
             vadManual: !!RT.gVadManual, vad: { speaking: !!RT.gVad.speaking, speechAt: RT.gVad.speechAt || 0, lastVoiceAt: RT.gVad.lastVoiceAt || 0, noise: Number(RT.gVad.noise) || 0, starts: RT.gVad.starts || 0, ends: RT.gVad.ends || 0, forceEnds: RT.gVad.forceEnds || 0 },
             inBuf: RT.gIn || '', userMsgId: RT.gUserMsgId || 0,
-            transStreaming: rtTransStreaming(), transIdle: !!RT.gIdleTimer, outAt: RT.gOutAt || 0, wrongHold: !!RT.gWrongTimer
+            transStreaming: rtTransStreaming(), transIdle: !!RT.gIdleTimer, outAt: RT.gOutAt || 0, wrongHold: !!RT.gWrongTimer,
+            sessKey: RT.gSessKey || '', uttMode: rtUttMode(), liveSubTrans: rtLiveSubTrans(), utt: rtUttState()
           },
           liveChunk: { timer: !!RT.chunkTimer, speechOpen: !!RT.speechOpen, speechAt: RT.speechAt || 0, forceChunks: RT.forceChunks || 0, ms: AI_LIVE_CHUNK_MS, silenceMs: AI_LIVE_SILENCE_MS, vadSilenceMs: AI_VAD_SILENCE_MS },
           earphone: {
@@ -10064,6 +10267,22 @@ window.addEventListener('unhandledrejection', function (e) {
       setMicVad: function (on) { RT.gVadMicOff = !on; return !RT.gVadMicOff; },
       vadReset: function () { RT.gVad = { speaking: false, speechAt: 0, lastVoiceAt: 0, noise: 0.004, starts: 0, ends: 0, forceEnds: 0 }; return true; },
       vadAge: function (ms) { var v = RT.gVad; var t = Date.now() - Math.max(0, Number(ms) || 0); if (v.speaking) { v.speechAt = t; if (v.lastVoiceAt) v.lastVoiceAt = Math.min(v.lastVoiceAt, v.speechAt); } return { speechAt: v.speechAt, lastVoiceAt: v.lastVoiceAt }; },
+      // 🔁 1:1 발화 후 통역(발화 버퍼 VAD) 확인·제어 — 합성 프레임을 실제 glUttFeed 단계에 넣는다
+      utt: function () { return rtUttState(); },
+      uttReset: function () { rtUttReset('qa'); return rtUttState(); },
+      uttFeed: function (amp, ms, now, rate) {
+        rate = Number(rate) || GL_IN_RATE; ms = Number(ms) || 40;
+        var n = Math.max(1, Math.round(rate * ms / 1000));
+        var f = new Float32Array(n), a = Number(amp) || 0;
+        for (var i = 0; i < n; i++) f[i] = a ? Math.sin(i / 6) * a * 1.414 : 0;   // RMS ≈ amp
+        var act = glUttFeed(f, rate, now == null ? Date.now() : Number(now));
+        var r = rtUttState(); r.action = act; return r;
+      },
+      uttAge: function (ms) {
+        var u = RT.gUtt, t = Date.now() - Math.max(0, Number(ms) || 0);
+        if (u && u.speaking) { u.speechAt = Math.min(u.speechAt, t); u.lastVoiceAt = Math.min(u.lastVoiceAt, t); }
+        return rtUttState();
+      },
       pcm16: function (arr, rate) { var o = glPcm16(Float32Array.from(arr || []), rate || 48000); return o ? Array.prototype.slice.call(o) : null; },
       discovered: function () { return GL_DISCOVERED.slice(); },
       // 🧪 설정의 'AI 통역 연결 테스트'(#btnAiTest) 상태 — 독립 임시 WebSocket/조회만 수행, RT 세션 무관
