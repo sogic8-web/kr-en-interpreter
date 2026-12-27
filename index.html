@@ -6477,6 +6477,10 @@ window.addEventListener('unhandledrejection', function (e) {
   var AI_LIVE_CHUNK_MS = 4500;         // 실시간 통역 — 쉼 없이 이어지는 발화도 4.5초마다 강제로 끊어 다음 자막을 바로
   var GL_OUT_LEAD = 0.06;              // Gemini PCM 재생 — 첫 청크·끊긴 뒤 재시작에만 60ms 지터 버퍼, 이어지는 청크는 gapless
   var GL_VAD_SPEECH_RMS = 0.015;       // Gemini 실시간 통역 클라이언트 VAD — 말소리 판정 최소 RMS
+  // 🔁 1:1 통역 전용 모델(gemini-4-live-translate) — 연속 스트림(turnComplete 없음) 대응 상수
+  var GL_SILENT_PEAK = 96;             // PCM16 조각 무음 판정(|int16| 최대) — 이보다 작으면 무음 프레임: 재생·'AI 통역 중…'·유휴 타이머 갱신 안 함
+  var AI_TRANS_IDLE_MS = 900;          // 마지막 통역 오디오·자막 뒤 이만큼 조용하면 한 발화로 확정(말풍선 pending 해제 · '듣는 중' 복귀)
+  var AI_WRONG_HOLD_MS = 450;          // 1:1 반대쪽 언어 판정 유예 — 외국어 약어로 시작한 한국어 발화("SDC 시스템…")의 첫 조각 보호
   var GL_DISCOVERED = [];              // 이 키에서 자동 발견된 bidiGenerateContent 모델
   var GL_DISC = { key: '', at: 0, models: [] };
 
@@ -6524,6 +6528,9 @@ window.addEventListener('unhandledrejection', function (e) {
     turnText: '',           // 이번 사용자 발화의 입력 전사 (새 응답 시작 시 방향을 정하는 데 쓴다)
     // ── 🔇 에코 게이트(자기 음성 되먹임 차단) — rtEchoGate* 함수 참고 ──
     echoGate: { active: false, label: '', lastLabel: '', since: 0, until: 0, maxUntil: 0, timer: null, opens: 0, closes: 0, lastClose: '' },
+    // ── 🔁 1:1 통역 전용 모델(연속 스트림 · turnComplete 없음) 상태 ──
+    gIdleTimer: null, gIdleSeq: 0, gOutAt: 0,   // 발화 유휴 확정 타이머·세대·마지막 통역 오디오/자막 시각
+    gWrongTimer: null, gWrongSeq: 0,            // 반대쪽 언어 판정 유예 타이머
     doneItems: {}           // 이미 말풍선으로 확정한 OpenAI 입력 전사 item_id (같은 전사가 두 번 와도 말풍선을 쪼개지 않는다)
   };
 
@@ -6990,7 +6997,9 @@ window.addEventListener('unhandledrejection', function (e) {
       saveSettings();
       paintAiEarphone();
       // 📺 실시간 통역·한쪽 출력 무음 — 모드를 바꾸면 소리가 안 나가므로 남아 있는 에코 게이트를 즉시 풀어 마이크를 잠그지 않는다
-      if (rtOutputMuted()) rtEchoGateClear('mode-muted');
+      // 🔁 1:1(통역 전용 모델)은 연속 스트림 + echoTargetLanguage:false(대상 언어 발화 무시)라 에코 게이트를 쓰지 않는다 —
+      //    다른 모드에서 남아 있던 게이트도 1:1 로 들어오는 즉시 풀어 마이크 트랙을 되살린다(음량 미터·PCM 업링크 복구)
+      if (mode === 'one2one' || rtOutputMuted()) rtEchoGateClear(mode === 'one2one' ? 'one2one' : 'mode-muted');
       var bd = rtBigDir(mode);
       if (mode === 'live_sub') RT.bigText = rtCurrentBigText(mode) || RT.bigText || '';
       else if (bd && RT.panDir === bd) RT.bigText = rtCurrentBigText(mode) || RT.bigText || '';
@@ -7015,8 +7024,19 @@ window.addEventListener('unhandledrejection', function (e) {
     var L = LANGS[pk] || LANGS.en;
     return String(L.mm || L.code || pk || 'en');
   }
+  /* Live Translate(gemini-4-live-translate) 공식 지원 BCP-47 코드 매핑 — 중국어는 zh-Hans/zh-Hant, 필리핀어는 fil
+     (공식 지원 목록에 없는 zh-CN·zh-TW 그대로 보내면 setup 이 400 INVALID_ARGUMENT 로 거절된다) */
+  var GL_TRANS_LANG_MAP = { 'zh': 'zh-Hans', 'zh-cn': 'zh-Hans', 'zh-sg': 'zh-Hans', 'zh-tw': 'zh-Hant', 'zh-hk': 'zh-Hant', 'tl': 'fil', 'pt': 'pt-BR' };
+  function glTranslateLangCode(code) {
+    var s = String(code || '').trim();
+    if (!s) return 'en';
+    var hit = GL_TRANS_LANG_MAP[s.toLowerCase()];
+    if (hit) return hit;
+    if (/^zh([-_]|$)/i.test(s)) return /hant|tw|hk|mo/i.test(s) ? 'zh-Hant' : 'zh-Hans';
+    return s;
+  }
   function glTranslateTarget(pk, dir) {
-    return (dir || aiOneDir()) === 'to_ko' ? 'ko' : glPartnerLangCode(pk || partnerKey());
+    return (dir || aiOneDir()) === 'to_ko' ? 'ko' : glTranslateLangCode(glPartnerLangCode(pk || partnerKey()));
   }
   function rtTranslateInstructions(pk, dir) {
     var L = LANGS[pk] || LANGS.en;
@@ -7075,6 +7095,69 @@ window.addEventListener('unhandledrejection', function (e) {
     if (!t.trim()) return false;
     if (aiOneDir() === 'to_partner') return !hasHangul(t) && rtHasOtherLetters(t);
     return hasHangul(t);
+  }
+  /* 🔁 1:1 전용 통역 모델(gemini-4-live-translate) 판별 — 턴 기반이 아닌 연속 스트림이라 turnComplete 가 오지 않는다 */
+  function rtTransStreaming() { return RT.provider === 'gemini' && RT.gModel === GL_TRANSLATE_MODEL; }
+  /* 1:1 반대쪽 언어 판정 유예 — "SDC 시스템 구축…" 처럼 외국어 약어로 시작하는 발화의 첫 조각이
+     통째로 버려지지 않도록 잠깐(AI_WRONG_HOLD_MS) 기다려, 한글이 이어지면 그대로 통역 대상으로 둔다.
+     유예 안에 다른 언어 글자만 이어지면 반대쪽 언어 발화로 보고 버린다. */
+  function glWrongSourceCancel() {
+    clearTimeout(RT.gWrongTimer); RT.gWrongTimer = null;
+    RT.gWrongSeq = (RT.gWrongSeq || 0) + 1;
+  }
+  function glWrongSourceHold() {
+    glWrongSourceCancel();
+    var seq = RT.gWrongSeq;
+    RT.gWrongTimer = setTimeout(function () {
+      RT.gWrongTimer = null;
+      if (RT.gWrongSeq !== seq || RT.state !== 'live') return;
+      if (!glOneWrongSource(RT.gIn)) return;
+      RT.gIn = '';
+      clearTimeout(RT.gInTimer); RT.gInTimer = null;
+      RT.liveKind = ''; RT.live = '';
+      rtPaintLive();
+    }, AI_WRONG_HOLD_MS);
+  }
+  /* 1:1 연속 스트림 유휴 확정 — 오디오·자막 뒤 잠잠해지면 지금 발화를 스스로 끝낸다(turnComplete 대신) */
+  function rtTransIdleCancel() {
+    clearTimeout(RT.gIdleTimer); RT.gIdleTimer = null;
+    RT.gIdleSeq = (RT.gIdleSeq || 0) + 1;
+  }
+  function rtTransIdleArm() {
+    if (!rtTransStreaming()) return;
+    clearTimeout(RT.gIdleTimer);
+    var seq = ++RT.gIdleSeq;
+    RT.gOutAt = Date.now();
+    var wait = AI_TRANS_IDLE_MS;
+    var ac = RT.gOutCtx;
+    if (ac && RT.gOutNext > ac.currentTime) wait += Math.min(5000, (RT.gOutNext - ac.currentTime) * 1000);
+    RT.gIdleTimer = setTimeout(function () {
+      RT.gIdleTimer = null;
+      if (RT.gIdleSeq !== seq || RT.state !== 'live' || !rtTransStreaming()) return;
+      rtTransIdleFinalize();
+    }, wait);
+  }
+  function rtTransIdleFinalize() {
+    if (RT.state !== 'live' || !rtTransStreaming()) return;
+    clearTimeout(RT.gIdleTimer); RT.gIdleTimer = null;
+    if ((RT.gIn || '').trim() && !RT.gUserMsgId) glFlushUser();
+    if (RT.curResp) {
+      var cr = RT.curResp, txt = cleanOut(cr.text || '');
+      // 자막 없이 오디오만 온 경우 빈 자리표시자 말풍선을 만들지 않는다 — 통역문·말풍선이 있을 때만 확정
+      if (txt || cr.msgId) rtOnReplyDone(txt);
+      RT.curResp = null;
+    }
+    RT.waiting = RT.waiting.filter(function (id) {
+      var wm = rtMsg(id); if (!wm) return false;
+      if (wm.echo) rtEchoSchedule(wm.id); else if (wm.pending && !wm.dst) wm.pending = false;
+      return false;
+    });
+    for (var ek = RT.msgs.length - 1; ek >= 0 && ek >= RT.msgs.length - 3; ek--) {
+      if (RT.msgs[ek] && RT.msgs[ek].echo) rtEchoSchedule(RT.msgs[ek].id);
+    }
+    RT.gUserMsgId = 0; RT.gIn = '';
+    RT.liveKind = ''; RT.live = '';
+    rtPaintLive(); rtRenderSoon();
   }
   /* 1:1 방향 바꾸기 — 저장하고, 통역 중이면 새 방향으로 세션을 바꾼다 */
   function setOneToOneDir(dir) {
@@ -7654,6 +7737,13 @@ window.addEventListener('unhandledrejection', function (e) {
     var reason = String(ev.reason || '');
     if (RT.state === 'connecting') { rtFail(glErrFromClose(code, reason)); return; }
     if (RT.state !== 'live') return;
+    // 🔁 1:1 통역 전용 모델은 60분 세션 한도·서버 정비 때 GoAway 뒤 연결이 닫힌다 — 세션 재개 핸들이 없으므로
+    //    같은 마이크 그대로 새 세션을 열어 통역을 이어 간다(공식 문서: GoAway 를 받으면 새 세션을 맺으라).
+    if (RT.gModel === GL_TRANSLATE_MODEL && RT.gGoAway && code !== 1008) {
+      RT.gGoAway = false;
+      glReopenSession('goAway');
+      return;
+    }
     // goAway 예고를 받은 세션(또는 재연결 중 끊김)은 SessionResumption 핸들로 자동 재연결
     if (RT.gHandle && RT.gResumes < 2 && (RT.gGoAway || RT.gResuming) && code !== 1008) { glResume(); return; }
     if (code === 1008 && /inactivity/i.test(reason)) {
@@ -7717,6 +7807,8 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.gResuming = true; RT.gReconnectForMode = true;
     RT.curResp = null; RT.gUserMsgId = 0; RT.gIn = ''; RT.waiting = []; RT.needUser = []; RT.partial = {};
     clearTimeout(RT.gInTimer); RT.gInTimer = null;
+    rtTransIdleCancel(); glWrongSourceCancel();
+    rtEchoGateClear('reopen');   // 🔇 세션을 새로 열면 남아 있던 에코 게이트를 즉시 풀어 마이크 트랙을 되살린다
     glPlayStop();
     glVadReset();
     var wantT = aiEarphoneMode() === 'one2one' && GL_TRANSLATE_AVAIL;
@@ -7747,6 +7839,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if (msg.setupComplete) {
       RT.gSetupDone = true;
       clearTimeout(RT.gConnTimer); RT.gConnTimer = null;
+      if (RT.gModel === GL_TRANSLATE_MODEL) rtEchoGateClear('translate-ready');   // 🔁 1:1 통역 전용 모델은 에코 게이트를 쓰지 않는다 — 남은 게이트가 있으면 마이크 트랙을 되살린다
       if (RT.state === 'connecting') { rtMarkLive(); }
       else if (RT.state === 'live' && RT.gResuming) {
         RT.gResuming = false; RT.gGoAway = false;
@@ -7814,14 +7907,20 @@ window.addEventListener('unhandledrejection', function (e) {
     }
     if (sc.inputTranscription && sc.inputTranscription.text) {
       var frag = String(sc.inputTranscription.text);
+      // 🔁 1:1 연속 스트림 — 이전 발화의 통역 오디오·자막이 이미 잠잠해진 뒤 새 입력 전사가 오면 이전 발화를 먼저 확정한다
+      //    (turnComplete 가 없어 gIn·gUserMsgId 가 남아 있으면 새 발화 원문이 이전 말풍선에 이어 붙는다)
+      if (rtTransStreaming() && RT.curResp && RT.gOutAt && (Date.now() - RT.gOutAt) >= AI_TRANS_IDLE_MS) {
+        rtTransIdleCancel(); rtTransIdleFinalize();
+      }
       RT.gIn = glJoinText(RT.gIn, frag);
       // 🔁 1:1 모드 — 반대쪽 언어 발화(통역 대상 아님)는 말풍선도 대기열도 만들지 않고 버린다
+      //    (외국어 약어로 시작한 한국어 발화는 첫 조각을 잠깐 유예 — 한글이 이어지면 버리지 않는다)
       if (glOneWrongSource(RT.gIn)) {
-        RT.gIn = '';
-        clearTimeout(RT.gInTimer); RT.gInTimer = null;
-        RT.liveKind = ''; RT.live = '';
+        glWrongSourceHold();
+        RT.liveKind = 'transcribe'; RT.live = RT.gIn;
         rtPaintLive();
       } else {
+      glWrongSourceCancel();
       // 🎧 사용자 발화 전사로 이번 AI 응답의 채널을 즉시 결정 (한국어 → 외국어 R(+1) / 외국어 → 한국어 L(-1))
       var gpd = rtUserPanDir(RT.gIn);
       if (gpd) rtSetPanDir(gpd);
@@ -7850,6 +7949,7 @@ window.addEventListener('unhandledrejection', function (e) {
     if (sc.outputTranscription && sc.outputTranscription.text) {
       glFlushUser();
       rtOnReplyDelta(String(sc.outputTranscription.text));
+      rtTransIdleArm();   // 🔁 1:1 연속 스트림 — turnComplete 없이도 조용해지면 발화를 확정한다
     }
     // 3) AI 음성 오디오 24kHz PCM16 → 재생 큐
     if (sc.modelTurn && sc.modelTurn.parts) {
@@ -7864,16 +7964,20 @@ window.addEventListener('unhandledrejection', function (e) {
             if (aiEarphoneMode() !== 'live_sub') RT.bigText = '';   // 실시간 통역은 다음 자막 조각이 올 때까지 직전 자막 유지
             rtResetPanDir(rtUserPanDir(RT.gIn || ''));
           }
-          glPlayChunk(String(inl.data));
-          if (RT.liveKind !== 'ai') { RT.liveKind = 'ai'; rtPaintLive(); }
+          var playedChunk = glPlayChunk(String(inl.data));
+          // 🔁 1:1 통역 전용 모델은 무음/저레벨 PCM 조각이 계속 와도 'AI 통역 중…' 으로 붙잡지 않는다 — 실제 소리가 나는 조각일 때만
+          if (RT.liveKind !== 'ai' && (playedChunk || !rtTransStreaming())) { RT.liveKind = 'ai'; rtPaintLive(); }
+          if (playedChunk) rtTransIdleArm();
         }
       }
     }
     // 4) 인터럽트 — 사용자가 말을 시작해 AI 응답이 끊김 → 재생 큐 즉시 비우기
     if (sc.interrupted) {
       glPlayStop();
+      rtTransIdleCancel();
       // 재생을 멈췄으니 잔향 시간만 남기고 에코 게이트를 푼다(마이크 복구) — 무음 모드·음량 0이면 게이트 자체가 없다
-      if (rtEchoGateSoundOn()) rtEchoGateOpen('gemini-interrupt', AI_ECHO_TAIL_MS, true);
+      // 🔁 1:1 통역 전용 모델은 에코 게이트를 쓰지 않는다(대상 언어 발화는 echoTargetLanguage:false 가 무시)
+      if (!rtTransStreaming() && rtEchoGateSoundOn()) rtEchoGateOpen('gemini-interrupt', AI_ECHO_TAIL_MS, true);
       var cr = RT.curResp;
       if (cr) {
         var cut = cleanOut(cr.text || '');
@@ -7900,7 +8004,9 @@ window.addEventListener('unhandledrejection', function (e) {
     }
     // 5) 턴 종료 — 남은 말풍선 확정
     if (sc.turnComplete) {
-      if ((RT.gIn || '').trim() && !RT.gUserMsgId) glFlushUser();
+      rtTransIdleCancel(); glWrongSourceCancel();
+      if (glOneWrongSource(RT.gIn)) RT.gIn = '';            // 🔁 1:1 반대쪽 언어(유예 중이던 조각)는 확정하지 않고 버린다
+      else if ((RT.gIn || '').trim() && !RT.gUserMsgId) glFlushUser();
       if (RT.curResp) {
         rtOnReplyDone(cleanOut(RT.curResp.text || ''));
         RT.curResp = null;
@@ -8012,7 +8118,8 @@ window.addEventListener('unhandledrejection', function (e) {
       node.onaudioprocess = function (ev) {
         if (RT.provider !== 'gemini' || !RT.gSetupDone || !RT.ws || RT.ws.readyState !== 1) return;
         // 🔇 에코 게이트: AI 통역 음성 재생 중·직후 잔향 구간에는 마이크 PCM 을 보내지 않는다(자기 음성 역번역 방지)
-        if (rtEchoGateIsActive()) return;
+        //    🔁 1:1 통역 전용 모델은 에코 게이트를 쓰지 않는다 — 마이크 PCM 을 항상 이어 보낸다
+        if (!rtTransStreaming() && rtEchoGateIsActive()) return;
         var f = ev.inputBuffer.getChannelData(0);
         // 📺 실시간 통역(수동 VAD) — 활동 경계(activityStart/activityEnd)를 먼저 보낸 뒤 이번 프레임 오디오를 보낸다
         if (RT.gVadManual && !RT.gVadMicOff) {
@@ -8139,26 +8246,34 @@ window.addEventListener('unhandledrejection', function (e) {
 
   function glPlayChunk(b64) {
     // 📺 실시간 통역 — AI 음성을 아예 재생하지 않는다 (완전 무음 → 에코 게이트 미동작 → 마이크를 잠그지 않고 계속 청취)
-    if (rtLiveSub()) return;
-    var ac = glOutCtx();
-    if (!ac) return;
-    rtResumeCtx(ac);   // suspended 상태(통화 세션 전환·제스처 대기 등)면 재생 시점에 다시 깨운다
-    // 🎧 브릿지 <audio id="glAudioEl"> 가 네트워크·백그라운드 전환 등으로 멈춰 있으면 다시 재생 (재생 지연·끊김 누적 방지)
-    if (RT.gAudioEl && RT.gAudioEl.paused) {
-      try { var pr = RT.gAudioEl.play(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { }
-    }
+    if (rtLiveSub()) return false;
     var u8;
     try {
       var bin = atob(b64);
       u8 = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    } catch (e) { return; }
+    } catch (e) { return false; }
     var n = Math.floor(u8.length / 2);
-    if (n <= 0) return;
+    if (n <= 0) return false;
+    var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    // 🔁 1:1 통역 전용 모델(gemini-4-live-translate)은 연속 스트림이라 무음·저레벨 PCM 조각도 계속 보낸다 —
+    //    무음 조각은 재생하지도, 'AI 통역 중…'·유휴 타이머를 붙잡지도 않는다(마이크·음량 미터가 멈추던 원인)
+    var isTrans = rtTransStreaming();
+    if (isTrans) {
+      var peak = 0;
+      for (var pk0 = 0; pk0 < n; pk0++) { var sv0 = dv.getInt16(pk0 * 2, true); if (sv0 < 0) sv0 = -sv0; if (sv0 > peak) peak = sv0; }
+      if (peak < GL_SILENT_PEAK) return false;
+    }
+    var ac = glOutCtx();
+    if (!ac) return false;
+    rtResumeCtx(ac);   // suspended 상태(통화 세션 전환·제스처 대기 등)면 재생 시점에 다시 깨운다
+    // 🎧 브릿지 <audio id="glAudioEl"> 가 네트워크·백그라운드 전환 등으로 멈춰 있으면 다시 재생 (재생 지연·끊김 누적 방지)
+    if (RT.gAudioEl && RT.gAudioEl.paused) {
+      try { var pr = RT.gAudioEl.play(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { }
+    }
     try {
       var buf = ac.createBuffer(1, n, GL_OUT_RATE);
       var ch = buf.getChannelData(0);
-      var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
       for (var j = 0; j < n; j++) {
         var s = dv.getInt16(j * 2, true);   // PCM16 little-endian
         ch[j] = s < 0 ? s / 32768 : s / 32767;
@@ -8176,8 +8291,10 @@ window.addEventListener('unhandledrejection', function (e) {
       RT.gOutNext += buf.duration;
       RT.gOutSrcs.push(src);
       // 🔇 에코 게이트 — 이번 응답의 재생 큐가 끝날 때까지 + 잔향(AI_ECHO_TAIL_MS) 동안 마이크 PCM 업링크를 잠근다
-      //    (무음 모드·음량 0이면 rtEchoGateSoundOn() 이 false 라 게이트를 열지 않는다)
-      if (rtEchoGateSoundOn()) {
+      //    · 무음 모드·음량 0이면 rtEchoGateSoundOn() 이 false 라 게이트를 열지 않는다
+      //    · 🔁 1:1 통역 전용 모델은 에코 게이트를 쓰지 않는다 — 앱이 재생한 통역문은 이미 대상 언어(targetLanguageCode)라
+      //      echoTargetLanguage:false 가 무시하고, 게이트로 마이크를 잠그면 연속 스트림이 멈춰 반응·음량 미터가 죽는다
+      if (!isTrans && rtEchoGateSoundOn()) {
         var remainMs = Math.max(0, (RT.gOutNext - ac.currentTime) * 1000);
         rtEchoGateOpen('gemini-audio', Math.min(AI_ECHO_MAX_MS, remainMs + AI_ECHO_TAIL_MS));
       }
@@ -8185,7 +8302,8 @@ window.addEventListener('unhandledrejection', function (e) {
         var idx = RT.gOutSrcs.indexOf(src);
         if (idx >= 0) RT.gOutSrcs.splice(idx, 1);
       };
-    } catch (e) { }
+      return true;
+    } catch (e) { return false; }
   }
 
   function glPlayStop() {
@@ -8389,6 +8507,7 @@ window.addEventListener('unhandledrejection', function (e) {
     clearTimeout(RT.connectTimer); RT.connectTimer = null;
     clearTimeout(RT.gConnTimer); RT.gConnTimer = null;
     clearTimeout(RT.gInTimer); RT.gInTimer = null;
+    rtTransIdleCancel(); glWrongSourceCancel();   // 🔁 1:1 연속 스트림 유휴·반대 언어 유예 타이머 정리
     rtEchoClearAllTimers();        // 🔁 원문 echo 유예 타이머 정리
     rtEchoGateClear('teardown');   // 🔇 에코 게이트 해제 — 마이크 트랙을 되돌린 뒤 정지한다
     rtMeterStop();
@@ -8460,6 +8579,7 @@ window.addEventListener('unhandledrejection', function (e) {
     RT.gVad = { speaking: false, speechAt: 0, lastVoiceAt: 0, noise: 0.004, starts: 0, ends: 0, forceEnds: 0 };
     glAudioElCleanup();   // 🎧 남아 있는 Gemini 출력 브릿지 <audio id="glAudioEl"> 정리
     clearTimeout(RT.gInTimer); RT.gInTimer = null;
+    rtTransIdleCancel(); glWrongSourceCancel(); RT.gOutAt = 0;
     rtEchoGateClear('reset');   // 🔇 새 세션 시작 — 남아 있는 에코 게이트·중복 전사 기억 초기화
     RT.doneItems = {};
     rtRender();
@@ -9851,7 +9971,8 @@ window.addEventListener('unhandledrejection', function (e) {
             hasMic: !!RT.gMic, hasOut: !!RT.gOutCtx, outSrcs: (RT.gOutSrcs || []).length,
             outRate: RT.gOutCtx ? RT.gOutCtx.sampleRate : null, outNext: Number(RT.gOutNext) || 0, outLead: GL_OUT_LEAD, bridge: !!RT.gBridge,
             vadManual: !!RT.gVadManual, vad: { speaking: !!RT.gVad.speaking, speechAt: RT.gVad.speechAt || 0, lastVoiceAt: RT.gVad.lastVoiceAt || 0, noise: Number(RT.gVad.noise) || 0, starts: RT.gVad.starts || 0, ends: RT.gVad.ends || 0, forceEnds: RT.gVad.forceEnds || 0 },
-            inBuf: RT.gIn || '', userMsgId: RT.gUserMsgId || 0
+            inBuf: RT.gIn || '', userMsgId: RT.gUserMsgId || 0,
+            transStreaming: rtTransStreaming(), transIdle: !!RT.gIdleTimer, outAt: RT.gOutAt || 0, wrongHold: !!RT.gWrongTimer
           },
           liveChunk: { timer: !!RT.chunkTimer, speechOpen: !!RT.speechOpen, speechAt: RT.speechAt || 0, forceChunks: RT.forceChunks || 0, ms: AI_LIVE_CHUNK_MS, silenceMs: AI_LIVE_SILENCE_MS, vadSilenceMs: AI_VAD_SILENCE_MS },
           earphone: {
@@ -9933,6 +10054,8 @@ window.addEventListener('unhandledrejection', function (e) {
       oneDir: function (d) { if (arguments.length) return setOneToOneDir(d); return aiOneDir(); },
       oneTarget: function (pk, d) { return glTranslateTarget(pk || partnerKey(), d); },
       translateInstructions: function (pk, d) { return rtTranslateInstructions(pk || partnerKey(), d || aiOneDir()); },
+      oneWrong: function (t) { return glOneWrongSource(t); },
+      transStreaming: function () { return rtTransStreaming(); },
       bigListen: rtBigListen,
       // 📺 실시간 통역 — OpenAI 강제 청크·Gemini 수동 VAD 테스트용
       ageSpeech: function (ms) { if (RT.speechOpen) RT.speechAt = Date.now() - Math.max(0, Number(ms) || 0); return RT.speechAt; },
