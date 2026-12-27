@@ -1054,6 +1054,8 @@
     padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   .view-ai.live .ai-model-chip,.view-ai.connecting .ai-model-chip{background:#f3f6fb;border-color:var(--line);}
+  /* 🔁 1:1 모드 — 모델 배지에 gemini-4-live-translate 전체 이름이 보이도록 넓힌다(통역 중에도 잘림 0) */
+  .ai-model-chip[data-1v1="1"]{max-width:150px;font-size:9px;letter-spacing:-.25px;}
   .ai-session{flex:0 0 auto;display:none;align-items:center;gap:6px;margin-left:0;}
   .view-ai.live .ai-session,.view-ai.connecting .ai-session{display:flex;}
   .ai-idle{
@@ -1088,10 +1090,10 @@
   .ai-prov button.on{background:#fff;color:var(--brand-d);box-shadow:0 1px 3px rgba(16,26,43,.14);}
   .ai-prov button:disabled{opacity:.55;}
 
-  /* 출력 모드 선택 — 대화 음성 | 무음 자막 | 한국어만 | 외국어만 (1행 4칸 · 컬러 세그먼트)
+  /* 출력 모드 선택 — 대화 음성 | 1:1 | 무음 자막 | 한국어만 | 외국어만 (1행 5칸 · 컬러 세그먼트)
      · 위 엔진 선택(.ai-prov): 회색 트랙(#edf1f7) + 흰색 선택 알약 → '엔진 설정' 느낌
      · 아래 출력 모드(.ai-ear-seg): 모드별 컬러 트랙(틴트 배경+컬러 테두리) + 진한 컬러 솔리드 알약(흰 글씨)
-       off(대화 음성)=인디고 / live_sub(무음 자막)=청록 / oneway_ko(한국어만)=에메랄드 그린 / oneway(외국어만)=보라 */
+       off(대화 음성)=인디고 / one2one(1:1 통역 전용 모델)=로즈 / live_sub(무음 자막)=청록 / oneway_ko(한국어만)=에메랄드 그린 / oneway(외국어만)=보라 */
   .ai-ear{
     flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;
     padding:6px 12px 0;min-width:0;
@@ -1100,18 +1102,33 @@
   .ai-ear[data-mode="oneway_ko"]{--ear-bg:#d1fae5;--ear-bd:#6ee7b7;--ear-fg:#065f46;--ear-on:#059669;--ear-on-sh:rgba(5,150,105,.30);}
   .ai-ear[data-mode="oneway"]{--ear-bg:#ede9fe;--ear-bd:#c4b5fd;--ear-fg:#5b21b6;--ear-on:#6d28d9;--ear-on-sh:rgba(109,40,217,.30);}
   .ai-ear[data-mode="live_sub"]{--ear-bg:#d9f4fb;--ear-bd:#7dd3fc;--ear-fg:#155e75;--ear-on:#0e7490;--ear-on-sh:rgba(14,116,144,.30);}
+  .ai-ear[data-mode="one2one"]{--ear-bg:#ffe4e6;--ear-bd:#fda4af;--ear-fg:#9f1239;--ear-on:#e11d48;--ear-on-sh:rgba(225,29,72,.30);}
   .ai-ear-seg{
-    flex:1 1 100%;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;
+    flex:1 1 100%;min-width:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;
     padding:3px;background:var(--ear-bg);border:1px solid var(--ear-bd);border-radius:10px;
     transition:background .15s,border-color .15s;
   }
   .ai-ear-seg button{
-    height:29px;padding:0 2px;border-radius:7px;min-width:0;
-    font-size:10.5px;font-weight:800;letter-spacing:-.45px;color:var(--ear-fg);
+    height:29px;padding:0 1px;border-radius:7px;min-width:0;
+    font-size:10px;font-weight:800;letter-spacing:-.5px;color:var(--ear-fg);
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     transition:background .15s,color .15s,box-shadow .15s;
   }
   .ai-ear-seg button.on{background:var(--ear-on);color:#fff;box-shadow:0 2px 6px var(--ear-on-sh);}
+  /* 🔁 1:1 방향 선택 — 1:1 모드에서만 보인다 (한국어 → 상대 언어 / 상대 언어 → 한국어) */
+  .ai-1v1{display:none;flex:1 1 100%;min-width:0;flex-wrap:wrap;gap:6px;}
+  .ai-ear[data-mode="one2one"] .ai-1v1{display:flex;}
+  .ai-1v1-btn{
+    flex:1 1 0;min-width:0;height:42px;padding:0 4px;border-radius:11px;
+    display:flex;align-items:center;justify-content:center;gap:4px;
+    background:#fff;border:1.5px solid #fecdd3;color:#881337;
+    font-size:12px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;
+  }
+  .ai-1v1-btn .ai-1v1-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .ai-1v1-btn .ai-1v1-arrow{color:#e11d48;font-weight:900;flex:0 0 auto;}
+  .ai-1v1-btn.on{background:#e11d48;border-color:#e11d48;color:#fff;box-shadow:0 2px 6px rgba(225,29,72,.30);}
+  .ai-1v1-btn.on .ai-1v1-arrow{color:#fff;}
+  .ai-1v1-note{flex:1 1 100%;min-width:0;font-size:10px;font-weight:700;color:#9f1239;letter-spacing:-.2px;text-align:center;line-height:1.3;}
 
   /* 🔊 AI 통역 출력 음량(0~100%) — 안드로이드 '통화 볼륨'이 최소여도 클 때 앱에서 게인을 더 줄인다 */
   .ai-vol{
@@ -1544,10 +1561,11 @@
       <button type="button" data-prov="gemini" role="tab" aria-selected="false">Gemini Live</button>
     </div>
 
-    <!-- 출력 모드(1행 4칸 · 컬러 세그먼트): 대화 음성 | 무음 자막 | 한국어만(외국어 통역 = 무음 + 큰 외국어 자막) | 외국어만(한국어 통역 = 무음 + 큰 한글 자막) -->
+    <!-- 출력 모드(1행 5칸 · 컬러 세그먼트): 대화 음성 | 1:1(통역 전용 gemini-4-live-translate) | 무음 자막 | 한국어만 | 외국어만 -->
     <div class="ai-ear" id="aiEar" data-mode="off">
       <div class="ai-ear-seg" id="aiEarSeg" role="radiogroup" aria-label="출력 모드">
         <button type="button" data-ear="off" role="radio" aria-checked="true" aria-pressed="false" title="대화 음성 — 한국어·외국어 통역을 모두 소리로">대화 음성</button>
+        <button type="button" data-ear="one2one" role="radio" aria-checked="false" aria-pressed="false" title="1:1 — 통역 전용 모델(gemini-4-live-translate)로 고른 방향만 실시간 통역">1:1</button>
         <button type="button" data-ear="live_sub" role="radio" aria-checked="false" aria-pressed="false" title="무음 자막 — 소리 없이 번역 자막만 크게 (CNN·방송·강연 자막용)">무음 자막</button>
         <button type="button" data-ear="oneway_ko" role="radio" aria-checked="false" aria-pressed="false" title="한국어만 — 한국어 통역만 소리로, 외국어 통역은 소리 없이 큰 외국어 자막으로">한국어만</button>
         <button type="button" data-ear="oneway" role="radio" aria-checked="false" aria-pressed="false" title="외국어만 — 외국어 통역만 소리로, 한국어 통역은 소리 없이 큰 한글 자막으로">외국어만</button>
@@ -1559,6 +1577,16 @@
         <input type="range" class="ai-vol-range" id="aiVolRange" min="0" max="100" step="5" value="65" aria-label="AI 통역 출력 음량">
         <button type="button" class="ai-vol-step" id="aiVolPlus" aria-label="음량 5% 높이기" title="음량 5% 높이기">+</button>
         <span class="ai-vol-val" id="aiVolVal">65%</span>
+      </div>
+      <!-- 🔁 1:1 방향 선택 — 1:1 모드에서만 보인다: 한국어 → 상대 언어 / 상대 언어 → 한국어 -->
+      <div class="ai-1v1" id="aiOneDir" role="group" aria-label="1:1 통역 방향">
+        <button type="button" class="ai-1v1-btn on" data-odir="to_partner" id="aiODirPartner" aria-pressed="true" title="한국어로 말하면 상대 언어로 통역합니다">
+          <span class="ai-1v1-lbl">🇰🇷 한국어</span><span class="ai-1v1-arrow">→</span><span class="ai-1v1-lbl" id="aiODirPartnerTo">🇺🇸 영어</span>
+        </button>
+        <button type="button" class="ai-1v1-btn" data-odir="to_ko" id="aiODirKo" aria-pressed="false" title="상대 언어로 말하면 한국어로 통역합니다">
+          <span class="ai-1v1-lbl" id="aiODirPartnerFrom">🇺🇸 영어</span><span class="ai-1v1-arrow">→</span><span class="ai-1v1-lbl">🇰🇷 한국어</span>
+        </button>
+        <div class="ai-1v1-note" id="aiOneNote">gemini-4-live-translate · 고른 방향만 통역합니다</div>
       </div>
     </div>
 
@@ -2367,8 +2395,10 @@ window.addEventListener('unhandledrejection', function (e) {
     realtimeVoice: 'marin',
     geminiLiveModel: 'gemini-live-1',
     geminiLiveVoice: 'Kore',
-    // 출력 모드 — 'off'(대화 음성) | 'live_sub'(무음 자막: 완전 무음 + 번역 자막만 크게 · CNN·방송·강연용) | 'oneway_ko'(한국어만: 한국어 통역만 소리, 외국어 통역 = 무음 + 큰 외국어 자막) | 'oneway'(외국어만: 외국어 통역만 소리, 한국어 통역 = 무음 + 큰 한글 자막)
+    // 출력 모드 — 'off'(대화 음성) | 'one2one'(1:1: 통역 전용 gemini-4-live-translate 로 고른 방향만 통역) | 'live_sub'(무음 자막: 완전 무음 + 번역 자막만 크게 · CNN·방송·강연용) | 'oneway_ko'(한국어만: 한국어 통역만 소리, 외국어 통역 = 무음 + 큰 외국어 자막) | 'oneway'(외국어만: 외국어 통역만 소리, 한국어 통역 = 무음 + 큰 한글 자막)
     aiEarphoneMode: 'off',
+    // 🔁 1:1 모드 방향 — 'to_partner'(한국어 → 상대 언어) | 'to_ko'(상대 언어 → 한국어)
+    aiOneToOneDir: 'to_partner',
     // AI 통역 출력 음량(0~100 정수) — 0이면 완전 무음, 100이면 기존 최대(1.0). 기본 65(제곱 커브 0.4225 ≈ -7.5dB)
     aiVolume: AI_VOLUME_DEFAULT,
     quickOpen: false,
@@ -2459,7 +2489,7 @@ window.addEventListener('unhandledrejection', function (e) {
       saveSettings();
     }
     // 출력 모드: 알 수 없는 값(없앤 'split'·'private' 포함)이면 양쪽 출력('off')으로 안전 마이그레이션
-    if (['off', 'live_sub', 'oneway_ko', 'oneway'].indexOf(String(settings.aiEarphoneMode || '')) < 0) {
+    if (['off', 'one2one', 'live_sub', 'oneway_ko', 'oneway'].indexOf(String(settings.aiEarphoneMode || '')) < 0) {
       settings.aiEarphoneMode = 'off';
       saveSettings();
     }
@@ -2530,6 +2560,7 @@ window.addEventListener('unhandledrejection', function (e) {
     pendingNextLang = null;
     setStatus('idle');
     paintPartner();
+    if (typeof paintAiOneDir === 'function') paintAiOneDir();
     if (quiet) return;
     var L = LANGS[k];
     toast(state.view === 'ai'
@@ -6432,6 +6463,8 @@ window.addEventListener('unhandledrejection', function (e) {
   var GL_WS_BASE = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
   var GL_LIVE_MODELS = ['gemini-live-1', 'gemini-4-live', 'gemini-3.8-live'];
   var GL_MODEL_DEFAULT = 'gemini-live-1';
+  var GL_TRANSLATE_MODEL = 'gemini-4-live-translate';   // 🔁 1:1 모드 전용 통역 모델 (실시간 번역 · echoTargetLanguage:false)
+  var GL_TRANSLATE_AVAIL = false;                       // 이 키의 모델 목록에 gemini-4-live-translate(bidiGenerateContent) 가 있는지
   var GL_LIVE_VOICES = ['Kore', 'Puck', 'Charon', 'Fenrir', 'Aoede', 'Zephyr', 'Leda', 'Orus', 'Schedar', 'Algieba', 'Achernar', 'Sulafat'];
   var GL_VOICE_DEFAULT = 'Kore';
   var GL_IN_RATE = 16000;              // 입력: PCM16 little-endian 16kHz
@@ -6640,7 +6673,7 @@ window.addEventListener('unhandledrejection', function (e) {
   }
   function aiEarphoneMode() {
     var m = settings.aiEarphoneMode;
-    return (m === 'live_sub' || m === 'oneway_ko' || m === 'oneway') ? m : 'off';
+    return (m === 'one2one' || m === 'live_sub' || m === 'oneway_ko' || m === 'oneway') ? m : 'off';
   }
   function rtLiveSub() { return aiEarphoneMode() === 'live_sub'; }
   /* 큰 자막 카드로 보여 주는 방향 — 한국어만: 외국어 통역(+1) / 외국어만: 한국어 통역(-1) / 대화 음성·무음 자막: 없음(0) */
@@ -6784,7 +6817,7 @@ window.addEventListener('unhandledrejection', function (e) {
   function rtCurrentBigText(mode) {
     mode = mode || aiEarphoneMode();
     if (mode === 'live_sub') {
-      if (RT.curResp && RT.curResp.text) return cleanOut(RT.curResp.text);
+      if (RT.curResp && RT.curResp.text && !RT.curResp.echo) return cleanOut(RT.curResp.text);
       for (var j = RT.msgs.length - 1; j >= 0; j--) {
         var mm = RT.msgs[j];
         if (mm && mm.dst) return mm.dst;
@@ -6793,7 +6826,7 @@ window.addEventListener('unhandledrejection', function (e) {
     }
     var bd = rtBigDir(mode);
     if (!bd) return '';
-    if (RT.curResp && RT.curResp.text) {
+    if (RT.curResp && RT.curResp.text && !RT.curResp.echo) {
       var d = rtReplyPanDir(RT.curResp.text);
       if (d === bd) return cleanOut(RT.curResp.text);
     }
@@ -6866,6 +6899,19 @@ window.addEventListener('unhandledrejection', function (e) {
         ];
       }
     },
+    one2one: {
+      ico: '🔁',
+      title: function (n) { return '1:1 — 방향을 골라 통역하는 전용 모델'; },
+      desc: function (n) { return '<b>gemini-4-live-translate</b> 통역 전용 모델로 <b>한 방향만</b> 실시간 통역합니다. 아래 방향 버튼으로 한국어 → ' + esc(n) + ' 또는 ' + esc(n) + ' → 한국어를 직접 고르고, 말이 끝나길 기다리지 않고 2초 미만에 바로 통역합니다.'; },
+      points: function (n) {
+        return [
+          ['🔁', '방향 직접 선택', '한국어 → ' + esc(n) + ' 또는 ' + esc(n) + ' → 한국어 중 고른 방향만 통역합니다 — 원문을 따라 말하는 echo 가 없습니다'],
+          ['⚡', '통역 전용 모델 · 2초 미만', 'gemini-4-live-translate 가 말이 흐르는 대로 바로 통역합니다(이미 대상 언어인 말은 무시)'],
+          ['📚', 'SDC 용어집 적용', '국가데이터처 · 통계데이터센터(SDC) 등 핵심 용어는 정해진 표기를 유지합니다'],
+          ['🔄', '방향을 바꾸면 자동 재연결', '통역 중에 반대 방향 버튼을 누르면 새 방향으로 세션을 다시 맺어 바로 이어 갑니다']
+        ];
+      }
+    },
     live_sub: {
       ico: '📺',
       title: function (n) { return '소리 없이 보는 실시간 번역 자막'; },
@@ -6929,6 +6975,7 @@ window.addEventListener('unhandledrejection', function (e) {
     var box = $('aiEar');
     if (box) box.setAttribute('data-mode', mode);
     paintAiIntro();
+    paintAiOneDir();
     Array.prototype.forEach.call(document.querySelectorAll('#aiEarSeg button'), function (b) {
       var on = b.getAttribute('data-ear') === mode;
       b.classList.toggle('on', on);
@@ -6937,7 +6984,7 @@ window.addEventListener('unhandledrejection', function (e) {
     });
   }
   function setAiEarphoneMode(mode) {
-    mode = (mode === 'live_sub' || mode === 'oneway_ko' || mode === 'oneway') ? mode : 'off';
+    mode = (mode === 'one2one' || mode === 'live_sub' || mode === 'oneway_ko' || mode === 'oneway') ? mode : 'off';
     if (settings.aiEarphoneMode !== mode) {
       settings.aiEarphoneMode = mode;
       saveSettings();
@@ -6950,10 +6997,101 @@ window.addEventListener('unhandledrejection', function (e) {
       else RT.bigText = '';
       rtApplyPan();
       rtApplyLiveMode();   // VAD(turn_detection)·강제 청크 타이머·Gemini VAD 설정을 새 모드에 맞춘다
+      rtPaint();           // 모델 배지(1:1 → gemini-4-live-translate)·안내 문구·시작 버튼을 새 모드로 다시 그린다
       /* 2026-12-23: 모드를 고를 때 화면을 가리던 검은 토스트와 2초 자동 숨김 안내 배너는 없앴다 —
          대기 중에는 마이크 카드·아래 특징 카드가 선택한 모드에 맞춰 바로 바뀐다. */
     }
     return mode;
+  }
+
+  /* ═══ 🔁 1:1 모드 — 통역 전용 모델(gemini-4-live-translate) 로 방향을 골라 한 방향만 통역 (2026-12-27) ═══════════
+     · 방향: 'to_partner'(한국어 → 상대 언어) | 'to_ko'(상대 언어 → 한국어) — settings.aiOneToOneDir 에 저장
+     · Gemini: setup.generationConfig.translationConfig { targetLanguageCode, echoTargetLanguage:false }
+       (턴 기반 VAD 설정 automaticActivityDetection 은 보내지 않는다 — 연속 스트림 처리 모델)
+     · OpenAI Realtime 으로 연결돼 있으면 지시문으로 방향을 고정한다(rtOneWayInstructions).
+     · 통역 중 방향을 바꾸면 같은 마이크를 유지한 채 새 방향 세션을 다시 맺는다(glReopenSession). */
+  function aiOneDir() { return settings.aiOneToOneDir === 'to_ko' ? 'to_ko' : 'to_partner'; }
+  function glPartnerLangCode(pk) {
+    var L = LANGS[pk] || LANGS.en;
+    return String(L.mm || L.code || pk || 'en');
+  }
+  function glTranslateTarget(pk, dir) {
+    return (dir || aiOneDir()) === 'to_ko' ? 'ko' : glPartnerLangCode(pk || partnerKey());
+  }
+  function rtTranslateInstructions(pk, dir) {
+    var L = LANGS[pk] || LANGS.en;
+    var en = LANG_EN[pk] || 'English';
+    var from = dir === 'to_ko' ? en : 'Korean', to = dir === 'to_ko' ? 'Korean' : en;
+    return 'You are a real-time interpreter in a conversation happening in the room. ' +
+      'Translate every utterance in ' + from + ' into natural, colloquial ' + to + '. ' +
+      'Stay in the first person, as if you were the speaker, keeping tone, politeness and intent. ' +
+      'Output ONLY the translation — no commentary. ' +
+      'Keep names, numbers, dates, money amounts and technical terms accurate. Glossary: 국가데이터처 = Ministry of Data and Statistics, ' +
+      '통계데이터센터 = Statistics Data Center (SDC), 에이전틱 AI = agentic AI, 폐쇄망 = air-gapped environment/network, ' +
+      '비식별화 = de-identification, 가명처리 = pseudonymization, 마이크로데이터 = microdata, ' +
+      '기업통계등록부 = Statistical Business Register (SBR), 국가승인통계 = official national statistics. Keep product names (SAS Viya, Gemma, SQL, API) as they are.';
+  }
+  /* 1:1 모드 OpenAI Realtime 폴백·방향 고정용 — rtInstructions 에 한 방향 규칙을 덧붙인다 */
+  function rtOneWayInstructions(pk, dir) {
+    var en = LANG_EN[pk] || 'English';
+    dir = dir || aiOneDir();
+    if (dir === 'to_ko') {
+      return rtInstructions(pk) + '\n7. ONE-WAY MODE: translate ONLY ' + en + ' input into Korean. If the input is Korean, stay silent and do not speak.';
+    }
+    return rtInstructions(pk) + '\n7. ONE-WAY MODE: translate ONLY Korean input into ' + en + '. If the input is ' + en + ', stay silent and do not speak.';
+  }
+  function rtActiveInstructions(pk) {
+    return aiEarphoneMode() === 'one2one' ? rtOneWayInstructions(pk, aiOneDir()) : rtInstructions(pk);
+  }
+  function aiOneDirLabel(pk, dir) {
+    dir = dir || aiOneDir();
+    var L = LANGS[pk] || LANGS.en, ko = LANGS.ko;
+    return dir === 'to_ko' ? (L.flag + ' ' + L.name + ' → ' + ko.flag + ' ' + ko.name) : (ko.flag + ' ' + ko.name + ' → ' + L.flag + ' ' + L.name);
+  }
+  function paintAiOneDir() {
+    var box = $('aiOneDir');
+    if (!box) return;
+    var pk = partnerKey(), P = LANGS[pk] || LANGS.en, dir = aiOneDir();
+    var pf = P.flag + ' ' + P.name;
+    if ($('aiODirPartnerTo')) $('aiODirPartnerTo').textContent = pf;
+    if ($('aiODirPartnerFrom')) $('aiODirPartnerFrom').textContent = pf;
+    Array.prototype.forEach.call(box.querySelectorAll('button[data-odir]'), function (b) {
+      var on = b.getAttribute('data-odir') === dir;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    box.setAttribute('data-dir', dir);
+    if ($('aiOneNote')) {
+      $('aiOneNote').textContent = rtProvider() === 'gemini'
+        ? (GL_TRANSLATE_MODEL + ' · ' + aiOneDirLabel(pk, dir) + ' 만 통역합니다')
+        : ('OpenAI Realtime 1:1 · ' + aiOneDirLabel(pk, dir) + ' 지시문으로 통역합니다');
+    }
+  }
+  /* 🔁 1:1 모드 — 고른 방향의 원문 언어가 아닌 입력 전사(반대쪽 언어 발화)는 말풍선을 만들지 않고 버린다
+     (echoTargetLanguage:false 라 번역이 오지 않으므로, 그대로 두면 'AI 통역 중…' 말풍선이 쌓이고 다음 응답이 엉뚱하게 붙는다) */
+  function glOneWrongSource(text) {
+    if (aiEarphoneMode() !== 'one2one') return false;
+    var t = String(text || '');
+    if (!t.trim()) return false;
+    if (aiOneDir() === 'to_partner') return !hasHangul(t) && rtHasOtherLetters(t);
+    return hasHangul(t);
+  }
+  /* 1:1 방향 바꾸기 — 저장하고, 통역 중이면 새 방향으로 세션을 바꾼다 */
+  function setOneToOneDir(dir) {
+    dir = dir === 'to_ko' ? 'to_ko' : 'to_partner';
+    var changed = settings.aiOneToOneDir !== dir;
+    settings.aiOneToOneDir = dir;
+    saveSettings();
+    paintAiOneDir();
+    if (aiEarphoneMode() === 'one2one' && RT.state === 'live') {
+      if (RT.provider === 'gemini') {
+        glReopenSession('direction change');
+      } else if (RT.provider === 'openai' && RT.dc && RT.dc.readyState === 'open') {
+        try { RT.dc.send(JSON.stringify({ type: 'session.update', session: { instructions: rtOneWayInstructions(partnerKey(), dir) } })); } catch (e) { }
+      }
+      if (changed) RT.curResp = null;
+    }
+    return dir;
   }
 
   /* 통역 전용 지시문 — 실시간 음성 모델이 역할을 벗어나지 않도록 단호하고 구조적으로 정리(2026-12-19)
@@ -7005,7 +7143,7 @@ window.addEventListener('unhandledrejection', function (e) {
     var s = {
       type: 'realtime',
       model: model,
-      instructions: rtInstructions(pk),
+      instructions: rtActiveInstructions(pk),
       output_modalities: ['audio'],
       audio: {
         input: {
@@ -7193,6 +7331,12 @@ window.addEventListener('unhandledrejection', function (e) {
     if (!force && GL_DISC.key === key && Date.now() - GL_DISC.at < 600000) return Promise.resolve(GL_DISC.models);
     return glListModels(key).then(function (list) {
       var live = glLiveModelsFrom(list);
+      // 🔁 1:1 모드 전용 통역 모델(gemini-4-live-translate)이 이 키 목록에 있는지 따로 기억한다(대화형 목록에서는 제외되므로)
+      GL_TRANSLATE_AVAIL = (list || []).some(function (m) {
+        var methods = (m && m.supportedGenerationMethods) || [];
+        var id = String((m && m.name) || '').replace(/^models\//, '').trim();
+        return id === GL_TRANSLATE_MODEL && methods.indexOf('bidiGenerateContent') >= 0;
+      });
       GL_DISC = { key: key, at: Date.now(), models: live };
       GL_DISCOVERED = live;
       glPaintModels(live);
@@ -7245,6 +7389,25 @@ window.addEventListener('unhandledrejection', function (e) {
        (공식 스펙: activityStart/activityEnd 는 automaticActivityDetection.disabled:true 일 때만 보낼 수 있다).
        무음 500ms 또는 연속 발화 4.5초마다 activityEnd 로 턴을 끊어 실시간 통역사처럼 자막이 바로바로 이어진다. */
   function glSetupCfg(model, voice, pk, handle) {
+    // 🔁 1:1 모드 — 전용 통역 모델(gemini-4-live-translate): translationConfig 로 방향을 고정한다.
+    //    · automaticActivityDetection 같은 턴 기반 VAD 설정(realtimeInputConfig)은 보내지 않는다(연속 스트림 처리 모델)
+    //    · echoTargetLanguage:false → 이미 대상 언어로 된 말은 따라 말하지 않고 무시
+    if (String(model || '').indexOf('translate') >= 0) {
+      var tgt = glTranslateTarget(pk, aiOneDir());
+      return {
+        setup: {
+          model: 'models/' + model,
+          systemInstruction: { parts: [{ text: rtTranslateInstructions(pk, aiOneDir()) }] },
+          inputAudioTranscription: {},
+          outputAudioTranscription: {},
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
+            translationConfig: { targetLanguageCode: tgt, echoTargetLanguage: false }
+          }
+        }
+      };
+    }
     var manual = glNeedManualVad();
     var aad = manual
       ? { disabled: true }
@@ -7324,6 +7487,13 @@ window.addEventListener('unhandledrejection', function (e) {
       if (RT.state === 'live') rtPushTurnDetection();
       if (!live) { rtLiveChunkStop(); RT.forceChunks = 0; }
     } else if (RT.provider === 'gemini') {
+      // 🔁 1:1 ↔ 일반 모드: 모델(전용 통역 모델 ↔ 대화형 Live)과 설정이 바뀌므로 같은 마이크로 세션을 새로 연다
+      if (RT.state === 'live' && RT.gSetupDone && RT.ws) {
+        var wantOne = aiEarphoneMode() === 'one2one';
+        var wantT = wantOne && GL_TRANSLATE_AVAIL;
+        var isT = RT.gModel === GL_TRANSLATE_MODEL;
+        if (wantT !== isT || wantOne) { glReopenSession('mode change'); return; }
+      }
       glReconfigureVad();
     }
   }
@@ -7391,20 +7561,27 @@ window.addEventListener('unhandledrejection', function (e) {
     }
     var alive = function () { return RT.state === 'connecting' && RT.provider === 'gemini'; };
     var model = glModel();
+    var wantOne = aiEarphoneMode() === 'one2one';
     // 1) 이 키로 쓸 수 있는 bidiGenerateContent 모델을 확인하고, 없으면 자동 폴백
     glDiscover(key, true).then(function (live) {
       if (!alive()) return null;
-      if (!live || !live.length) {
-        var ne = new Error('no live model'); ne.provider = 'gemini'; ne.glNoLive = true; throw ne;
-      }
-      if (live.indexOf(model) < 0) {
-        var alt = live[0];
-        settings.geminiLiveModel = alt; saveSettings();
-        glPaintModels(live);
-        RT.gModel = alt;
-        toast('이 키에서 쓸 수 있는 Gemini Live 모델로 자동 변경했습니다 · ' + alt, 3800);
+      // 🔁 1:1 모드 — 전용 통역 모델(gemini-4-live-translate)이 이 키 목록에 있으면 그것만 쓴다
+      if (wantOne && GL_TRANSLATE_AVAIL) {
+        RT.gModel = GL_TRANSLATE_MODEL;
       } else {
-        RT.gModel = model;
+        if (wantOne) toast('이 키에서는 ' + GL_TRANSLATE_MODEL + ' 모델을 쓸 수 없어 일반 Live 모델로 1:1 방향 통역을 진행합니다.', 3800);
+        if (!live || !live.length) {
+          var ne = new Error('no live model'); ne.provider = 'gemini'; ne.glNoLive = true; throw ne;
+        }
+        if (live.indexOf(model) < 0) {
+          var alt = live[0];
+          settings.geminiLiveModel = alt; saveSettings();
+          glPaintModels(live);
+          RT.gModel = alt;
+          toast('이 키에서 쓸 수 있는 Gemini Live 모델로 자동 변경했습니다 · ' + alt, 3800);
+        } else {
+          RT.gModel = model;
+        }
       }
       return navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
@@ -7480,7 +7657,9 @@ window.addEventListener('unhandledrejection', function (e) {
     // goAway 예고를 받은 세션(또는 재연결 중 끊김)은 SessionResumption 핸들로 자동 재연결
     if (RT.gHandle && RT.gResumes < 2 && (RT.gGoAway || RT.gResuming) && code !== 1008) { glResume(); return; }
     if (code === 1008 && /inactivity/i.test(reason)) {
-      rtEnd('Gemini Live가 비활성으로 연결을 닫았습니다. 다시 통역 시작을 눌러 주세요.', true); return;
+      rtEnd(RT.gModel === GL_TRANSLATE_MODEL
+        ? '1:1 통역 세션이 비활성으로 닫혔습니다. 통역 시작을 다시 누르거나 방향 버튼을 눌러 주세요.'
+        : 'Gemini Live가 비활성으로 연결을 닫았습니다. 다시 통역 시작을 눌러 주세요.', true); return;
     }
     var e = glErrFromClose(code, reason);
     rtEnd(glFriendlyError(e) + ' (연결 종료 ' + (code || '?') + ')', true);
@@ -7523,6 +7702,32 @@ window.addEventListener('unhandledrejection', function (e) {
     if (!forMode) toast('Gemini Live 세션 연결이 곧 끝나 자동으로 다시 연결합니다…', 2600);
   }
 
+  /* 🔁 Gemini Live 세션을 지금 마이크 그대로 새 설정(모델·1:1 방향)으로 다시 연다 — 재개 핸들 없이 새 세션
+     · 모드 전환(1:1 ↔ 일반) · 1:1 방향 전환 때 쓴다. (구)소켓 핸들은 떼어내 close 가 오류로 처리되지 않게 한다. */
+  function glReopenSession(reason) {
+    if (RT.provider !== 'gemini') return false;
+    var key = rtKeyFor('gemini');
+    if (!key) return false;
+    var ws = RT.ws;
+    if (ws) {
+      try { ws.onopen = null; ws.onmessage = null; ws.onerror = null; ws.onclose = null; } catch (e) { }
+      try { if (ws.readyState === 0 || ws.readyState === 1) ws.close(1000, reason || 'mode change'); } catch (e) { }
+    }
+    RT.ws = null; RT.gSetupDone = false; RT.gHandle = '';
+    RT.gResuming = true; RT.gReconnectForMode = true;
+    RT.curResp = null; RT.gUserMsgId = 0; RT.gIn = ''; RT.waiting = []; RT.needUser = []; RT.partial = {};
+    clearTimeout(RT.gInTimer); RT.gInTimer = null;
+    glPlayStop();
+    glVadReset();
+    var wantT = aiEarphoneMode() === 'one2one' && GL_TRANSLATE_AVAIL;
+    RT.gModel = wantT ? GL_TRANSLATE_MODEL : glModel();
+    glOpenSocket(key, RT.gModel, glVoice(), partnerKey(), '');
+    rtPaint();
+    rtRenderSoon();
+    if (reason === 'direction change') toast('1:1 방향을 바꿔 다시 연결합니다 · ' + aiOneDirLabel(partnerKey(), aiOneDir()), 2200);
+    return true;
+  }
+
   /* ── Gemini Live 서버 메시지 ── */
   function glOnMessage(raw) {
     if (!raw) return;
@@ -7547,8 +7752,13 @@ window.addEventListener('unhandledrejection', function (e) {
         RT.gResuming = false; RT.gGoAway = false;
         var wasMode = !!RT.gReconnectForMode; RT.gReconnectForMode = false;
         if (wasMode) RT.gResumes = Math.max(0, (RT.gResumes || 0) - 1);   // 모드 전환용 재연결은 자동 재연결 한도(2회)를 소모하지 않는다
+        if (RT.gModel === GL_TRANSLATE_MODEL) RT.gTransGen = (RT.gTransGen || 0) + 1;
         rtTouch(); rtPaint();
-        toast(wasMode ? ('Gemini Live VAD 설정을 새 모드에 맞춰 다시 연결했습니다 (' + (RT.gVadManual ? '무음 자막 · 수동 VAD' : '자동 VAD') + ')') : 'Gemini Live 세션을 자동으로 다시 연결했습니다.', 2400);
+        toast(wasMode
+          ? (RT.gModel === GL_TRANSLATE_MODEL
+            ? ('1:1 통역을 다시 연결했습니다 · ' + aiOneDirLabel(partnerKey(), aiOneDir()))
+            : ('Gemini Live VAD 설정을 새 모드에 맞춰 다시 연결했습니다 (' + (RT.gVadManual ? '무음 자막 · 수동 VAD' : '자동 VAD') + ')'))
+          : 'Gemini Live 세션을 자동으로 다시 연결했습니다.', 2400);
       }
       return;
     }
@@ -7605,6 +7815,13 @@ window.addEventListener('unhandledrejection', function (e) {
     if (sc.inputTranscription && sc.inputTranscription.text) {
       var frag = String(sc.inputTranscription.text);
       RT.gIn = glJoinText(RT.gIn, frag);
+      // 🔁 1:1 모드 — 반대쪽 언어 발화(통역 대상 아님)는 말풍선도 대기열도 만들지 않고 버린다
+      if (glOneWrongSource(RT.gIn)) {
+        RT.gIn = '';
+        clearTimeout(RT.gInTimer); RT.gInTimer = null;
+        RT.liveKind = ''; RT.live = '';
+        rtPaintLive();
+      } else {
       // 🎧 사용자 발화 전사로 이번 AI 응답의 채널을 즉시 결정 (한국어 → 외국어 R(+1) / 외국어 → 한국어 L(-1))
       var gpd = rtUserPanDir(RT.gIn);
       if (gpd) rtSetPanDir(gpd);
@@ -7626,6 +7843,7 @@ window.addEventListener('unhandledrejection', function (e) {
           if (RT.state !== 'live' || RT.gInIdle !== idleSeq) return;
           if (!RT.curResp && (RT.gIn || '').trim()) { glFlushUser(); RT.liveKind = ''; RT.live = ''; rtPaintLive(); }
         }, 650);
+      }
       }
     }
     // 2) AI 통역문 전사 (조각 누적) — 첫 조각이 오면 사용자 말풍선부터 확정
@@ -7659,15 +7877,22 @@ window.addEventListener('unhandledrejection', function (e) {
       var cr = RT.curResp;
       if (cr) {
         var cut = cleanOut(cr.text || '');
+        var cmI = null;
         if (cr.msgId) {
-          var cm = rtMsg(cr.msgId);
-          if (cm) { if (cut) cm.dst = cut; cm.pending = false; }
+          cmI = rtMsg(cr.msgId);
+          if (cmI) {
+            if (cut) rtApplyReplyToMsg(cmI, cut, false);
+            if (cmI.echo) rtEchoSchedule(cmI.id);
+            else cmI.pending = false;
+          }
         } else if (cut) {
           rtOnReplyDone(cut);
         }
-        // 큰 자막 카드도 지금까지의 문장으로 맞춘다 (실시간 통역은 방향과 관계없이 표시)
-        if (aiEarphoneMode() === 'live_sub') { if (cut) RT.bigText = cut; rtPaintBig(); }
-        else if (rtBigDir() === RT.panDir) { RT.bigText = cut; rtPaintBig(); }
+        // 큰 자막 카드도 지금까지의 문장으로 맞춘다 (실시간 통역은 방향과 관계없이 표시) — 원문 echo 는 올리지 않는다
+        if (!cr.echo && !(cmI && cmI.echo)) {
+          if (aiEarphoneMode() === 'live_sub') { if (cut) RT.bigText = cut; rtPaintBig(); }
+          else if (rtBigDir() === RT.panDir) { RT.bigText = cut; rtPaintBig(); }
+        }
       }
       RT.curResp = null;
       RT.liveKind = ''; RT.live = '';
@@ -7681,8 +7906,14 @@ window.addEventListener('unhandledrejection', function (e) {
         RT.curResp = null;
       }
       RT.waiting = RT.waiting.filter(function (id) {
-        var wm = rtMsg(id); if (wm) wm.pending = false; return false;
+        var wm = rtMsg(id); if (!wm) return false;
+        if (wm.echo) rtEchoSchedule(wm.id); else wm.pending = false;
+        return false;
       });
+      // 🔁 직전 응답이 원문 echo 뿐이었다 — 뒤따라 올 진짜 통역문을 기다리도록 유예 타이머를 건다
+      for (var ek = RT.msgs.length - 1; ek >= 0 && ek >= RT.msgs.length - 3; ek--) {
+        if (RT.msgs[ek] && RT.msgs[ek].echo) rtEchoSchedule(RT.msgs[ek].id);
+      }
       RT.gUserMsgId = 0; RT.gIn = '';
       RT.liveKind = ''; RT.live = '';
       rtPaintLive(); rtRenderSoon();
@@ -8158,6 +8389,7 @@ window.addEventListener('unhandledrejection', function (e) {
     clearTimeout(RT.connectTimer); RT.connectTimer = null;
     clearTimeout(RT.gConnTimer); RT.gConnTimer = null;
     clearTimeout(RT.gInTimer); RT.gInTimer = null;
+    rtEchoClearAllTimers();        // 🔁 원문 echo 유예 타이머 정리
     rtEchoGateClear('teardown');   // 🔇 에코 게이트 해제 — 마이크 트랙을 되돌린 뒤 정지한다
     rtMeterStop();
     var dc = RT.dc; RT.dc = null;
@@ -8197,7 +8429,7 @@ window.addEventListener('unhandledrejection', function (e) {
     var was = RT.state;
     rtTeardown();
     RT.state = 'idle';
-    RT.msgs.forEach(function (m) { if (m.pending) { m.pending = false; } });
+    RT.msgs.forEach(function (m) { if (m.echo) rtEchoFinalize(m); else if (m.pending) { m.pending = false; } });
     rtPaint();
     if (message) toast(message, 3800);
     else if (was === 'live' && toastIt !== false) toast('AI 통역 연결을 종료했습니다.', 2200);
@@ -8208,12 +8440,13 @@ window.addEventListener('unhandledrejection', function (e) {
     rtTeardown();
     RT.state = 'idle';
     RT.error = msg;
-    RT.msgs.forEach(function (m) { if (m.pending) m.pending = false; });
+    RT.msgs.forEach(function (m) { if (m.echo) rtEchoFinalize(m); else if (m.pending) m.pending = false; });
     rtPaint();
     toast(msg, 5600);
   }
 
   function rtResetSession() {
+    rtEchoClearAllTimers();
     RT.msgs = []; RT.seq = 0; RT.waiting = []; RT.needUser = []; RT.partial = {};
     RT.curResp = null; RT.live = ''; RT.liveKind = ''; RT.error = '';
     RT.startedAt = 0; RT.lastActivity = Date.now();
@@ -8320,10 +8553,163 @@ window.addEventListener('unhandledrejection', function (e) {
     return null;
   }
 
+  /* ═══ 🔁 원문 echo 자막 차단 · 분리 말풍선 합치기 (2026-12-27) ═══════════════════════════════
+     Gemini Live(gemini-4-live)가 통역 대신 듣는 말을 그대로 따라 말하면
+       · outputTranscription 으로 원문과 같은 문장이 돌아와 통역 자리에 원문이 굵게 박히고
+       · turnComplete 뒤 뒤늦게 온 진짜 통역문이 원문 없는(src:'') 말풍선으로 따로 생긴다.
+     → ① 원문과 같거나(전사가 조금 달라도) 비슷한 응답은 echo 로 보고 통역 자리를 비운 채 'AI 통역 중…' 으로 기다린다.
+       ② 진짜 통역문이 오면 직전 echo·미번역 말풍선을 재사용해 그 카드의 통역 자리를 채운다.
+       ③ 유예 시간(AI_ECHO_GRACE_MS) 안에 통역문이 끝내 오지 않으면 OK·API·SAS Viya 처럼 짧고 똑같은 말만 통역으로 확정하고,
+          긴 문장 echo 는 통역문 없음으로 정리한다.
+     오디오 재생·에코 게이트·VAD·큰 자막 방향 로직에는 관여하지 않는다(말풍선 상태만 보호). */
+  var AI_ECHO_GRACE_MS = 5000;     // echo 만 남은 말풍선이 진짜 통역문을 기다려 주는 시간
+  var AI_ECHO_SHORT_MAX = 24;      // 이 길이(정규화 글자 수) 이하의 똑같은 응답은 고유명사·약어로 보고 통역으로 확정
+  var AI_ECHO_MERGE_MS = 15000;    // 분리된 통역문을 직전 echo 말풍선에 합칠 수 있는 최근 창
+
+  function rtNormText(s) {
+    s = cleanOut(String(s || '')).toLowerCase();
+    try { return s.replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+    catch (e) { return s.replace(/[^0-9a-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]+/g, ' ').trim(); }
+  }
+  function rtNormEq(a, b) {
+    var x = rtNormText(a), y = rtNormText(b);
+    return !!x && x === y;
+  }
+  /* 글자 편집거리(레벨슈타인) — 전사가 조금 다르게 돌아온 echo 도 잡는다 */
+  function rtEditDist(a, b) {
+    var n = a.length, m = b.length;
+    if (!n) return m; if (!m) return n;
+    if (Math.abs(n - m) > 4) return Math.abs(n - m);
+    var prev = [], cur = [], i, j;
+    for (j = 0; j <= m; j++) prev[j] = j;
+    for (i = 1; i <= n; i++) {
+      cur[0] = i;
+      for (j = 1; j <= m; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+      }
+      prev = cur.slice();
+    }
+    return prev[m];
+  }
+  /* 응답(reply)이 원문(src)의 echo 인지 → 'echo'(같음·거의 같음) | 'prefix'(echo 조각이 아직 흐르는 중) | '' */
+  function rtEchoKind(src, reply) {
+    var a = rtNormText(src), b = rtNormText(reply);
+    if (!a || !b) return '';
+    if (a === b) return 'echo';
+    if (b.length < a.length && a.indexOf(b) === 0) return 'prefix';
+    var mx = Math.max(a.length, b.length);
+    if (mx >= 10 && rtEditDist(a, b) <= Math.max(1, Math.floor(mx * 0.15))) return 'echo';
+    return '';
+  }
+  function rtIsEcho(src, dst) { return rtEchoKind(src, dst) === 'echo'; }
+  /* 응답이 원문과 반대 언어인지 — echo 카드에 채울 진짜 통역문 후보인지 확인 */
+  function rtDirOpposite(src, reply) {
+    var sk = hasHangul(src), rk = hasHangul(reply);
+    if (sk === rk) return false;
+    if (!sk) return rtHasOtherLetters(src) ? rk : false;   // 원문 외국어 → 응답은 한국어
+    return rtHasOtherLetters(reply);                        // 원문 한국어 → 응답은 외국어
+  }
+  function rtEchoClearTimer(m) { if (m && m.echoTimer) { clearTimeout(m.echoTimer); m.echoTimer = null; } }
+  function rtEchoClearAllTimers() { (RT.msgs || []).forEach(rtEchoClearTimer); }
+  /* 응답 텍스트를 말풍선에 반영 — 원문 echo 면 통역 자리를 비우고 대기 상태로 둔다. 반환: 'echo' | 'real' */
+  function rtApplyReplyToMsg(m, text, done) {
+    if (!m) return '';
+    text = String(text == null ? '' : text);
+    if (!rtNormText(text)) return '';
+    var kind = m.src ? rtEchoKind(m.src, text) : '';
+    if (kind === 'echo' || kind === 'prefix') {
+      text = cleanOut(text);
+      // 진짜 통역문이 이미 들어와 있으면 echo 가 덮어쓰지 않는다
+      if (m.dst && !m.echo && !rtIsEcho(m.src, m.dst)) return 'real';
+      var nl = rtNormText(text).length;
+      if (done && kind === 'echo' && nl > 0 && nl <= AI_ECHO_SHORT_MAX) {
+        // OK · API · SAS Viya 처럼 번역해도 똑같은 짧은 말은 통역 결과로 확정
+        m.echo = false; m.echoText = ''; m.dst = text; m.pending = false; rtEchoClearTimer(m);
+        return 'real';
+      }
+      m.echo = true; m.echoText = text; m.echoAt = Date.now();
+      m.dst = '';                 // 원문을 통역 자리에 두 번 보여 주지 않는다
+      m.pending = true;           // 'AI 통역 중…' 으로 대기
+      return 'echo';
+    }
+    m.echo = false; m.echoText = '';
+    m.dst = text; m.pending = false;
+    rtEchoClearTimer(m);
+    return 'real';
+  }
+  /* echo 만 남은 말풍선의 유예 종료 — 짧은 똑같은 말만 통역으로 확정, 긴 문장 echo 는 통역문 없음으로 정리 */
+  function rtEchoFinalize(m) {
+    if (!m || !m.echo) return;
+    rtEchoClearTimer(m);
+    var echoTxt = m.echoText || '';
+    m.echo = false;
+    if (m.dst && !rtIsEcho(m.src, m.dst)) { m.pending = false; return; }
+    var nl = rtNormText(echoTxt).length;
+    if (nl > 0 && nl <= AI_ECHO_SHORT_MAX) { m.dst = echoTxt; m.pending = false; }
+    else { m.dst = ''; m.pending = false; }
+  }
+  function rtEchoSchedule(id) {
+    var m = rtMsg(id);
+    if (!m || !m.echo) return;
+    rtEchoClearTimer(m);
+    m.echoTimer = setTimeout(function () {
+      m.echoTimer = null;
+      var mm = rtMsg(id);
+      if (!mm || !mm.echo) return;
+      rtEchoFinalize(mm);
+      rtRenderSoon();
+    }, AI_ECHO_GRACE_MS);
+  }
+  /* 응답이 붙을 원문(src) — 붙은 말풍선 → 대기 말풍선 → 이번 턴 전사 순 */
+  function rtReplySrcText(cr) {
+    var mm;
+    if (cr && cr.msgId) { mm = rtMsg(cr.msgId); if (mm && mm.src) return mm.src; }
+    if (RT.waiting.length) { mm = rtMsg(RT.waiting[0]); if (mm && mm.src) return mm.src; }
+    if (RT.gUserMsgId) { mm = rtMsg(RT.gUserMsgId); if (mm && mm.src) return mm.src; }
+    if ((RT.gIn || '').trim()) return RT.gIn;
+    if (RT.turnText) return RT.turnText;
+    return '';
+  }
+  /* 직전 echo·미번역 말풍선 재사용 후보 — turnComplete 뒤 따로 온 통역문을 같은 카드로 합친다 */
+  function rtFindEchoCard(replyText) {
+    if (!replyText || !RT.msgs.length) return null;
+    var now = Date.now();
+    for (var i = RT.msgs.length - 1, seen = 0; i >= 0 && seen < 2; i--, seen++) {
+      var c = RT.msgs[i];
+      if (!c) continue;
+      var t = c.echoAt || c.ts || 0;
+      if (now - t > AI_ECHO_MERGE_MS) continue;
+      if (!c.src) continue;
+      var open = !c.dst || c.pending || c.echo || rtIsEcho(c.src, c.dst);
+      if (!open) return null;                       // 최근 카드가 이미 진짜 통역문을 받았다 → 새 말풍선
+      if (rtEchoKind(c.src, replyText)) return c;   // 같은 echo 가 또 와도 새 카드 대신 이 카드에 머문다
+      if (rtDirOpposite(c.src, replyText)) return c; // 반대 언어 진짜 통역문 → 이 카드에 채운다
+    }
+    return null;
+  }
+
   // 사용자 발화 텍스트(입력 전사 완료) → 말풍선. 추천 응답보다 늦게 올 수 있어 자리표시자와 짝을 맞춘다
   function rtOnUserText(itemId, text) {
     var pk = partnerKey();
     var dir = hasHangul(text) ? 'out' : 'in';   // 한글이면 내가 한국어로 말한 것(out), 아니면 상대 발화(in)
+    // 🔁 1:1 모드 — 말풍선 방향은 고른 방향으로 정해진다 (한국어 → 상대 언어 = out · 상대 언어 → 한국어 = in)
+    if (aiEarphoneMode() === 'one2one') dir = aiOneDir() === 'to_partner' ? 'out' : 'in';
+    // 🩹 통역 없이 echo 만 남은 말풍선이 있는데 같은 원문이 다시 전사로 오면 새 말풍선을 만들지 않고 그 카드를 이어 쓴다
+    var lastM = RT.msgs.length ? RT.msgs[RT.msgs.length - 1] : null;
+    if (lastM && lastM.src && lastM.echo && !RT.needUser.length && rtNormEq(lastM.src, text)) {
+      RT.waiting = RT.waiting.filter(function (x) { return x !== lastM.id; });
+      lastM.src = text; lastM.dir = dir;
+      lastM.from = dir === 'out' ? 'ko' : pk; lastM.to = dir === 'out' ? pk : 'ko';
+      if (RT.curResp && !RT.curResp.msgId && RT.curResp.text) {
+        RT.curResp.msgId = lastM.id;
+        var rr0 = rtApplyReplyToMsg(lastM, RT.curResp.text, false);
+        RT.curResp.echo = (rr0 === 'echo');
+      }
+      rtRenderSoon();
+      return;
+    }
+    // 새 사용자 발화가 시작됐다 — 이전 턴에 통역 없이 남아 있던 echo 말풍선은 더 기다리지 않고 정리한다
+    RT.msgs.forEach(function (x) { if (x && x.echo) rtEchoFinalize(x); });
     // 오래된 자리표시자(원문 전사가 끝내 오지 않은 것)가 남아 새 발화의 원문을 가로채지 않게 정리
     while (RT.needUser.length) {
       var head = rtMsg(RT.needUser[0]);
@@ -8361,10 +8747,33 @@ window.addEventListener('unhandledrejection', function (e) {
     var m = null;
     if (RT.waiting.length) {
       m = rtMsg(RT.waiting.shift());
-      if (m) { cr.msgId = m.id; m.pending = false; m.dst = cr.text; return; }
+      if (m) {
+        cr.msgId = m.id;
+        var r0 = rtApplyReplyToMsg(m, cr.text, false);
+        cr.echo = (r0 === 'echo');
+        return;
+      }
+    }
+    // 🩹 turnComplete 로 gUserMsgId 가 비워진 뒤 따로 온 진짜 통역문 — 직전 echo·미번역 말풍선을 재사용한다
+    if (cr.text) {
+      var cand = rtFindEchoCard(cr.text);
+      if (cand) {
+        RT.waiting = RT.waiting.filter(function (x) { return x !== cand.id; });
+        RT.needUser = RT.needUser.filter(function (x) { return x !== cand.id; });
+        cr.msgId = cand.id;
+        var sk = hasHangul(cand.src);
+        var pk0 = partnerKey();
+        cand.dir = sk ? 'out' : 'in';
+        cand.from = cand.dir === 'out' ? 'ko' : pk0; cand.to = cand.dir === 'out' ? pk0 : 'ko';
+        cand.placeholder = false;
+        var r1 = rtApplyReplyToMsg(cand, cr.text, false);
+        cr.echo = (r1 === 'echo');
+        return;
+      }
     }
     // 사용자 원문 전사가 아직 오지 않았다 — 자리표시자 말풍선을 만들고 전사가 오면 채운다
     var dir = hasHangul(cr.text) ? 'in' : 'out';   // 응답이 한국어면 상대 발화→한국어(in)
+    if (aiEarphoneMode() === 'one2one') dir = aiOneDir() === 'to_partner' ? 'out' : 'in';   // 🔁 1:1 — 고른 방향으로 고정
     var pk = partnerKey();
     m = { id: ++RT.seq, dir: dir, src: '', dst: cr.text, pending: false, placeholder: true, from: dir === 'out' ? 'ko' : pk, to: dir === 'out' ? pk : 'ko', ts: Date.now() };
     RT.msgs.push(m);
@@ -8374,39 +8783,62 @@ window.addEventListener('unhandledrejection', function (e) {
 
   function rtOnReplyDelta(delta) {
     if (!delta) return;
-    if (!RT.curResp) { RT.curResp = { id: '', msgId: 0, text: '' }; if (aiEarphoneMode() !== 'live_sub') RT.bigText = ''; }   // 새 AI 응답 시작
-    RT.curResp.text += delta;
-    // 🎧 AI 응답 자막 보정 — 한글이면 한국어 통역(-1), 다른 언어 글자면 외국어 통역(+1)
-    var rpd = rtReplyPanDir(RT.curResp.text);
-    if (rpd) rtSetPanDir(rpd);
-    // 큰 자막 카드 — 📺 실시간 통역은 방향과 관계없이 모든 통역문, 한쪽 출력은 무음 방향의 통역문을 실시간 갱신
-    if (aiEarphoneMode() === 'live_sub') { RT.bigText = RT.curResp.text; rtPaintBig(); }
-    else {
-      var bdir = rtBigDir();
-      if (bdir && RT.panDir === bdir) { RT.bigText = RT.curResp.text; rtPaintBig(); }
+    if (!RT.curResp) { RT.curResp = { id: '', msgId: 0, text: '', echo: false }; if (aiEarphoneMode() !== 'live_sub') RT.bigText = ''; }   // 새 AI 응답 시작
+    var cr = RT.curResp;
+    // 🔁 응답 누적 — 직전까지 원문 echo 였는데 다른 말(진짜 통역)이 시작되면 echo 부분은 버리고 새로 시작한다
+    var srcNow = rtReplySrcText(cr);
+    if (cr.echo) {
+      if (srcNow && rtEchoKind(srcNow, (cr.text || '') + delta)) cr.text += delta;
+      else { cr.text = delta; cr.echo = false; }
+    } else {
+      cr.text = (cr.text || '') + delta;
+      if (srcNow && rtEchoKind(srcNow, cr.text)) cr.echo = true;
     }
-    if (!RT.curResp.msgId) rtAttachReply();
-    var m = RT.curResp.msgId ? rtMsg(RT.curResp.msgId) : null;
-    if (m) { m.dst = RT.curResp.text; m.pending = false; }
+    if (!cr.msgId) rtAttachReply();
+    var m = cr.msgId ? rtMsg(cr.msgId) : null;
+    if (m) {
+      var res = rtApplyReplyToMsg(m, cr.text, false);
+      cr.echo = (res === 'echo');
+    }
+    if (!cr.echo) {
+      // 🎧 AI 응답 자막 보정 — 한글이면 한국어 통역(-1), 다른 언어 글자면 외국어 통역(+1)
+      var rpd = rtReplyPanDir(cr.text);
+      if (rpd) rtSetPanDir(rpd);
+      // 큰 자막 카드 — 📺 실시간 통역은 방향과 관계없이 모든 통역문, 한쪽 출력은 무음 방향의 통역문을 실시간 갱신 (원문 echo 는 올리지 않는다)
+      if (aiEarphoneMode() === 'live_sub') { RT.bigText = cr.text; rtPaintBig(); }
+      else {
+        var bdir = rtBigDir();
+        if (bdir && RT.panDir === bdir) { RT.bigText = cr.text; rtPaintBig(); }
+      }
+    }
     RT.liveKind = 'ai';
     rtPaintLive();
     rtRenderSoon();
   }
 
   function rtOnReplyDone(transcript) {
-    if (!RT.curResp) RT.curResp = { id: '', msgId: 0, text: '' };
-    var final = cleanOut(transcript || RT.curResp.text || '');
-    if (final) RT.curResp.text = final;
-    var rpdDone = rtReplyPanDir(final);
-    if (rpdDone) rtSetPanDir(rpdDone);
-    if (aiEarphoneMode() === 'live_sub') { if (final) { RT.bigText = final; rtPaintBig(); } }
-    else {
-      var bdirDone = rtBigDir();
-      if (bdirDone && RT.panDir === bdirDone && final) { RT.bigText = final; rtPaintBig(); }
+    if (!RT.curResp) RT.curResp = { id: '', msgId: 0, text: '', echo: false };
+    var cr = RT.curResp;
+    var final = cleanOut(transcript || cr.text || '');
+    if (final) cr.text = final;
+    if (!cr.msgId) rtAttachReply();
+    var m = cr.msgId ? rtMsg(cr.msgId) : null;
+    var res = m ? rtApplyReplyToMsg(m, final || m.dst, true) : '';
+    if (m && m.echo) {
+      // 원문 echo 만 받은 응답 — 진짜 통역문이 뒤따로 올 수 있으니 유예 시간을 두고 기다린다
+      cr.echo = true;
+      rtEchoSchedule(m.id);
+    } else {
+      cr.echo = false;
+      if (m && !final && !m.dst) m.pending = false;
+      var rpdDone = rtReplyPanDir(final);
+      if (rpdDone) rtSetPanDir(rpdDone);
+      if (aiEarphoneMode() === 'live_sub') { if (final) { RT.bigText = final; rtPaintBig(); } }
+      else {
+        var bdirDone = rtBigDir();
+        if (bdirDone && RT.panDir === bdirDone && final) { RT.bigText = final; rtPaintBig(); }
+      }
     }
-    if (!RT.curResp.msgId) rtAttachReply();
-    var m = RT.curResp.msgId ? rtMsg(RT.curResp.msgId) : null;
-    if (m) { m.dst = final || m.dst; m.pending = false; }
     if (RT.liveKind === 'ai') { RT.liveKind = ''; RT.live = ''; }
     rtPaintLive();
     rtRenderSoon();
@@ -8433,12 +8865,15 @@ window.addEventListener('unhandledrejection', function (e) {
         if (m) {
           var txt = cr.text || fb;
           if (fb && fb.length >= cr.text.length) txt = fb;
-          if (txt) m.dst = txt;
-          m.pending = false;
+          if (txt) rtApplyReplyToMsg(m, txt, true);
+          if (m.echo) rtEchoSchedule(m.id);
+          else m.pending = false;
         }
       } else if (fb) {
         cr.text = fb;
         rtAttachReply();
+        var fm = cr.msgId ? rtMsg(cr.msgId) : null;
+        if (fm && fm.echo) rtEchoSchedule(fm.id);
       }
     }
     // 응답이 통역문 없이 끝났다 — 이 응답을 기다리던 사용자 말풍선이 'AI 통역 중…'으로 남거나
@@ -8446,7 +8881,8 @@ window.addEventListener('unhandledrejection', function (e) {
     if (!attached && RT.waiting.length) {
       var wid = RT.waiting.shift();
       var wm = rtMsg(wid);
-      if (wm && wm.pending) wm.pending = false;
+      if (wm && wm.echo) rtEchoSchedule(wm.id);
+      else if (wm && wm.pending) wm.pending = false;
     }
     RT.curResp = null;
     if (RT.liveKind === 'ai') { RT.liveKind = ''; RT.live = ''; }
@@ -8479,13 +8915,15 @@ window.addEventListener('unhandledrejection', function (e) {
     var toKey = m.to || (m.dir === 'out' ? partnerKey() : 'ko');
     var dstCls = toKey === 'ko' ? ' ko' : '';
     var srcLine = m.src ? '<div class="b-src">' + esc(m.src) + '</div>' : '';
+    // 🔁 원문 echo 는 통역 자리에 표시하지 않는다 — 진짜 통역문이 올 때까지 대기 표시
+    var dstTxt = m.echo ? '' : (m.dst || '');
     var body;
     if (m.pending) {
-      body = m.dst
-        ? '<div class="b-main' + dstCls + ' b-streaming">' + esc(m.dst) + '</div>'
+      body = dstTxt
+        ? '<div class="b-main' + dstCls + ' b-streaming">' + esc(dstTxt) + '</div>'
         : '<div class="b-pending"><span class="dots"><span></span><span></span><span></span></span> AI 통역 중…</div>';
-    } else if (m.dst) {
-      body = '<div class="b-main' + dstCls + '">' + esc(m.dst) + '</div>' +
+    } else if (dstTxt) {
+      body = '<div class="b-main' + dstCls + '">' + esc(dstTxt) + '</div>' +
         '<div class="b-actions"><button class="b-btn" data-ai-copy="' + m.id + '">📋 복사</button></div>';
     } else if (m.src) {
       body = '<div class="b-error">통역문을 받지 못했습니다</div>' +
@@ -8544,8 +8982,14 @@ window.addEventListener('unhandledrejection', function (e) {
     var pk = partnerKey(), P = LANGS[pk] || LANGS.en;
     if ($('aiIntroPartner')) $('aiIntroPartner').textContent = P.name;
     if ($('aiModelChip')) {
-      $('aiModelChip').textContent = isG ? glModel() : rtModel();
-      $('aiModelChip').title = isG ? 'Gemini Live 모델' : 'OpenAI Realtime 모델';
+      var chipModel = isG
+        ? (aiEarphoneMode() === 'one2one' ? ((st !== 'idle' && RT.gModel) ? RT.gModel : GL_TRANSLATE_MODEL) : glModel())
+        : rtModel();
+      $('aiModelChip').textContent = chipModel;
+      $('aiModelChip').setAttribute('data-1v1', (isG && aiEarphoneMode() === 'one2one') ? '1' : '0');
+      $('aiModelChip').title = isG
+        ? (aiEarphoneMode() === 'one2one' ? '1:1 통역 모델 (gemini-4-live-translate)' : 'Gemini Live 모델')
+        : 'OpenAI Realtime 모델';
     }
     if ($('aiPaidText')) {
       $('aiPaidText').textContent = isG
@@ -8605,9 +9049,13 @@ window.addEventListener('unhandledrejection', function (e) {
     }, 200);
   });
 
-  /* 출력 모드 선택 — 대화 음성 | 무음 자막 | 한국어만 | 외국어만 (연결 중에도 실시간 전환) */
+  /* 출력 모드 선택 — 대화 음성 | 1:1 | 무음 자막 | 한국어만 | 외국어만 (연결 중에도 실시간 전환) */
   Array.prototype.forEach.call(document.querySelectorAll('#aiEarSeg button'), function (b) {
     b.addEventListener('click', function () { setAiEarphoneMode(b.getAttribute('data-ear')); });
+  });
+  /* 🔁 1:1 방향 버튼 — 한국어 → 상대 언어 / 상대 언어 → 한국어 (통역 중 누르면 새 방향으로 다시 연결) */
+  Array.prototype.forEach.call(document.querySelectorAll('#aiOneDir button[data-odir]'), function (b) {
+    b.addEventListener('click', function () { setOneToOneDir(b.getAttribute('data-odir')); });
   });
   if ($('aiBigListen')) $('aiBigListen').addEventListener('click', rtBigListen);
   /* 🔊 AI 통역 출력 음량 슬라이더 · −/+ · 음소거/복원 토글 (통역 중에도 즉시 반영) */
@@ -9396,7 +9844,7 @@ window.addEventListener('unhandledrejection', function (e) {
           btn: $('aiToggle') ? $('aiToggle').textContent : '', viewClass: $('viewAI') ? $('viewAI').className : '',
           err: $('aiErr') ? $('aiErr').textContent : '', liveLbl: $('aiLiveLbl') ? $('aiLiveLbl').textContent : '',
           liveText: $('aiLiveText') ? $('aiLiveText').textContent : '',
-          msgs: RT.msgs.map(function (m) { return { id: m.id, dir: m.dir, from: m.from, to: m.to, src: m.src, dst: m.dst, pending: m.pending }; }),
+          msgs: RT.msgs.map(function (m) { return { id: m.id, dir: m.dir, from: m.from, to: m.to, src: m.src, dst: m.dst, pending: m.pending, echo: !!m.echo, echoText: m.echoText || '', placeholder: !!m.placeholder }; }),
           gemini: {
             wsState: RT.ws ? RT.ws.readyState : -1, setupDone: RT.gSetupDone, gModel: RT.gModel,
             hasHandle: !!RT.gHandle, goAway: RT.gGoAway, resuming: RT.gResuming, resumes: RT.gResumes,
@@ -9409,6 +9857,12 @@ window.addEventListener('unhandledrejection', function (e) {
           earphone: {
             mode: aiEarphoneMode(), liveSub: aiEarphoneMode() === 'live_sub', onewayKo: aiEarphoneMode() === 'oneway_ko', onewayFg: aiEarphoneMode() === 'oneway',
             oneway: aiEarphoneMode() === 'oneway_ko' || aiEarphoneMode() === 'oneway', bigDir: rtBigDir(),
+            one2one: aiEarphoneMode() === 'one2one', oneDir: aiOneDir(), oneTarget: glTranslateTarget(partnerKey(), aiOneDir()),
+            translateModel: GL_TRANSLATE_MODEL, translateAvail: GL_TRANSLATE_AVAIL, sessionModel: RT.gModel || '', transGen: RT.gTransGen || 0,
+            oneButtons: Array.prototype.map.call(document.querySelectorAll('#aiOneDir button[data-odir]'), function (b) {
+              return { dir: b.getAttribute('data-odir'), text: b.textContent.replace(/\s+/g, ' ').trim(), on: b.classList.contains('on'), pressed: b.getAttribute('aria-pressed'), vis: getComputedStyle(b).display !== 'none' };
+            }),
+            oneBox: (function () { const bx = document.getElementById('aiOneDir'); if (!bx) return null; const r = bx.getBoundingClientRect(); return { vis: getComputedStyle(bx).display !== 'none', dir: bx.getAttribute('data-dir'), note: (document.getElementById('aiOneNote') || {}).textContent || '', left: Math.round(r.left), right: Math.round(r.right) }; })(),
             pan: Number(RT.pan) || 0, dir: Number(RT.panDir) || 0, muted: !!RT.muted,
             selected: (function () { var on = document.querySelector('#aiEarSeg button.on'); return on ? on.getAttribute('data-ear') : ''; })(),
             buttons: Array.prototype.map.call(document.querySelectorAll('#aiEarSeg button'), function (b) {
@@ -9476,6 +9930,9 @@ window.addEventListener('unhandledrejection', function (e) {
       geminiMessage: function (obj) { glOnMessage(typeof obj === 'string' ? obj : JSON.stringify(obj)); },
       setProvider: setRealtimeProvider,
       setEarphoneMode: setAiEarphoneMode,
+      oneDir: function (d) { if (arguments.length) return setOneToOneDir(d); return aiOneDir(); },
+      oneTarget: function (pk, d) { return glTranslateTarget(pk || partnerKey(), d); },
+      translateInstructions: function (pk, d) { return rtTranslateInstructions(pk || partnerKey(), d || aiOneDir()); },
       bigListen: rtBigListen,
       // 📺 실시간 통역 — OpenAI 강제 청크·Gemini 수동 VAD 테스트용
       ageSpeech: function (ms) { if (RT.speechOpen) RT.speechAt = Date.now() - Math.max(0, Number(ms) || 0); return RT.speechAt; },
