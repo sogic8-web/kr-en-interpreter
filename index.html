@@ -1129,6 +1129,31 @@
   .ai-1v1-btn.on{background:#e11d48;border-color:#e11d48;color:#fff;box-shadow:0 2px 6px rgba(225,29,72,.30);}
   .ai-1v1-btn.on .ai-1v1-arrow{color:#fff;}
   .ai-1v1-note{flex:1 1 100%;min-width:0;font-size:10px;font-weight:700;color:#9f1239;letter-spacing:-.2px;text-align:center;line-height:1.3;}
+  /* 🗣️ 1:1 목소리 — 화자 복제(기본) | 프리셋 목소리. 390px 한 줄에 빠른 선택 5개 + '더보기' 로 나머지 8개 */
+  .ai-1v1-voice{
+    flex:1 1 100%;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:5px 4px;
+    padding:5px 6px 6px;background:#fff5f6;border:1px solid #fecdd3;border-radius:11px;
+  }
+  .ai-1v1-vhead{flex:1 1 100%;min-width:0;display:flex;align-items:baseline;gap:5px;padding:0 2px;line-height:1.3;}
+  .ai-1v1-vttl{flex:0 0 auto;font-size:10px;font-weight:900;color:#9f1239;letter-spacing:-.2px;white-space:nowrap;}
+  .ai-1v1-vcap{flex:1 1 auto;min-width:0;font-size:9.5px;font-weight:700;color:#be123c;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ai-1v1-vbtn{
+    flex:1 1 0;min-width:0;height:29px;padding:0 3px;border-radius:8px;
+    background:#fff;border:1.5px solid #fecdd3;color:#9f1239;
+    font-size:10.5px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    transition:background .15s,color .15s,box-shadow .15s;
+  }
+  .ai-1v1-vbtn.on{background:#e11d48;border-color:#e11d48;color:#fff;box-shadow:0 2px 6px rgba(225,29,72,.30);}
+  .ai-1v1-vbtn:active{transform:scale(.96);}
+  .ai-1v1-vmore{
+    flex:0 0 auto;height:29px;padding:0 7px;border-radius:8px;
+    background:#fff;border:1.5px dashed #fda4af;color:#be123c;
+    font-size:10px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;
+  }
+  .ai-1v1-vmore[aria-expanded="true"]{background:#ffe4e6;border-style:solid;}
+  .ai-1v1-vmore-row{flex:1 1 100%;min-width:0;display:flex;flex-wrap:wrap;gap:4px;}
+  .ai-1v1-vmore-row[hidden]{display:none;}
+  .ai-1v1-vbtn.sm{flex:0 0 auto;height:26px;padding:0 8px;font-size:10px;border-radius:7px;}
 
   /* 🔊 AI 통역 출력 음량(0~100%) — 안드로이드 '통화 볼륨'이 최소여도 클 때 앱에서 게인을 더 줄인다 */
   .ai-vol{
@@ -1586,6 +1611,29 @@
         <button type="button" class="ai-1v1-btn" data-odir="to_ko" id="aiODirKo" aria-pressed="false" title="상대 언어로 말하면 한국어로 통역합니다">
           <span class="ai-1v1-lbl" id="aiODirPartnerFrom">🇺🇸 영어</span><span class="ai-1v1-arrow">→</span><span class="ai-1v1-lbl">🇰🇷 한국어</span>
         </button>
+        <!-- 🗣️ 1:1 목소리 — 화자 복제(기본: 말하는 사람의 말투·톤·음높이를 그대로 따라 말함) 또는 프리셋 목소리로 세션 전체 고정 -->
+        <div class="ai-1v1-voice" id="aiOneVoice" role="group" aria-label="1:1 통역 목소리" data-voice="clone">
+          <div class="ai-1v1-vhead">
+            <span class="ai-1v1-vttl">🗣️ 목소리</span>
+            <span class="ai-1v1-vcap" id="aiOneVoiceCap">화자 복제 · 말하는 사람의 말투·톤을 그대로 따라 말합니다</span>
+          </div>
+          <button type="button" class="ai-1v1-vbtn on" data-ovoice="clone" aria-pressed="true" title="화자 복제(기본) — 말하는 사람의 말투·톤·음높이를 그대로 따라 말합니다">화자 복제</button>
+          <button type="button" class="ai-1v1-vbtn" data-ovoice="Kore" aria-pressed="false" title="Kore — 밝고 또렷한 여성 목소리">Kore</button>
+          <button type="button" class="ai-1v1-vbtn" data-ovoice="Aoede" aria-pressed="false" title="Aoede — 부드러운 여성 목소리">Aoede</button>
+          <button type="button" class="ai-1v1-vbtn" data-ovoice="Puck" aria-pressed="false" title="Puck — 쾌활한 남성 목소리">Puck</button>
+          <button type="button" class="ai-1v1-vbtn" data-ovoice="Charon" aria-pressed="false" title="Charon — 차분한 남성 목소리">Charon</button>
+          <button type="button" class="ai-1v1-vmore" id="aiOneVoiceMore" aria-expanded="false" aria-controls="aiOneVoiceMoreRow" aria-label="다른 목소리 더 보기" title="다른 목소리 더 보기">더보기</button>
+          <div class="ai-1v1-vmore-row" id="aiOneVoiceMoreRow" hidden>
+            <button type="button" class="ai-1v1-vbtn sm" data-ovoice="Fenrir" aria-pressed="false" title="Fenrir — 활기찬 남성 목소리">Fenrir</button>
+            <button type="button" class="ai-1v1-vbtn sm" data-ovoice="Zephyr" aria-pressed="false" title="Zephyr — 밝은 여성 목소리">Zephyr</button>
+            <button type="button" class="ai-1v1-vbtn sm" data-ovoice="Leda" aria-pressed="false" title="Leda — 젊은 여성 목소리">Leda</button>
+            <button type="button" class="ai-1v1-vbtn sm" data-ovoice="Orus" aria-pressed="false" title="Orus — 단단한 남성 목소리">Orus</button>
+            <button type="button" class="ai-1v1-vbtn sm" data-ovoice="Schedar" aria-pressed="false" title="Schedar — 고른 남성 목소리">Schedar</button>
+            <button type="button" class="ai-1v1-vbtn sm" data-ovoice="Algieba" aria-pressed="false" title="Algieba — 매끄러운 남성 목소리">Algieba</button>
+            <button type="button" class="ai-1v1-vbtn sm" data-ovoice="Achernar" aria-pressed="false" title="Achernar — 포근한 여성 목소리">Achernar</button>
+            <button type="button" class="ai-1v1-vbtn sm" data-ovoice="Sulafat" aria-pressed="false" title="Sulafat — 따뜻한 여성 목소리">Sulafat</button>
+          </div>
+        </div>
         <div class="ai-1v1-note" id="aiOneNote">gemini-4-live-translate · 고른 방향만 통역합니다</div>
       </div>
     </div>
@@ -2399,6 +2447,8 @@ window.addEventListener('unhandledrejection', function (e) {
     aiEarphoneMode: 'off',
     // 🔁 1:1 모드 방향 — 'to_partner'(한국어 → 상대 언어) | 'to_ko'(상대 언어 → 한국어)
     aiOneToOneDir: 'to_partner',
+    // 🗣️ 1:1 목소리 — 'clone'(화자 복제: speechConfig 를 아예 보내지 않아 말하는 사람의 말투·톤·음높이를 그대로 따라 말함) | GL_LIVE_VOICES 이름(세션 전체를 그 프리셋 목소리로 고정)
+    aiOneToOneVoice: 'clone',
     // AI 통역 출력 음량(0~100 정수) — 0이면 완전 무음, 100이면 기존 최대(1.0). 기본 65(제곱 커브 0.4225 ≈ -7.5dB)
     aiVolume: AI_VOLUME_DEFAULT,
     quickOpen: false,
@@ -2486,6 +2536,15 @@ window.addEventListener('unhandledrejection', function (e) {
     }
     if (GL_LIVE_VOICES.indexOf(String(settings.geminiLiveVoice || '')) < 0) {
       settings.geminiLiveVoice = GL_VOICE_DEFAULT;
+      saveSettings();
+    }
+    // 🗣️ 1:1 목소리: 'clone'(화자 복제) 또는 프리셋 GL_LIVE_VOICES 이름만 허용 — 그 밖의 값(빈 값·모르는 이름)은 기본 'clone'
+    var aovSaved = String(settings.aiOneToOneVoice == null ? '' : settings.aiOneToOneVoice).trim();
+    if (aovSaved !== 'clone' && GL_LIVE_VOICES.indexOf(aovSaved) < 0) {
+      settings.aiOneToOneVoice = 'clone';
+      saveSettings();
+    } else if (aovSaved !== settings.aiOneToOneVoice) {
+      settings.aiOneToOneVoice = aovSaved;
       saveSettings();
     }
     // 출력 모드: 알 수 없는 값(없앤 'split'·'private' 포함)이면 양쪽 출력('off')으로 안전 마이그레이션
@@ -7056,6 +7115,76 @@ window.addEventListener('unhandledrejection', function (e) {
      · OpenAI Realtime 으로 연결돼 있으면 지시문으로 방향을 고정한다(rtOneWayInstructions).
      · 통역 중 방향을 바꾸면 같은 마이크를 유지한 채 새 방향 세션을 다시 맺는다(glReopenSession). */
   function aiOneDir() { return settings.aiOneToOneDir === 'to_ko' ? 'to_ko' : 'to_partner'; }
+  /* 🗣️ 1:1 목소리 (2026-12-27) — gemini-4-live-translate 공식 스펙
+     · 'clone'(화자 복제, 기본) = setup.generationConfig 에서 speechConfig 를 아예 생략 → 모델이 말하는 사람의 말투·속도·음높이를 그대로 따라 말한다
+     · 프리셋(GL_LIVE_VOICES 이름) = speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName 으로 세션 전체 통역 음성을 그 목소리로 고정
+     · 목소리는 세션 도중 바꿀 수 없다 — 통역 중에 바꾸면 glReopenSession 으로 새 세션을 맺는다(1:1 전용 · live_sub 등 다른 모드는 기존 glVoice 그대로) */
+  var AI_ONE_VOICE_QUICK = ['clone', 'Kore', 'Aoede', 'Puck', 'Charon'];
+  var AI_ONE_VOICE_DESC = {
+    clone: '화자 복제 · 말하는 사람의 말투·톤을 그대로 따라 말합니다',
+    Kore: 'Kore · 밝고 또렷한 여성 목소리',
+    Aoede: 'Aoede · 부드러운 여성 목소리',
+    Puck: 'Puck · 쾌활한 남성 목소리',
+    Charon: 'Charon · 차분한 남성 목소리',
+    Fenrir: 'Fenrir · 활기찬 남성 목소리',
+    Zephyr: 'Zephyr · 밝은 여성 목소리',
+    Leda: 'Leda · 젊은 여성 목소리',
+    Orus: 'Orus · 단단한 남성 목소리',
+    Schedar: 'Schedar · 고른 남성 목소리',
+    Algieba: 'Algieba · 매끄러운 남성 목소리',
+    Achernar: 'Achernar · 포근한 여성 목소리',
+    Sulafat: 'Sulafat · 따뜻한 여성 목소리'
+  };
+  var aiOneVoiceMoreOpen = false;
+  function aiOneVoiceValid(v) {
+    v = String(v == null ? '' : v).trim();
+    if (v === 'clone') return 'clone';
+    return GL_LIVE_VOICES.indexOf(v) >= 0 ? v : 'clone';
+  }
+  function aiOneVoice() { return aiOneVoiceValid(settings.aiOneToOneVoice); }
+  function aiOneVoiceDesc(v) { v = aiOneVoiceValid(v); return AI_ONE_VOICE_DESC[v] || v; }
+  function paintAiOneVoice() {
+    var box = $('aiOneVoice');
+    if (!box) return;
+    var cur = aiOneVoice();
+    // 빠른 선택 5개 밖의 목소리(저장값 포함)가 골라져 있으면 더보기 목록을 펼쳐 선택 상태를 보이게 한다
+    if (AI_ONE_VOICE_QUICK.indexOf(cur) < 0) aiOneVoiceMoreOpen = true;
+    Array.prototype.forEach.call(box.querySelectorAll('button[data-ovoice]'), function (b) {
+      var on = b.getAttribute('data-ovoice') === cur;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var row = $('aiOneVoiceMoreRow'), more = $('aiOneVoiceMore');
+    if (row) row.hidden = !aiOneVoiceMoreOpen;
+    if (more) {
+      more.setAttribute('aria-expanded', aiOneVoiceMoreOpen ? 'true' : 'false');
+      more.textContent = aiOneVoiceMoreOpen ? '접기' : '더보기';
+      more.title = aiOneVoiceMoreOpen ? '다른 목소리 접기' : '다른 목소리 더 보기';
+    }
+    if ($('aiOneVoiceCap')) {
+      $('aiOneVoiceCap').textContent = rtProvider() === 'gemini'
+        ? aiOneVoiceDesc(cur)
+        : ('OpenAI Realtime 1:1 은 설정의 목소리(' + rtVoice() + ')로 통역합니다');
+    }
+    box.setAttribute('data-voice', cur);
+    box.setAttribute('data-prov', rtProvider());
+  }
+  /* 🗣️ 1:1 목소리 바꾸기 — 저장하고, 1:1 통역 중(연결 중 포함)이면 새 목소리로 세션을 다시 맺는다 */
+  function setOneToOneVoice(v) {
+    v = aiOneVoiceValid(v);
+    var changed = aiOneVoice() !== v;
+    settings.aiOneToOneVoice = v;
+    saveSettings();
+    paintAiOneVoice();
+    if (changed && aiEarphoneMode() === 'one2one' && RT.provider === 'gemini') {
+      // 연결 중인데 아직 소켓이 없으면(모델 확인·마이크 대기) setup 전이라 새 값이 자동으로 쓰인다 — 여기서는 재연결만 한다
+      if (RT.state === 'live' || (RT.state === 'connecting' && RT.ws)) {
+        glReopenSession('voice change');
+        RT.curResp = null;
+      }
+    }
+    return v;
+  }
   function glPartnerLangCode(pk) {
     var L = LANGS[pk] || LANGS.en;
     return String(L.mm || L.code || pk || 'en');
@@ -7133,6 +7262,7 @@ window.addEventListener('unhandledrejection', function (e) {
         ? (GL_TRANSLATE_MODEL + ' · ' + aiOneDirLabel(pk, dir) + ' 만 통역합니다')
         : ('OpenAI Realtime 1:1 · ' + aiOneDirLabel(pk, dir) + ' 지시문으로 통역합니다');
     }
+    paintAiOneVoice();
   }
   /* 🔁 1:1 모드 — 고른 방향의 원문 언어가 아닌 입력 전사(반대쪽 언어 발화)는 말풍선을 만들지 않고 버린다
      (echoTargetLanguage:false 라 번역이 오지 않으므로, 그대로 두면 'AI 통역 중…' 말풍선이 쌓이고 다음 응답이 엉뚱하게 붙는다) */
@@ -7595,19 +7725,30 @@ window.addEventListener('unhandledrejection', function (e) {
     //    · automaticActivityDetection 같은 턴 기반 VAD 설정(realtimeInputConfig)은 보내지 않는다(연속 스트림 처리 모델)
     //    · echoTargetLanguage:false → 이미 대상 언어로 된 말은 따라 말하지 않고 무시
     if (rtUttIsTransModel(model)) {
-      var isSub = aiEarphoneMode() === 'live_sub';
+      var modeT = aiEarphoneMode();
+      var isSub = modeT === 'live_sub';
+      var isOne = modeT === 'one2one';
       var tgt = isSub ? 'ko' : glTranslateTarget(pk, aiOneDir());
+      var gcT = {
+        responseModalities: ['AUDIO'],
+        translationConfig: { targetLanguageCode: tgt, echoTargetLanguage: false }
+      };
+      // 🗣️ 1:1 목소리 — 1:1(one2one) 에서만 적용한다(live_sub·기타 모드는 기존처럼 일반 Gemini 목소리 voice 그대로)
+      //    · 화자 복제(clone)면 speechConfig 를 아예 보내지 않는다 → 공식 스펙: 생략 시 말하는 사람의 말투·속도·음높이를 그대로 따릅니다
+      //    · 프리셋 목소리를 고르면 그 목소리로 세션 전체 통역 음성을 고정합니다(세션 중 변경 불가 → 새 세션)
+      if (isOne) {
+        var ov = aiOneVoice();
+        if (ov !== 'clone') gcT.speechConfig = { voiceConfig: { prebuiltVoiceConfig: { voiceName: ov } } };
+      } else {
+        gcT.speechConfig = { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } };
+      }
       return {
         setup: {
           model: 'models/' + model,
           systemInstruction: { parts: [{ text: isSub ? rtLiveSubInstructions(pk) : rtTranslateInstructions(pk, aiOneDir()) }] },
           inputAudioTranscription: {},
           outputAudioTranscription: {},
-          generationConfig: {
-            responseModalities: ['AUDIO'],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
-            translationConfig: { targetLanguageCode: tgt, echoTargetLanguage: false }
-          }
+          generationConfig: gcT
         }
       };
     }
@@ -7684,7 +7825,8 @@ window.addEventListener('unhandledrejection', function (e) {
     var m = aiEarphoneMode();
     model = String(model || '');
     if (rtUttIsTransModel(model)) {
-      return 'T|' + model + '|' + (m === 'live_sub' ? 'sub' : ('1v1:' + glTranslateTarget(partnerKey(), aiOneDir())));
+      // 🗣️ 1:1 목소리도 세션 설정 지문에 넣는다 — 화자 복제 ↔ 프리셋 목소리가 바뀌면 새 세션이 필요하다
+      return 'T|' + model + '|' + (m === 'live_sub' ? 'sub' : ('1v1:' + glTranslateTarget(partnerKey(), aiOneDir()) + '|v:' + aiOneVoice()));
     }
     return 'L|' + model + '|' + (glNeedManualVad(model) ? 'manual' : 'auto');
   }
@@ -7960,6 +8102,7 @@ window.addEventListener('unhandledrejection', function (e) {
     rtPaint();
     rtRenderSoon();
     if (reason === 'direction change') toast('1:1 방향을 바꿔 다시 연결합니다 · ' + aiOneDirLabel(partnerKey(), aiOneDir()), 2200);
+    else if (reason === 'voice change') toast('1:1 목소리를 바꿔 다시 연결합니다 · ' + aiOneVoiceDesc(aiOneVoice()), 2200);
     return true;
   }
 
@@ -8882,6 +9025,8 @@ window.addEventListener('unhandledrejection', function (e) {
   function rtMarkLive() {
     if (RT.state !== 'connecting') return;
     clearTimeout(RT.connectTimer); RT.connectTimer = null;
+    // 🗣️ 연결 중에 1:1 목소리·방향을 바꿔 glReopenSession 으로 세션을 다시 연 경우 — 새 세션이 곧바로 live 가 됐으니 재개 표시를 지운다
+    if (RT.gResuming) { RT.gResuming = false; RT.gReconnectForMode = false; }
     RT.state = 'live';
     RT.startedAt = Date.now();
     RT.lastActivity = Date.now();
@@ -9675,6 +9820,14 @@ window.addEventListener('unhandledrejection', function (e) {
   /* 🔁 1:1 방향 버튼 — 한국어 → 상대 언어 / 상대 언어 → 한국어 (통역 중 누르면 새 방향으로 다시 연결) */
   Array.prototype.forEach.call(document.querySelectorAll('#aiOneDir button[data-odir]'), function (b) {
     b.addEventListener('click', function () { setOneToOneDir(b.getAttribute('data-odir')); });
+  });
+  /* 🗣️ 1:1 목소리 버튼 — 화자 복제 | 프리셋 목소리 (통역 중 누르면 새 목소리로 다시 연결) · 더보기/접기 */
+  Array.prototype.forEach.call(document.querySelectorAll('#aiOneVoice button[data-ovoice]'), function (b) {
+    b.addEventListener('click', function () { setOneToOneVoice(b.getAttribute('data-ovoice')); });
+  });
+  if ($('aiOneVoiceMore')) $('aiOneVoiceMore').addEventListener('click', function () {
+    aiOneVoiceMoreOpen = !aiOneVoiceMoreOpen;
+    paintAiOneVoice();
   });
   if ($('aiBigListen')) $('aiBigListen').addEventListener('click', rtBigListen);
   /* 🔊 AI 통역 출력 음량 슬라이더 · −/+ · 음소거/복원 토글 (통역 중에도 즉시 반영) */
@@ -10489,6 +10642,29 @@ window.addEventListener('unhandledrejection', function (e) {
               return { dir: b.getAttribute('data-odir'), text: b.textContent.replace(/\s+/g, ' ').trim(), on: b.classList.contains('on'), pressed: b.getAttribute('aria-pressed'), vis: getComputedStyle(b).display !== 'none' };
             }),
             oneBox: (function () { const bx = document.getElementById('aiOneDir'); if (!bx) return null; const r = bx.getBoundingClientRect(); return { vis: getComputedStyle(bx).display !== 'none', dir: bx.getAttribute('data-dir'), note: (document.getElementById('aiOneNote') || {}).textContent || '', left: Math.round(r.left), right: Math.round(r.right) }; })(),
+            // 🗣️ 1:1 목소리 선택 스트립 — 현재 값·캡션·버튼 배치·더보기 펼침 상태(QA 용)
+            oneVoice: aiOneVoice(),
+            oneVoiceBox: (function () {
+              const bx = document.getElementById('aiOneVoice'); if (!bx) return null;
+              const br = bx.getBoundingClientRect();
+              const btns = Array.prototype.map.call(bx.querySelectorAll('button[data-ovoice]'), function (b) {
+                const r = b.getBoundingClientRect();
+                return { v: b.getAttribute('data-ovoice'), t: b.textContent.trim(), on: b.classList.contains('on'), pressed: b.getAttribute('aria-pressed'), vis: getComputedStyle(b).display !== 'none' && r.width > 0, left: Math.round(r.left), right: Math.round(r.right), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), sw: b.scrollWidth, cw: b.clientWidth };
+              });
+              const more = document.getElementById('aiOneVoiceMore'), row = document.getElementById('aiOneVoiceMoreRow');
+              return {
+                vis: getComputedStyle(bx).display !== 'none' && bx.getClientRects().length > 0 && br.width > 0, voice: bx.getAttribute('data-voice') || '', prov: bx.getAttribute('data-prov') || '',
+                cap: (document.getElementById('aiOneVoiceCap') || {}).textContent || '',
+                ttl: (bx.querySelector('.ai-1v1-vttl') || {}).textContent || '',
+                left: Math.round(br.left), right: Math.round(br.right), top: Math.round(br.top), h: Math.round(br.height),
+                moreOpen: more ? more.getAttribute('aria-expanded') === 'true' : false, moreText: more ? more.textContent.trim() : '',
+                moreVis: !!more && getComputedStyle(more).display !== 'none' && more.getBoundingClientRect().width > 0,
+                moreR: more ? Math.round(more.getBoundingClientRect().right) : 0, moreW: more ? Math.round(more.getBoundingClientRect().width) : 0,
+                rowHidden: row ? !!row.hidden || getComputedStyle(row).display === 'none' : true,
+                rowRight: row ? Math.round(row.getBoundingClientRect().right) : 0,
+                btns: btns
+              };
+            })(),
             pan: Number(RT.pan) || 0, dir: Number(RT.panDir) || 0, muted: !!RT.muted,
             selected: (function () { var on = document.querySelector('#aiEarSeg button.on'); return on ? on.getAttribute('data-ear') : ''; })(),
             buttons: Array.prototype.map.call(document.querySelectorAll('#aiEarSeg button'), function (b) {
@@ -10552,11 +10728,14 @@ window.addEventListener('unhandledrejection', function (e) {
       setIdle: function (ms) { RT.lastActivity = Date.now() - (Number(ms) || 0); rtTick(); },
       toastLog: function () { return TOAST_LOG.slice(); },
       // Gemini Live
-      geminiConfig: function (handle) { return glSetupCfg(glModel(), glVoice(), partnerKey(), handle || ''); },
+      geminiConfig: function (handle, model) { return glSetupCfg(model || glModel(), glVoice(), partnerKey(), handle || ''); },
       geminiMessage: function (obj) { glOnMessage(typeof obj === 'string' ? obj : JSON.stringify(obj)); },
       setProvider: setRealtimeProvider,
       setEarphoneMode: setAiEarphoneMode,
       oneDir: function (d) { if (arguments.length) return setOneToOneDir(d); return aiOneDir(); },
+      // 🗣️ 1:1 목소리 — 화자 복제('clone') | GL_LIVE_VOICES 이름
+      oneVoice: function (v) { if (arguments.length) return setOneToOneVoice(v); return aiOneVoice(); },
+      oneVoices: function () { return ['clone'].concat(GL_LIVE_VOICES); },
       oneTarget: function (pk, d) { return glTranslateTarget(pk || partnerKey(), d); },
       translateInstructions: function (pk, d) { return rtTranslateInstructions(pk || partnerKey(), d || aiOneDir()); },
       oneWrong: function (t) { return glOneWrongSource(t); },
